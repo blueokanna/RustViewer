@@ -1,0 +1,3 @@
+* text=auto
+flutter/build_android_deps.sh text eol=lf
+flutter/build_fdroid.sh text eol=lf

@@ -1,0 +1,34 @@
+pkgname=rustviewer
+pkgver=${RUSTVIEWER_VERSION:-1.0.0}
+pkgrel=0
+epoch=
+pkgdesc="RustViewer remote desktop client"
+arch=('x86_64')
+url=""
+license=('AGPL-3.0')
+groups=()
+depends=('gtk3' 'xdotool' 'libxcb' 'libxfixes' 'alsa-lib' 'libva' 'libappindicator-gtk3' 'gst-plugins-base' 'gst-plugin-pipewire')
+makedepends=()
+checkdepends=()
+optdepends=()
+provides=()
+conflicts=()
+replaces=()
+backup=()
+options=()
+install=pacman_install
+changelog=
+noextract=()
+md5sums=() #generate with 'makepkg -g'
+
+package() {
+  mkdir -p "${pkgdir}/usr/share/rustviewer"
+  cp -a "${HBB}/flutter/build/linux/x64/release/bundle/." "${pkgdir}/usr/share/rustviewer/"
+  mkdir -p "${pkgdir}/usr/bin"
+  pushd ${pkgdir} && ln -s /usr/share/rustviewer/rustviewer usr/bin/rustviewer && popd
+  install -Dm 644 $HBB/res/rustviewer.service -t "${pkgdir}/usr/share/rustviewer/files"
+  install -Dm 644 $HBB/res/rustviewer.desktop -t "${pkgdir}/usr/share/rustviewer/files"
+  install -Dm 644 $HBB/res/rustviewer-link.desktop -t "${pkgdir}/usr/share/rustviewer/files"
+  install -Dm 644 $HBB/res/128x128@2x.png "${pkgdir}/usr/share/icons/hicolor/256x256/apps/rustviewer.png"
+  install -Dm 644 $HBB/res/scalable.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/rustviewer.svg"
+}

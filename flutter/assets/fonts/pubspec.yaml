@@ -1,0 +1,17 @@
+name: viewer_fonts
+publish_to: none
+version: 1.0.0
+environment:
+  sdk: ^3.13.0
+flutter:
+  fonts:
+    - family: Google Sans
+      fonts:
+        - asset: GoogleSans-Variable.ttf
+    - family: HarmonyOS Sans
+      fonts:
+        - asset: HarmonyOS_SansSC_Regular.ttf
+        - asset: HarmonyOS_SansSC_Medium.ttf
+          weight: 500
+        - asset: HarmonyOS_SansSC_Bold.ttf
+          weight: 700

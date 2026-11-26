@@ -1,0 +1,13 @@
+--- a/io/flutter/plugins/flutter_plugin_android_lifecycle/FlutterAndroidLifecyclePlugin.java
++++ b/io/flutter/plugins/flutter_plugin_android_lifecycle/FlutterAndroidLifecyclePlugin.java
+@@ -15,10 +15,4 @@
+  */
+ public class FlutterAndroidLifecyclePlugin implements FlutterPlugin {
+-  @SuppressWarnings("deprecation")
+-  public static void registerWith(
+-      @NonNull io.flutter.plugin.common.PluginRegistry.Registrar registrar) {
+-    // no-op
+-  }
+-
+   @Override
+   public void onAttachedToEngine(@NonNull FlutterPluginBinding binding) {

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.blue.rustviewer</id>
+  <developer id="com.blue.rustviewer">
+    <name>RustViewer</name>
+  </developer>
+  <launchable type="desktop-id">com.blue.rustviewer.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>RustViewer</name>
+  <summary>Secure remote desktop access</summary>
+  <description>
+    <p>
+      RustViewer is a Flutter remote desktop client. Enter a device ID, share an invitation, or connect to a reachable host using a TCP multiaddress.
+    </p>
+  </description>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <branding>
+    <color type="primary" scheme_preference="light">#006b66</color>
+    <color type="primary" scheme_preference="dark">#70e5c4</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">600</display_length>
+    <internet>always</internet>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+</component>

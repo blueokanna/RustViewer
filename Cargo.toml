@@ -1,0 +1,264 @@
+[package]
+name = "rustviewer"
+version = "1.0.0"
+authors = ["blueokanna", "HyphenTeam"]
+edition = "2024"
+rust-version = "1.95"
+build = "build.rs"
+description = "RustViewer remote desktop"
+default-run = "rustviewer"
+
+[lib]
+name = "librustviewer"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "naming"
+path = "src/naming.rs"
+
+[[bin]]
+name = "service"
+path = "src/service.rs"
+
+[features]
+inline = []
+use_samplerate = ["samplerate", "libsamplerate-sys"]
+use_rubato = ["rubato"]
+use_dasp = ["dasp"]
+flutter = ["flutter_rust_bridge"]
+default = ["use_dasp", "flutter"]
+hwcodec = ["scrap/hwcodec"]
+vram = ["scrap/vram"]
+mediacodec = ["scrap/mediacodec"]
+drm = ["scrap/drm"]
+drm-wake = ["drm"]
+linux-pkg-config = ["magnum-opus/linux-pkg-config", "scrap/linux-pkg-config"]
+unix-file-copy-paste = [
+    "clipboard/unix-file-copy-paste",
+]
+screencapturekit = ["cpal/screencapturekit"]
+
+
+[dependencies]
+async-trait = "0.1.92"
+scrap = { path = "libs/scrap", features = ["wayland"] }
+hbb_common = { path = "libs/hbb_common", features = ["webrtc"] }
+base = { path = "libs/base" }
+rustviewer-address = { path = "libs/peer-address" }
+cfg-if = "1.0.5"
+nextjson.workspace = true
+semver = "1"
+courierust = { workspace = true, features = ["std"] }
+lazy_static = "1.5.1"
+sha2 = "0.11.2"
+repng = "0.2"
+zstd = "0.14"
+parity-tokio-ipc = { git = "https://github.com/rustdesk-org/parity-tokio-ipc" }
+magnum-opus = { git = "https://github.com/rustdesk-org/magnum-opus" }
+dasp = { version = "0.11", features = [
+    "signal",
+    "interpolate-linear",
+    "interpolate",
+], optional = true }
+rubato = { version = "5.1", optional = true }
+samplerate = { version = "0.2", optional = true }
+libsamplerate-sys = { version = "0.1.12", optional = true }
+uuid = { version = "1.29.3", features = ["v4"] }
+num_cpus = "1.17"
+bytes = "1.4"
+default-net = "0.22"
+wol-rs = "1.1"
+flutter_rust_bridge = { version = "2.13", features = ["uuid"], optional = true }
+errno = "0.3.15"
+rdev = { git = "https://github.com/rustdesk-org/rdev" }
+url = "2.5.9"
+crossbeam-queue = "0.3.14"
+hex = "0.4"
+chrono = "0.4.45"
+cidr-utils = "0.7"
+fon = "0.6"
+shutdown_hooks = "0.1"
+totp-rs = { version = "6", default-features = false, features = [
+    "std",
+    "gen_secret",
+    "otpauth",
+] }
+stunclient = "0.4.2"
+kcp-sys = { git = "https://github.com/rustdesk-org/kcp-sys", branch = "rustdesk-patches" }
+ureq = { version = "3.5.2", features = ["platform-verifier", "socks-proxy"] }
+tempfile = "3"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+cpal = { git = "https://github.com/rustdesk-org/cpal", branch = "osx-screencapturekit" }
+ringbuf = "0.6"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+sys-locale = "0.3.2"
+enigo = { path = "libs/enigo", features = ["ipc"] }
+clipboard = { path = "libs/clipboard" }
+ctrlc = "3.5"
+arboard = { git = "https://github.com/rustdesk-org/arboard", features = [
+    "wayland-data-control",
+] }
+clipboard-master = { git = "https://github.com/rustdesk-org/clipboard-master" }
+portable-pty = { git = "https://github.com/rustdesk-org/wezterm", branch = "rustdesk/pty_based_0.8.1", package = "portable-pty" }
+
+system_shutdown = "4.1"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+winapi = { version = "0.3", features = [
+    "winuser",
+    "wincrypt",
+    "shellscalingapi",
+    "pdh",
+    "synchapi",
+    "memoryapi",
+    "shellapi",
+    "devguid",
+    "setupapi",
+    "cguid",
+    "cfgmgr32",
+    "ioapiset",
+    "winspool",
+] }
+windows = { version = "0.62", features = [
+    "Win32",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Environment",
+    "Win32_System_IO",
+    "Win32_System_Memory",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+winreg = "0.56"
+windows-service = "0.8.1"
+virtual_display = { path = "libs/virtual_display" }
+remote_printer = { path = "libs/remote_printer" }
+impersonate_system = { git = "https://github.com/rustdesk-org/impersonate-system" }
+shared_memory = "0.12"
+tauri-winrt-notification = "0.8.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc = "0.2"
+cocoa = "0.27"
+dispatch = "0.2"
+core-foundation = "0.10"
+core-graphics = "0.25"
+include_dir = "0.7"
+fruitbasket = "0.10"
+piet = "0.8"
+piet-coregraphics = "0.8"
+foreign-types = "0.5"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))'.dependencies]
+tray-icon = { git = "https://github.com/tauri-apps/tray-icon", version = "0.21.3" }
+tao = { git = "https://github.com/rustdesk-org/tao", branch = "dev" }
+image = "0.25.10"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+keepawake = { git = "https://github.com/rustdesk-org/keepawake-rs" }
+
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+wallpaper = { git = "https://github.com/rustdesk-org/wallpaper.rs" }
+tiny-skia = "0.12"
+softbuffer = "0.4.8"
+fontdb = "0.24"
+bytemuck = "1.25"
+ttf-parser = "0.25"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libxdo-sys = "0.11"
+psimple = { package = "libpulse-simple-binding", version = "2.29" }
+pulse = { package = "libpulse-binding", version = "2.30" }
+pulsectl-rs = "0.3.2"
+evdev = { git = "https://github.com/rustdesk-org/evdev" }
+dbus = "0.9.12"
+dbus-crossroads = "0.5.3"
+nix = { version = "0.32", features = ["term", "process"] }
+# tray-icon and libappindicator use the same GTK 3 sys crate.
+gtk = "0.18"
+termios = "0.3"
+terminfo = "0.9"
+winit = "0.30.13"
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+openssl = { version = "0.10.82", features = ["vendored"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.15.1"
+jni = "0.22.4"
+
+[workspace]
+members = [
+    "libs/peer-address",
+    "libs/scrap",
+    "libs/hbb_common",
+    "libs/base",
+    "libs/enigo",
+    "libs/clipboard",
+    "libs/virtual_display",
+    "libs/virtual_display/dylib",
+    "libs/portable",
+    "libs/remote_printer",
+]
+exclude = ["vdi/host"]
+
+[workspace.dependencies]
+courierust = { version = "=1.1.3", default-features = false }
+nextjson = { version = "=0.1.5", features = ["derive"] }
+recurse-x = { version = "=0.2.6", default-features = false }
+rustbinary = { version = "=0.1.10", default-features = false }
+libp2p = { version = "=0.57.1", default-features = false }
+
+[patch.crates-io]
+libxdo-sys = { path = "libs/libxdo-sys-stub" }
+tungstenite = { git = "https://github.com/rustdesk-org/tungstenite-rs", rev = "efce47e5364f00a63302cf07ab1fb13ded478914" }
+webrtc = { git = "https://github.com/rustdesk-org/webrtc", rev = "49c89bd8d30e6e62e4c1a96cee38fdc11f79ef63" }
+webrtc-util = { git = "https://github.com/rustdesk-org/webrtc", rev = "49c89bd8d30e6e62e4c1a96cee38fdc11f79ef63" }
+webrtc-sctp = { git = "https://github.com/rustdesk-org/webrtc", rev = "49c89bd8d30e6e62e4c1a96cee38fdc11f79ef63" }
+
+[package.metadata.winres]
+LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
+ProductName = "RustViewer"
+FileDescription = "RustViewer Remote Desktop"
+OriginalFilename = "rustviewer.exe"
+
+[target.'cfg(target_os="windows")'.build-dependencies]
+winres = "0.1"
+winapi = { version = "0.3", features = ["winnt", "pdh", "synchapi"] }
+
+[build-dependencies]
+cc = "1.11.3"
+hbb_common = { path = "libs/hbb_common" }
+os-version = "0.2.1"
+
+[dev-dependencies]
+docopt = "1.1"
+tokio = { version = "1.54", features = ["test-util"] }
+
+[package.metadata.bundle]
+name = "RustViewer"
+identifier = "com.blue.rustviewer"
+icon = ["res/32x32.png", "res/128x128.png", "res/128x128@2x.png"]
+osx_minimum_system_version = "10.14"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = 'abort'
+strip = true
+rpath = true
+
+[profile.dev]
+debug = 1

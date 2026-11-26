@@ -1,0 +1,3 @@
+Maak verbinding via een apparaat-ID of uitnodiging en meld je aan op het externe apparaat. RustViewer ondersteunt directe verbindingen en relais, ook op eigen servers.
+
+Geef Android toestemming om het scherm te delen. Schakel RustViewer Input in bij de toegankelijkheidsinstellingen om bediening op afstand met muis of aanraking toe te staan. RustViewer gebruikt de AccessibilityService-API voor externe invoer.

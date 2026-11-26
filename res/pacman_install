@@ -1,0 +1,47 @@
+# arg 1:  the new package version
+#pre_install() {
+#}
+
+# arg 1:  the new package version
+post_install() {
+	# do something here
+	cp /usr/share/rustviewer/files/rustviewer.service /etc/systemd/system/rustviewer.service
+	cp /usr/share/rustviewer/files/rustviewer.desktop /usr/share/applications/
+	cp /usr/share/rustviewer/files/rustviewer-link.desktop /usr/share/applications/
+	systemctl daemon-reload
+	systemctl enable rustviewer
+	systemctl start rustviewer
+	update-desktop-database
+}
+
+# arg 1:  the new package version
+# arg 2:  the old package version
+pre_upgrade() {
+    systemctl stop rustviewer || true
+}
+
+# arg 1:  the new package version
+# arg 2:  the old package version
+post_upgrade() {
+	cp /usr/share/rustviewer/files/rustviewer.service /etc/systemd/system/rustviewer.service
+	cp /usr/share/rustviewer/files/rustviewer.desktop /usr/share/applications/
+	cp /usr/share/rustviewer/files/rustviewer-link.desktop /usr/share/applications/
+	systemctl daemon-reload
+	systemctl enable rustviewer
+	systemctl start rustviewer
+	update-desktop-database
+}
+
+# arg 1:  the old package version
+pre_remove() {
+	systemctl stop rustviewer || true
+	systemctl disable rustviewer || true
+	rm /etc/systemd/system/rustviewer.service || true
+}
+
+# arg 1:  the old package version
+post_remove() {
+	rm /usr/share/applications/rustviewer.desktop || true
+	rm /usr/share/applications/rustviewer-link.desktop || true
+	update-desktop-database
+}

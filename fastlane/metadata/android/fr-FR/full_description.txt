@@ -1,0 +1,3 @@
+Connectez-vous avec un identifiant ou une invitation et authentifiez-vous auprès de l’appareil distant. RustViewer prend en charge les connexions directes et les relais, y compris sur vos propres serveurs.
+
+Pour partager votre écran Android, autorisez la capture dans la boîte de dialogue système. Pour autoriser le contrôle à la souris ou par gestes, activez RustViewer Input dans les réglages d’accessibilité. RustViewer utilise l’API AccessibilityService pour les commandes à distance.

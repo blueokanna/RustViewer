@@ -1,0 +1,16 @@
+--- a/com/tekartik/sqflite/SqflitePlugin.java
++++ b/com/tekartik/sqflite/SqflitePlugin.java
+@@ -82,13 +82,4 @@
+     }
+ 
+-    //
+-    // Plugin registration.
+-    //
+-    @SuppressWarnings("deprecation")
+-    public static void registerWith(io.flutter.plugin.common.PluginRegistry.Registrar registrar) {
+-        SqflitePlugin sqflitePlugin = new SqflitePlugin();
+-        sqflitePlugin.onAttachedToEngine(registrar.context(), registrar.messenger());
+-    }
+-
+     static private Map<String, Object> fixMap(Map<Object, Object> map) {
+         Map<String, Object> newMap = new HashMap<>();

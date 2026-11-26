@@ -1,0 +1,4 @@
+/target
+*.exe
+*.bin
+app_metadata.toml

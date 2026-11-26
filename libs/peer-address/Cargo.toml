@@ -1,0 +1,13 @@
+[package]
+name = "rustviewer-address"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+courierust.workspace = true
+nextjson.workspace = true
+recurse-x.workspace = true
+rustbinary.workspace = true
+libp2p.workspace = true

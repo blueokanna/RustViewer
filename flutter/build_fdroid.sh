@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Copyright (C) 2024, The RustDesk Authors and Vasyl Gello <vasek.gello@gmail.com>
+# Run from the F-Droid Linux builder with the same arguments for both stages.
+set -euo pipefail
+
+if [[ $# != 4 || -z $1 || ! $2 =~ ^[0-9]+$ ]]; then
+    echo 'Usage: build_fdroid.sh VERSION_NAME VERSION_CODE ABI prebuild|build' >&2
+    exit 2
+fi
+version_name=$1
+version_code=$2
+abi=$3
+stage=$4
+case "$stage" in
+    prebuild|build) ;;
+    *) echo "Unknown F-Droid build stage: $stage" >&2; exit 2 ;;
+esac
+
+features=flutter,hwcodec
+case "$abi" in
+    arm64-v8a)   platform=android-arm64; rust_target=aarch64-linux-android; ndk_target=$rust_target ;;
+    armeabi-v7a) platform=android-arm; rust_target=armv7-linux-androideabi; ndk_target=arm-linux-androideabi ;;
+    x86_64)      platform=android-x64; rust_target=x86_64-linux-android; ndk_target=$rust_target; features=flutter ;;
+    *) echo "Flutter 3.47.9 supports APKs for arm64-v8a, armeabi-v7a and x86_64. Requested: $abi" >&2; exit 2 ;;
+esac
+
+cd "$(dirname "$0")/.."
+ndk_version=28.2.13676358
+export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:?Set ANDROID_SDK_ROOT}/ndk/$ndk_version"
+export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+export RUSTUP_TOOLCHAIN=1.99.1
+flutter_version=3.47.9
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/rustviewer-fdroid"
+flutter_sdk="$cache/flutter-$flutter_version"
+baseline=$(python3 -c 'import json; print(json.load(open("vcpkg.json"))["vcpkg-configuration"]["default-registry"]["baseline"])')
+export VCPKG_ROOT="$cache/vcpkg-$baseline"
+export VCPKG_INSTALLED_ROOT="$VCPKG_ROOT/installed"
+export PATH="$flutter_sdk/bin:${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+
+if [[ $stage == prebuild ]]; then
+    mkdir -p "$cache"
+    if [[ ! -d $ANDROID_NDK_HOME ]]; then
+        sdkmanager --install "ndk;$ndk_version"
+    fi
+    if ! command -v rustup >/dev/null; then
+        curl --fail --location --output "$cache/rustup-init.sh" https://raw.githubusercontent.com/rust-lang/rustup/1.28.2/rustup-init.sh
+        sh "$cache/rustup-init.sh" -y --no-modify-path --default-toolchain none
+    fi
+    rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target "$rust_target"
+    cargo install --locked cargo-ndk --version 4.1.2
+    cargo install --locked cargo-expand --version 1.0.127
+    bridge_version=$(awk '$1 == "flutter_rust_bridge:" {print $2; exit}' flutter/pubspec.yaml)
+    cargo install --locked flutter_rust_bridge_codegen --version "$bridge_version"
+
+    if [[ ! -d $flutter_sdk ]]; then
+        git clone --depth 1 --branch "$flutter_version" https://github.com/flutter/flutter.git "$flutter_sdk"
+    fi
+    if [[ ! -d $VCPKG_ROOT ]]; then
+        git clone --no-checkout https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+    fi
+    git -C "$VCPKG_ROOT" checkout --detach "$baseline"
+    if [[ ! -x $VCPKG_ROOT/vcpkg ]]; then
+        source "$VCPKG_ROOT/scripts/vcpkg-tool-metadata.txt"
+        vcpkg_tool="$cache/vcpkg-tool-$VCPKG_TOOL_RELEASE_TAG"
+        if [[ ! -d $vcpkg_tool ]]; then
+            git clone --depth 1 --branch "$VCPKG_TOOL_RELEASE_TAG" https://github.com/microsoft/vcpkg-tool.git "$vcpkg_tool"
+        fi
+        cmake -S "$vcpkg_tool" -B "$vcpkg_tool/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DVCPKG_DEVELOPMENT_WARNINGS=OFF
+        cmake --build "$vcpkg_tool/build"
+        install "$vcpkg_tool/build/vcpkg" "$VCPKG_ROOT/vcpkg"
+        touch "$VCPKG_ROOT/vcpkg.disable-metrics"
+    fi
+
+    flutter config --no-analytics
+    flutter precache --android
+    (cd flutter && flutter pub get --enforce-lockfile)
+    cargo fetch --locked
+    bash flutter/build_android_deps.sh "$abi"
+    python3 flutter/generate_bridge.py
+    exit 0
+fi
+
+cargo ndk --platform 21 --target "$rust_target" build --release --locked --lib -p rustviewer --features "$features"
+toolchain="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+jni="flutter/android/app/src/main/jniLibs/$abi"
+mkdir -p "$jni"
+install -m 644 "${CARGO_TARGET_DIR:-target}/$rust_target/release/liblibrustviewer.so" "$jni/librustviewer.so"
+install -m 644 "$toolchain/sysroot/usr/lib/$ndk_target/libc++_shared.so" "$jni/libc++_shared.so"
+"$toolchain/bin/llvm-strip" --strip-unneeded "$jni/librustviewer.so" "$jni/libc++_shared.so"
+cd flutter
+# F-Droid assigns the version code for each ABI in its build metadata.
+GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.project.force-version-code-ignoring-abi=true" flutter build apk \
+    --release --split-per-abi --no-pub --build-number="$version_code" \
+    --build-name="$version_name" --target-platform "$platform"
+apk_dir=build/app/outputs/flutter-apk
+python3 - "$abi" "$version_code" "$version_name" <<'PY'
+import json, sys
+abi, code, name = sys.argv[1:]
+with open('build/app/outputs/apk/release/output-metadata.json') as f:
+    outputs = json.load(f)['elements']
+if not any(o['versionCode'] == int(code) and o['versionName'] == name and
+           {'filterType': 'ABI', 'value': abi} in o['filters'] for o in outputs):
+    raise SystemExit('The APK metadata differs from the requested F-Droid build')
+PY
+cp "$apk_dir/app-$abi-release.apk" "$apk_dir/app-release.apk"

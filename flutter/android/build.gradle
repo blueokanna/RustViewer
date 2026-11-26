@@ -1,0 +1,76 @@
+def legacyPluginNamespaces = [
+    external_path: 'com.pinciat.external_path',
+    flutter_keyboard_visibility: 'com.jrai.flutter_keyboard_visibility',
+    qr_code_scanner: 'net.touchcapture.qr.flutterqr',
+    sqflite: 'com.tekartik.sqflite',
+    uni_links: 'name.avioli.unilinks',
+]
+
+def java8JvmTarget = JavaVersion.VERSION_1_8.toString()
+def java8KotlinJvmTargets = [
+    app: java8JvmTarget,
+    external_path: java8JvmTarget,
+    qr_code_scanner: java8JvmTarget,
+]
+
+def configureKotlinJvmTarget = { Project project, String kotlinJvmTarget ->
+    project.plugins.withId('kotlin-android') {
+        project.tasks.configureEach { task ->
+            if (!task.hasProperty('kotlinOptions')) {
+                return
+            }
+            task.kotlinOptions.jvmTarget = kotlinJvmTarget
+        }
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+    // These locked plugins implement embedding v2 but also refer to the removed v1 Registrar.
+    def embeddingPatch = rootProject.file("embedding-v2/${project.name}.patch")
+    if (embeddingPatch.isFile()) {
+        project.plugins.withId('com.android.library') {
+            def javaDir = project.layout.buildDirectory.dir('generated/embedding-v2/java')
+            def prepare = project.tasks.register('prepareEmbeddingV2', Sync) {
+                from project.file('src/main/java')
+                into javaDir
+                inputs.file(embeddingPatch)
+                doLast {
+                    project.providers.exec {
+                        workingDir destinationDir
+                        environment 'GIT_CEILING_DIRECTORIES', destinationDir.parent
+                        commandLine 'git', 'apply', '--ignore-space-change', embeddingPatch.absolutePath
+                    }.result.get().assertNormalExitValue()
+                }
+            }
+            project.android.sourceSets.main.java.setSrcDirs([javaDir])
+            project.tasks.named('preBuild').configure { dependsOn prepare }
+        }
+    }
+    def legacyNamespace = legacyPluginNamespaces[project.name]
+    if (legacyNamespace != null) {
+        project.plugins.withId('com.android.library') {
+            project.android.namespace = legacyNamespace
+        }
+    }
+    def kotlinJvmTarget = java8KotlinJvmTargets[project.name]
+    if (kotlinJvmTarget != null) {
+        configureKotlinJvmTarget(project, kotlinJvmTarget)
+    }
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

@@ -1,0 +1,3 @@
+Conecte-se por ID ou convite e autentique-se no dispositivo remoto. O RustViewer aceita conexões diretas ou por retransmissão, inclusive com servidores próprios.
+
+Para compartilhar a tela do Android, autorize a captura na janela do sistema. Para permitir o controle por mouse ou toque, ative RustViewer Input nas configurações de acessibilidade. O RustViewer usa a API AccessibilityService para a entrada remota.

@@ -1,0 +1,310 @@
+{
+  "run_order": [
+    "old1",
+    "new1",
+    "new2",
+    "old2"
+  ],
+  "slim_build": {
+    "archive": "1.0.0+68-slim",
+    "baseline_archive": "1.0.0+68-native",
+    "baseline_dll_sha256": "0751db17bec5509009e3e94f311dbfc9aae956373557a1f7da141036e52020bb",
+    "release_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "workspace_rebuild": {
+      "dll_sha256": "2a5baf71aff1185787e16483e7c5b0ee870313998f32bd08218d999ea24e9cf6",
+      "comparison": "The measured DLL and the later locked Release rebuild were both 36702208 bytes. Their PE section layouts and .text bytes were identical. All 29 differing byte positions were in the embedded build time, PE timestamps and CodeView debug record. Both distribution packages contain the measured DLL."
+    },
+    "grid": {
+      "input": "Identical Flutter Profile snapshot and engine. 1000 peers, 408 px viewport, eight 350 ms scrolls, online queries disabled. Both versions mounted 15 cards before and after scrolling.",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "runs": {
+        "old1": {"frameCount": 134, "buildP95us": 25050, "rasterP95us": 4424, "rssEmpty": 221691904, "rssLoaded": 222445568, "rssAfterScroll": 250580992},
+        "new1": {"frameCount": 148, "buildP95us": 21343, "rasterP95us": 4033, "rssEmpty": 219676672, "rssLoaded": 230309888, "rssAfterScroll": 260808704},
+        "new2": {"frameCount": 156, "buildP95us": 17799, "rasterP95us": 3759, "rssEmpty": 220295168, "rssLoaded": 230707200, "rssAfterScroll": 247300096},
+        "old2": {"frameCount": 150, "buildP95us": 17727, "rasterP95us": 3575, "rssEmpty": 220053504, "rssLoaded": 230895616, "rssAfterScroll": 249237504}
+      }
+    },
+    "file_transfer": {
+      "input": "Each Release probe used the production TransferJob reader and writer on 128 identical local files, 134217728 bytes and 1152 blocks. All four runs verified every output SHA-256.",
+      "old_exe_sha256": "66f9093c59181f578ea553d2b03b6ef236681a4ca828d7306dc46cff365bb64c",
+      "new_exe_sha256": "c7eef6e3c46e582792e798bbeb72916831037622a28de53113b5356dbf7e6c79",
+      "runs": {
+        "old1": {"us": 700124, "peak_wset_bytes": 5992448},
+        "new1": {"us": 621918, "peak_wset_bytes": 6565888},
+        "new2": {"us": 648261, "peak_wset_bytes": 5611520},
+        "old2": {"us": 730761, "peak_wset_bytes": 5468160}
+      }
+    },
+    "http": {
+      "input": "Both DLLs used the same Dart binding and local HTTP endpoint. Four warmups then 64 sequential GETs per run, each checked 16384 response bytes. RSS sampled after every GET.",
+      "runs": {
+        "old1": {"elapsed_us": 335036, "p95_us": 15752, "rss_start": 248070144, "rss_max_sampled": 248725504, "rss_end": 248160256},
+        "new1": {"elapsed_us": 403504, "p95_us": 23119, "rss_start": 255782912, "rss_max_sampled": 256663552, "rss_end": 256319488},
+        "new2": {"elapsed_us": 229429, "p95_us": 18284, "rss_start": 253722624, "rss_max_sampled": 254971904, "rss_end": 254504960},
+        "old2": {"elapsed_us": 536967, "p95_us": 23839, "rss_start": 254676992, "rss_max_sampled": 255447040, "rss_end": 254885888}
+      }
+    }
+  },
+  "native_build": {
+    "archive": "1.0.0+68-native",
+    "baseline_dll_sha256": "28951bbe423770a42bf89dae8688230861567c1fbe2f18258609fc520e865f41",
+    "release_dll_sha256": "0751db17bec5509009e3e94f311dbfc9aae956373557a1f7da141036e52020bb",
+    "grid": {
+      "input": "Same Profile engine, benchmark snapshots, 1000 peers, 408 px viewport and 8 scrolls as config_build.grid. Both versions mounted 15 cards before and after scrolling. Other build and emulator processes were active on this host.",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "old_app_so_sha256": "9309d5ab417c27a5e73a0b298c0ce273263e97725c4404fd687f7a9f45801b37",
+      "new_app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "runs": {
+        "old1": {"frameCount": 127, "buildP95us": 47505, "rasterP95us": 8110, "rssEmpty": 196841472, "rssLoaded": 198750208, "rssAfterScroll": 219381760},
+        "new1": {"frameCount": 163, "buildP95us": 31106, "rasterP95us": 4085, "rssEmpty": 196739072, "rssLoaded": 196780032, "rssAfterScroll": 227987456},
+        "new2": {"frameCount": 178, "buildP95us": 25448, "rasterP95us": 3867, "rssEmpty": 196255744, "rssLoaded": 206446592, "rssAfterScroll": 226955264},
+        "old2": {"frameCount": 156, "buildP95us": 30640, "rasterP95us": 4268, "rssEmpty": 200507392, "rssLoaded": 192090112, "rssAfterScroll": 211947520}
+      }
+    },
+    "file_transfer": {
+      "input": "Same standalone TransferJob probes and 128 MiB input as config_build.file_transfer. Every run processed 1152 blocks and verified all 128 destination hashes.",
+      "old_exe_sha256": "7c924ff923967b819695e7f37191c322906d3c3eea287679037f70371c14a00a",
+      "new_exe_sha256": "66f9093c59181f578ea553d2b03b6ef236681a4ca828d7306dc46cff365bb64c",
+      "runs": {
+        "old1": {"us": 564962, "peak_wset_bytes": 5398528},
+        "new1": {"us": 586971, "peak_wset_bytes": 5529600},
+        "new2": {"us": 597703, "peak_wset_bytes": 5525504},
+        "old2": {"us": 555333, "peak_wset_bytes": 5398528}
+      }
+    },
+    "http": {
+      "input": "Same loopback 64-GET workload and process RSS sampling as config_build.http.",
+      "runs": {
+        "old1": {"elapsed_us": 6901439, "p95_us": 109320, "rss_start": 255389696, "rss_max_sampled": 255901696, "rss_end": 255913984},
+        "new1": {"elapsed_us": 229512, "p95_us": 16652, "rss_start": 254513152, "rss_max_sampled": 255270912, "rss_end": 254619648},
+        "new2": {"elapsed_us": 418236, "p95_us": 20371, "rss_start": 254906368, "rss_max_sampled": 255721472, "rss_end": 255295488},
+        "old2": {"elapsed_us": 6929096, "p95_us": 109708, "rss_start": 258715648, "rss_max_sampled": 259350528, "rss_end": 259391488}
+      }
+    }
+  },
+  "brand_build": {
+    "archive": "1.0.0+68-brand",
+    "baseline_dll_sha256": "28951bbe423770a42bf89dae8688230861567c1fbe2f18258609fc520e865f41",
+    "release_dll_sha256": "ea538bb65b919ae824b50f3eddce8b8f4d27c335ea242a47c3027b933eee9aa7",
+    "grid": {
+      "input": "Same Profile engine, benchmark app snapshots, 1000 peers, viewport, scroll sequence and disabled online queries as config_build.grid. Both versions mounted 15 cards before and after scrolling.",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "old_app_so_sha256": "9309d5ab417c27a5e73a0b298c0ce273263e97725c4404fd687f7a9f45801b37",
+      "new_app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "runs": {
+        "old1": {"frameCount": 218, "buildP95us": 17706, "rasterP95us": 3154, "rssEmpty": 201281536, "rssLoaded": 201330688, "rssAfterScroll": 227921920},
+        "new1": {"frameCount": 204, "buildP95us": 22550, "rasterP95us": 3292, "rssEmpty": 200765440, "rssLoaded": 201166848, "rssAfterScroll": 230162432},
+        "new2": {"frameCount": 197, "buildP95us": 24055, "rasterP95us": 4004, "rssEmpty": 199786496, "rssLoaded": 197431296, "rssAfterScroll": 219615232},
+        "old2": {"frameCount": 202, "buildP95us": 22173, "rasterP95us": 3398, "rssEmpty": 199401472, "rssLoaded": 195014656, "rssAfterScroll": 226480128}
+      }
+    },
+    "file_transfer": {
+      "input": "Same TransferJob probe binaries and 128 MiB source directory as config_build.file_transfer. Every run checked all 128 destination hashes and processed 1152 blocks.",
+      "old_exe_sha256": "7c924ff923967b819695e7f37191c322906d3c3eea287679037f70371c14a00a",
+      "new_exe_sha256": "66f9093c59181f578ea553d2b03b6ef236681a4ca828d7306dc46cff365bb64c",
+      "runs": {
+        "old1": {"us": 591904, "peak_wset_bytes": 5398528},
+        "new1": {"us": 684340, "peak_wset_bytes": 5529600},
+        "new2": {"us": 775271, "peak_wset_bytes": 5529600},
+        "old2": {"us": 698833, "peak_wset_bytes": 5398528}
+      }
+    },
+    "http": {
+      "input": "Same loopback 64-GET workload and process RSS sampling as config_build.http.",
+      "runs": {
+        "old1": {"elapsed_us": 6900798, "p95_us": 109234, "rss_start": 257376256, "rss_max_sampled": 257851392, "rss_end": 257847296},
+        "new1": {"elapsed_us": 65172, "p95_us": 1556, "rss_start": 254828544, "rss_max_sampled": 255713280, "rss_end": 255340544},
+        "new2": {"elapsed_us": 234972, "p95_us": 16874, "rss_start": 256102400, "rss_max_sampled": 256929792, "rss_end": 256507904},
+        "old2": {"elapsed_us": 6902047, "p95_us": 109236, "rss_start": 258134016, "rss_max_sampled": 258777088, "rss_end": 258486272}
+      }
+    }
+  },
+  "config_build": {
+    "archive": "1.0.0+68-config",
+    "baseline_dll_sha256": "28951bbe423770a42bf89dae8688230861567c1fbe2f18258609fc520e865f41",
+    "release_dll_sha256": "c31c432ce03db240adaa35edb6e00a3254bf6ceefc5ddb1470dedd23f565ad71",
+    "grid": {
+      "input": "Flutter Profile, fixed grid, online queries disabled on both sides. 1000 peers, eight 350 ms scrolls. Each run had a 408 px logical viewport, 48350 px scroll extent, and 15 mounted cards before and after scrolling.",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "old_app_so_sha256": "9309d5ab417c27a5e73a0b298c0ce273263e97725c4404fd687f7a9f45801b37",
+      "new_app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "runs": {
+        "old1": {"frameCount": 382, "buildP95us": 18324, "rasterP95us": 3386, "rssEmpty": 205852672, "rssLoaded": 208039936, "rssAfterScroll": 235593728},
+        "new1": {"frameCount": 373, "buildP95us": 19360, "rasterP95us": 3341, "rssEmpty": 200814592, "rssLoaded": 213094400, "rssAfterScroll": 235483136},
+        "new2": {"frameCount": 378, "buildP95us": 18981, "rasterP95us": 3492, "rssEmpty": 205045760, "rssLoaded": 201916416, "rssAfterScroll": 220925952},
+        "old2": {"frameCount": 363, "buildP95us": 19805, "rasterP95us": 3469, "rssEmpty": 202797056, "rssLoaded": 201879552, "rssAfterScroll": 226127872}
+      }
+    },
+    "file_transfer": {
+      "input": "Identical on-disk input from the earlier file_transfer runs. The same Release probe exercised the base library's production TransferJob reader and writer locally. All 128 files (134217728 bytes, 1152 blocks) matched their source SHA-256 in every run.",
+      "old_exe_sha256": "7c924ff923967b819695e7f37191c322906d3c3eea287679037f70371c14a00a",
+      "new_exe_sha256": "66f9093c59181f578ea553d2b03b6ef236681a4ca828d7306dc46cff365bb64c",
+      "runs": {
+        "old1": {"us": 5874735, "peak_wset_bytes": 6660096},
+        "new1": {"us": 3550005, "peak_wset_bytes": 6332416},
+        "new2": {"us": 1242143, "peak_wset_bytes": 5545984},
+        "old2": {"us": 1516618, "peak_wset_bytes": 5935104}
+      }
+    },
+    "http": {
+      "input": "Same loopback endpoint, four warmups then 64 sequential GETs per process, connection close, 16384 response bytes verified on every request. Old Dart binding polled for completion every 100 ms. RSS sampled in the Dart/FFI process after each request.",
+      "runs": {
+        "old1": {"elapsed_us": 6943387, "p95_us": 115333, "rss_start": 260517888, "rss_max_sampled": 261107712, "rss_end": 261111808},
+        "new1": {"elapsed_us": 138290, "p95_us": 3619, "rss_start": 257531904, "rss_max_sampled": 258465792, "rss_end": 258076672},
+        "new2": {"elapsed_us": 115330, "p95_us": 2882, "rss_start": 255803392, "rss_max_sampled": 256835584, "rss_end": 256425984},
+        "old2": {"elapsed_us": 7065967, "p95_us": 118564, "rss_start": 260718592, "rss_max_sampled": 261226496, "rss_end": 261206016}
+      }
+    }
+  },
+  "grid": {
+    "baseline_dll_sha256": "28951bbe423770a42bf89dae8688230861567c1fbe2f18258609fc520e865f41",
+    "migrated_dll_sha256": "399170f112bbe8556276cd0be5249a77115e10841a8527be42153f233d4f9a93",
+    "runs": {
+      "old1": {
+        "peers": 1000,
+        "pageSize": [
+          408.0,
+          48350.0
+        ],
+        "initialCards": 15,
+        "finalCards": 15,
+        "rssEmpty": 195719168,
+        "rssLoaded": 206442496,
+        "rssAfterScroll": 227348480,
+        "frameCount": 210,
+        "buildP95us": 20390,
+        "rasterP95us": 3416
+      },
+      "new1": {
+        "peers": 1000,
+        "pageSize": [
+          408.0,
+          48350.0
+        ],
+        "initialCards": 15,
+        "finalCards": 15,
+        "rssEmpty": 201412608,
+        "rssLoaded": 201650176,
+        "rssAfterScroll": 231305216,
+        "frameCount": 194,
+        "buildP95us": 22373,
+        "rasterP95us": 3606
+      },
+      "new2": {
+        "peers": 1000,
+        "pageSize": [
+          408.0,
+          48350.0
+        ],
+        "initialCards": 15,
+        "finalCards": 15,
+        "rssEmpty": 200384512,
+        "rssLoaded": 194220032,
+        "rssAfterScroll": 218902528,
+        "frameCount": 178,
+        "buildP95us": 26426,
+        "rasterP95us": 3907
+      },
+      "old2": {
+        "peers": 1000,
+        "pageSize": [
+          408.0,
+          48350.0
+        ],
+        "initialCards": 15,
+        "finalCards": 15,
+        "rssEmpty": 196014080,
+        "rssLoaded": 191709184,
+        "rssAfterScroll": 215699456,
+        "frameCount": 147,
+        "buildP95us": 35318,
+        "rasterP95us": 5110
+      }
+    }
+  },
+  "file_transfer": {
+    "baseline_rlib_sha256": "f37c009b121a44511d7e423f9c17ff47e6cdfb9eff8ae0b5a5f622a37ec40ca1",
+    "migrated_rlib_sha256": "1abfac722a0eed8c04353c22890ae4de6dcb2d9c678375e8921e77d8db381338",
+    "input": "8 directories of 16 one-MiB files each. Even indices repeat one byte, odd indices use Python Random(68).randbytes. All destination SHA-256 values matched.",
+    "runs": {
+      "old1": {
+        "us": 723994,
+        "bytes": 134217728,
+        "files": 128,
+        "blocks": 1152,
+        "peak_wset_bytes": 6479872,
+        "exe_sha256": "7c924ff923967b819695e7f37191c322906d3c3eea287679037f70371c14a00a"
+      },
+      "new1": {
+        "us": 665888,
+        "bytes": 134217728,
+        "files": 128,
+        "blocks": 1152,
+        "peak_wset_bytes": 6676480,
+        "exe_sha256": "3d8186d4f72914b77d2bb76607f330cd2df9ea135aff67106135fa088f26c27a"
+      },
+      "new2": {
+        "us": 776975,
+        "bytes": 134217728,
+        "files": 128,
+        "blocks": 1152,
+        "peak_wset_bytes": 5787648,
+        "exe_sha256": "3d8186d4f72914b77d2bb76607f330cd2df9ea135aff67106135fa088f26c27a"
+      },
+      "old2": {
+        "us": 719675,
+        "bytes": 134217728,
+        "files": 128,
+        "blocks": 1152,
+        "peak_wset_bytes": 5537792,
+        "exe_sha256": "7c924ff923967b819695e7f37191c322906d3c3eea287679037f70371c14a00a"
+      }
+    }
+  },
+  "http": {
+    "warmups": 4,
+    "response_bytes": 16384,
+    "method": "GET",
+    "connection": "close",
+    "body": "0123456789abcdef repeated 1024 times",
+    "runs": {
+      "old1": {
+        "count": 64,
+        "elapsed_us": 6888439,
+        "p95_us": 109382,
+        "rss_start": 256032768,
+        "rss_max_sampled": 256651264,
+        "rss_end": 256356352,
+        "core_sha256": "28951bbe423770a42bf89dae8688230861567c1fbe2f18258609fc520e865f41"
+      },
+      "new1": {
+        "count": 64,
+        "elapsed_us": 274883,
+        "p95_us": 15764,
+        "rss_start": 258588672,
+        "rss_max_sampled": 259538944,
+        "rss_end": 259170304,
+        "core_sha256": "ef8c16a92b23f363f5e872bfe4ef77914e3e2174b2212b13bbf408177cf4c144"
+      },
+      "new2": {
+        "count": 64,
+        "elapsed_us": 205633,
+        "p95_us": 15939,
+        "rss_start": 259227648,
+        "rss_max_sampled": 260255744,
+        "rss_end": 259792896,
+        "core_sha256": "ef8c16a92b23f363f5e872bfe4ef77914e3e2174b2212b13bbf408177cf4c144"
+      },
+      "old2": {
+        "count": 64,
+        "elapsed_us": 6880057,
+        "p95_us": 108866,
+        "rss_start": 255700992,
+        "rss_max_sampled": 256110592,
+        "rss_end": 255717376,
+        "core_sha256": "28951bbe423770a42bf89dae8688230861567c1fbe2f18258609fc520e865f41"
+      }
+    }
+  }
+}
