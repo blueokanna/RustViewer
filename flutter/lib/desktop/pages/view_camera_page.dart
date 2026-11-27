@@ -2,7 +2,7 @@ import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rustviewer/common/widgets/remote_input.dart';
@@ -50,7 +50,7 @@ class ViewCameraPage extends StatefulWidget {
 
   final String id;
   final SessionID? sessionId;
-  final int? tabWindowId;
+  final String? tabWindowId;
   final int? display;
   final List<int>? displays;
   final String? password;
@@ -72,7 +72,7 @@ class ViewCameraPage extends StatefulWidget {
 }
 
 class _ViewCameraPageState extends State<ViewCameraPage>
-    with AutomaticKeepAliveClientMixin, MultiWindowListener {
+    with AutomaticKeepAliveClientMixin, WindowListener {
   Timer? _timer;
   String keyboardMode = "legacy";
   bool _isWindowBlur = false;
@@ -130,7 +130,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
     _ffi.ffiModel.updateEventListener(sessionId, widget.id);
     _ffi.qualityMonitorModel.checkShowQualityMonitor(sessionId);
     _ffi.dialogManager.loadMobileActionsOverlayVisible();
-    DesktopMultiWindow.addListener(this);
+    windowManager.addListener(this);
     // if (!_isCustomCursorInited) {
     //   customCursorController.registerNeedUpdateCursorCallback(
     //       (String? lastKey, String? currentKey) async {
@@ -227,7 +227,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
       // ensure we leave this session, this is a double check
       _ffi.inputModel.enterOrLeave(false);
     }
-    DesktopMultiWindow.removeListener(this);
+    windowManager.removeListener(this);
     _ffi.dialogManager.hideMobileActionsOverlay();
     _ffi.imageModel.disposeImage();
     _ffi.cursorModel.disposeImages();

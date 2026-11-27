@@ -28,7 +28,7 @@ base = { path = "../base" }
 ipc = ["dep:nextjson"]
 
 [target.'cfg(target_os = "windows")'.dependencies]
-winapi = { version = "0.3", features = ["winuser", "winbase"] }
+winapi = { version = "0.3", features = ["impl-default", "winuser", "winbase"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-graphics = "0.22"

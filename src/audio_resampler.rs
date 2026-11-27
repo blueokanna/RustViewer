@@ -1,4 +1,4 @@
-use hbb_common::thiserror;
+use std::fmt;
 
 #[cfg(test)]
 pub(crate) mod allocation_tests;
@@ -16,23 +16,44 @@ pub(crate) struct AudioResamplerConfig {
     pub channels: u16,
 }
 
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) enum AudioResamplerError {
-    #[error(
-        "invalid audio resampler configuration: input_rate={}, output_rate={}, channels={}",
-        .0.input_rate, .0.output_rate, .0.channels
-    )]
     InvalidConfig(AudioResamplerConfig),
-    #[error("invalid resampler output frame size: {output_frames}")]
-    InvalidOutputFrameSize { output_frames: usize },
-    #[error("audio resampler input length {samples} is not divisible by channel count {channels}")]
-    IncompleteFrame { samples: usize, channels: usize },
-    #[error("audio resampler output capacity overflow")]
+    InvalidOutputFrameSize {
+        output_frames: usize,
+    },
+    IncompleteFrame {
+        samples: usize,
+        channels: usize,
+    },
     CapacityOverflow,
     #[cfg(all(feature = "use_samplerate", not(feature = "use_dasp")))]
-    #[error("audio resampler backend failed: {0}")]
     Backend(String),
 }
+
+impl fmt::Display for AudioResamplerError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidConfig(config) => write!(
+                f,
+                "invalid audio resampler configuration: input_rate={}, output_rate={}, channels={}",
+                config.input_rate, config.output_rate, config.channels
+            ),
+            Self::InvalidOutputFrameSize { output_frames } => {
+                write!(f, "invalid resampler output frame size: {output_frames}")
+            }
+            Self::IncompleteFrame { samples, channels } => write!(
+                f,
+                "audio resampler input length {samples} is not divisible by channel count {channels}"
+            ),
+            Self::CapacityOverflow => f.write_str("audio resampler output capacity overflow"),
+            #[cfg(all(feature = "use_samplerate", not(feature = "use_dasp")))]
+            Self::Backend(error) => write!(f, "audio resampler backend failed: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for AudioResamplerError {}
 
 pub(crate) struct FixedFrameAudioResampler {
     resampler: AudioResampler,

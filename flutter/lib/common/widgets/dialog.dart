@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -414,7 +415,7 @@ Future<String> changeDirectAccessPort(
                             prefix: Text('$currentIP : '),
                             suffix: IconButton(
                                 padding: EdgeInsets.zero,
-                                icon: const Icon(Icons.clear, size: 16),
+                                icon: const Icon(Symbols.clear, size: 16),
                                 onPressed: () => controller.clear())),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(RegExp(
@@ -462,7 +463,7 @@ Future<String> changeAutoDisconnectTimeout(String old) async {
                             isCollapsed: true,
                             suffix: IconButton(
                                 padding: EdgeInsets.zero,
-                                icon: const Icon(Icons.clear, size: 16),
+                                icon: const Icon(Symbols.clear, size: 16),
                                 onPressed: () => controller.clear())),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(RegExp(
@@ -505,9 +506,9 @@ class DialogTextField extends StatelessWidget {
   final int? maxLength;
 
   static const kUsernameTitle = 'Username';
-  static const kUsernameIcon = Icon(Icons.account_circle_outlined);
+  static const kUsernameIcon = Icon(Symbols.account_circle);
   static const kPasswordTitle = 'Password';
-  static const kPasswordIcon = Icon(Icons.lock_outline);
+  static const kPasswordIcon = Icon(Symbols.lock_outline);
 
   DialogTextField(
       {Key? key,
@@ -878,9 +879,9 @@ class _PasswordWidgetState extends State<PasswordWidget> {
       prefixIcon: DialogTextField.kPasswordIcon,
       suffixIcon: IconButton(
         icon: Icon(
-            // Based on passwordVisible state choose the icon
-            _passwordVisible ? Icons.visibility : Icons.visibility_off,
-            color: MyTheme.lightTheme.primaryColor),
+          _passwordVisible ? Symbols.visibility : Symbols.visibility_off,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         onPressed: () {
           // Update the state i.e. toggle the state of passwordVisible variable
           setState(() {
@@ -1109,7 +1110,7 @@ _connectDialog(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.password_rounded, color: MyTheme.accent),
+          Icon(Symbols.password, color: MyTheme.accent),
           Text(translate('Password Required')).paddingOnly(left: 10),
         ],
       ),
@@ -1123,13 +1124,13 @@ _connectDialog(
       actions: [
         dialogButton(
           'Cancel',
-          icon: Icon(Icons.close_rounded),
+          icon: Icon(Symbols.close),
           onPressed: cancel,
           isOutline: true,
         ),
         dialogButton(
           'OK',
-          icon: Icon(Icons.done_rounded),
+          icon: Icon(Symbols.done),
           onPressed: submit,
         ),
       ],
@@ -1150,7 +1151,7 @@ void showWaitUacDialog(
             actions: [
               dialogButton(
                 'OK',
-                icon: Icon(Icons.done_rounded),
+                icon: Icon(Symbols.done),
                 onPressed: close,
               ),
             ],
@@ -1241,7 +1242,7 @@ void showRequestElevationDialog(
     ),
     child: Row(
       children: [
-        Icon(Icons.info_outline_rounded, size: 20).marginOnly(right: 10),
+        Icon(Symbols.info, size: 20).marginOnly(right: 10),
         Expanded(
           child: Text(
             translate('still_click_uac_tip'),
@@ -1312,13 +1313,13 @@ void showRequestElevationDialog(
       actions: [
         dialogButton(
           'Cancel',
-          icon: Icon(Icons.close_rounded),
+          icon: Icon(Symbols.close),
           onPressed: close,
           isOutline: true,
         ),
         dialogButton(
           'OK',
-          icon: Icon(Icons.done_rounded),
+          icon: Icon(Symbols.done),
           onPressed: submit,
         )
       ],
@@ -1406,7 +1407,7 @@ void showRestartRemoteDevice(PeerInfo pi, String id, SessionID sessionId,
   final res = await dialogManager
       .show<bool>((setState, close, context) => CustomAlertDialog(
             title: Row(children: [
-              Icon(Icons.warning_rounded, color: Colors.redAccent, size: 28),
+              Icon(Symbols.warning, color: Colors.redAccent, size: 28),
               Flexible(
                   child: Text(translate("Restart remote device"))
                       .paddingOnly(left: 10)),
@@ -1416,13 +1417,13 @@ void showRestartRemoteDevice(PeerInfo pi, String id, SessionID sessionId,
             actions: [
               dialogButton(
                 "Cancel",
-                icon: Icon(Icons.close_rounded),
+                icon: Icon(Symbols.close),
                 onPressed: close,
                 isOutline: true,
               ),
               dialogButton(
                 "OK",
-                icon: Icon(Icons.done_rounded),
+                icon: Icon(Symbols.done),
                 onPressed: () => close(true),
               ),
             ],
@@ -1471,7 +1472,7 @@ showSetOSPassword(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.password_rounded, color: MyTheme.accent),
+          Icon(Symbols.password, color: MyTheme.accent),
           Text(translate('OS Password')).paddingOnly(left: 10),
         ],
       ),
@@ -1497,13 +1498,13 @@ showSetOSPassword(
       actions: [
         dialogButton(
           "Cancel",
-          icon: Icon(Icons.close_rounded),
+          icon: Icon(Symbols.close),
           onPressed: closeWithCallback,
           isOutline: true,
         ),
         dialogButton(
           "OK",
-          icon: Icon(Icons.done_rounded),
+          icon: Icon(Symbols.done),
           onPressed: submit,
         ),
       ],
@@ -1943,13 +1944,13 @@ List<Widget> _trackpadSpeedDialogActions({
   return [
     dialogButton(
       'Cancel',
-      icon: Icon(Icons.close_rounded),
+      icon: Icon(Symbols.close),
       onPressed: isSubmitting ? null : close,
       isOutline: true,
     ),
     dialogButton(
       'OK',
-      icon: Icon(Icons.done_rounded),
+      icon: Icon(Symbols.done),
       onPressed: isSubmitting ? null : submit,
     ),
   ];
@@ -2019,7 +2020,7 @@ void deleteConfirmDialog(Function onSubmit, String title) async {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.delete_rounded,
+              Symbols.delete,
               color: Colors.red,
             ),
             Expanded(
@@ -2033,13 +2034,13 @@ void deleteConfirmDialog(Function onSubmit, String title) async {
         actions: [
           dialogButton(
             "Cancel",
-            icon: Icon(Icons.close_rounded),
+            icon: Icon(Symbols.close),
             onPressed: close,
             isOutline: true,
           ),
           dialogButton(
             "OK",
-            icon: Icon(Icons.done_rounded),
+            icon: Icon(Symbols.done),
             onPressed: submit,
           ),
         ],
@@ -2175,7 +2176,7 @@ void renameDialog(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.edit_rounded, color: MyTheme.accent),
+          Icon(Symbols.edit, color: MyTheme.accent),
           Text(translate('Rename')).paddingOnly(left: 10),
         ],
       ),
@@ -2201,13 +2202,13 @@ void renameDialog(
       actions: [
         dialogButton(
           "Cancel",
-          icon: Icon(Icons.close_rounded),
+          icon: Icon(Symbols.close),
           onPressed: cancel,
           isOutline: true,
         ),
         dialogButton(
           "OK",
-          icon: Icon(Icons.done_rounded),
+          icon: Icon(Symbols.done),
           onPressed: submit,
         ),
       ],
@@ -2526,7 +2527,7 @@ void addPeersToAbDialog(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(IconFont.addressBook, color: MyTheme.accent),
+          Icon(Symbols.contacts, color: MyTheme.accent),
           Text(translate('Add to address book')).paddingOnly(left: 10),
         ],
       ),
@@ -2536,6 +2537,8 @@ void addPeersToAbDialog(
               // https://github.com/flutter/flutter/issues/145081
               DropdownMenu(
                 initialSelection: currentName.value,
+                trailingIcon: const Icon(Symbols.expand_more),
+                selectedTrailingIcon: const Icon(Symbols.expand_less),
                 onSelected: (value) {
                   if (value != null) {
                     currentName.value = value;
@@ -2557,13 +2560,13 @@ void addPeersToAbDialog(
       actions: [
         dialogButton(
           "Cancel",
-          icon: Icon(Icons.close_rounded),
+          icon: Icon(Symbols.close),
           onPressed: cancel,
           isOutline: true,
         ),
         dialogButton(
           "OK",
-          icon: Icon(Icons.done_rounded),
+          icon: Icon(Symbols.done),
           onPressed: submit,
         ),
       ],
@@ -2601,7 +2604,7 @@ void setSharedAbPasswordDialog(String abName, Peer peer) {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.key, color: MyTheme.accent),
+          Icon(Symbols.key, color: MyTheme.accent),
           Text(translate(peer.password.isEmpty
                   ? 'Set shared password'
                   : 'Change Password'))
@@ -2616,7 +2619,7 @@ void setSharedAbPasswordDialog(String abName, Peer peer) {
               decoration: InputDecoration(
                 suffixIcon: IconButton(
                   icon: Icon(
-                      passwordVisible ? Icons.visibility : Icons.visibility_off,
+                      passwordVisible ? Symbols.visibility : Symbols.visibility_off,
                       color: MyTheme.lightTheme.primaryColor),
                   onPressed: () {
                     setState(() {
@@ -2628,7 +2631,7 @@ void setSharedAbPasswordDialog(String abName, Peer peer) {
             ).workaroundFreezeLinuxMint(),
             if (!gFFI.abModel.current.isPersonal())
               Row(children: [
-                Icon(Icons.info, color: Colors.amber).marginOnly(right: 4),
+                Icon(Symbols.info, color: Colors.amber).marginOnly(right: 4),
                 Text(
                   translate('share_warning_tip'),
                   style: TextStyle(fontSize: 12),
@@ -2640,21 +2643,21 @@ void setSharedAbPasswordDialog(String abName, Peer peer) {
       actions: [
         dialogButton(
           "Cancel",
-          icon: Icon(Icons.close_rounded),
+          icon: Icon(Symbols.close),
           onPressed: cancel,
           isOutline: true,
         ),
         if (peer.password.isNotEmpty)
           dialogButton(
             "Remove",
-            icon: Icon(Icons.delete_outline_rounded),
+            icon: Icon(Symbols.delete),
             onPressed: () => change(''),
             buttonStyle: ButtonStyle(
                 backgroundColor: MaterialStatePropertyAll(Colors.red)),
           ),
         Obx(() => dialogButton(
               "OK",
-              icon: Icon(Icons.done_rounded),
+              icon: Icon(Symbols.done),
               onPressed:
                   isInputEmpty.value ? null : () => change(controller.text),
             )),

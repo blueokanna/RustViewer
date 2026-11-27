@@ -33,7 +33,9 @@ use std::{
     time::{Duration, Instant},
 };
 use terminfo::{capability as cap, Database};
-use wallpaper;
+
+mod wallpaper;
+pub use wallpaper::WallPaperRemover;
 
 pub const PA_SAMPLE_RATE: u32 = 48000;
 static mut UNMODIFIED: bool = true;
@@ -2459,8 +2461,7 @@ mod desktop {
     }
 }
 
-/// A session-bus idle-inhibit interface, tried in order; the first that answers wins.
-/// `org.freedesktop.ScreenSaver` is absent on purpose: that is the one `keepawake` already tried.
+/// Session-bus idle inhibitors in preference order.
 struct SessionInhibitTarget {
     dest: &'static str,
     path: &'static str,
@@ -2475,6 +2476,13 @@ struct SessionInhibitTarget {
 const GNOME_INHIBIT_IDLE: u32 = 8;
 
 const SESSION_INHIBIT_TARGETS: &[SessionInhibitTarget] = &[
+    SessionInhibitTarget {
+        dest: "org.freedesktop.ScreenSaver",
+        path: "/org/freedesktop/ScreenSaver",
+        iface: "org.freedesktop.ScreenSaver",
+        gnome_shape: false,
+        uninhibit: "UnInhibit",
+    },
     // Measured on a GDM greeter: output held 129.9 s with the inhibit, 30.3 s without.
     SessionInhibitTarget {
         dest: "org.gnome.SessionManager",
@@ -2494,9 +2502,7 @@ const SESSION_INHIBIT_TARGETS: &[SessionInhibitTarget] = &[
     },
 ];
 
-/// Idle inhibit for the case `keepawake` cannot serve: it inhibits `org.freedesktop.ScreenSaver`,
-/// which a GDM greeter bus neither provides nor can activate, so its `create()` fails outright.
-/// The connection is kept because the inhibit is bound to it: dropping it releases the inhibit.
+/// The session manager also releases its inhibit when this connection closes.
 struct SessionIdleInhibit {
     conn: dbus::blocking::Connection,
     target: &'static SessionInhibitTarget,
@@ -2575,51 +2581,23 @@ impl Drop for SessionIdleInhibit {
     }
 }
 
-pub struct WakeLock(Option<keepawake::AwakeHandle>, Option<SessionIdleInhibit>);
+pub struct WakeLock(Option<keepawake::KeepAwake>, Option<SessionIdleInhibit>);
 
 impl WakeLock {
     pub fn new(display: bool, idle: bool, sleep: bool) -> Self {
-        match keepawake::Builder::new()
-            .display(display)
-            .idle(idle)
-            .sleep(sleep)
-            .create()
-        {
-            Ok(handle) => WakeLock(Some(handle), None),
-            Err(err) => {
-                // Not `.ok()`: a discarded error is how a login screen ran with no inhibitor at
-                // all and nobody noticed.
-                log::info!("wakelock: keepawake could not take the inhibit ({err})");
-                // keepawake asks for the ScreenSaver inhibit first and abandons the whole request
-                // if it fails, losing the logind idle/sleep inhibits that stop the HOST suspending
-                // mid-session. Re-ask without the display part: those are on the system bus.
-                let system = if idle || sleep {
-                    match keepawake::Builder::new()
-                        .display(false)
-                        .idle(idle)
-                        .sleep(sleep)
-                        .create()
-                    {
-                        Ok(handle) => Some(handle),
-                        Err(err) => {
-                            log::info!(
-                                "wakelock: the logind idle/sleep inhibit did not come back \
-                                 either ({err})"
-                            );
-                            None
-                        }
-                    }
-                } else {
-                    None
-                };
-                let session = if display {
-                    SessionIdleInhibit::new("incoming session")
-                } else {
-                    None
-                };
-                WakeLock(system, session)
-            }
-        }
+        let system = if idle || sleep {
+            keepawake::Builder::default()
+                .display(false)
+                .idle(idle)
+                .sleep(sleep)
+                .create()
+                .inspect_err(|err| log::info!("wakelock: logind could not take the inhibit ({err})"))
+                .ok()
+        } else {
+            None
+        };
+        let session = if display { SessionIdleInhibit::new("incoming session") } else { None };
+        WakeLock(system, session)
     }
 }
 
@@ -2772,52 +2750,6 @@ pub fn check_autostart_config() -> ResultType<()> {
         }
         */
     Ok(())
-}
-
-pub struct WallPaperRemover {
-    old_path: String,
-    old_path_dark: Option<String>, // ubuntu 22.04 light/dark theme have different uri
-}
-
-impl WallPaperRemover {
-    pub fn new() -> ResultType<Self> {
-        let start = std::time::Instant::now();
-        let old_path = wallpaper::get().map_err(|e| anyhow!(e.to_string()))?;
-        let old_path_dark = wallpaper::get_dark().ok();
-        if old_path.is_empty() && old_path_dark.clone().unwrap_or_default().is_empty() {
-            bail!("already solid color");
-        }
-        wallpaper::set_from_path("").map_err(|e| anyhow!(e.to_string()))?;
-        wallpaper::set_dark_from_path("").ok();
-        log::info!(
-            "created wallpaper remover,  old_path: {:?}, old_path_dark: {:?}, elapsed: {:?}",
-            old_path,
-            old_path_dark,
-            start.elapsed(),
-        );
-        Ok(Self {
-            old_path,
-            old_path_dark,
-        })
-    }
-
-    pub fn support() -> bool {
-        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-        if wallpaper::gnome::is_compliant(&desktop) || desktop.as_str() == "XFCE" {
-            return wallpaper::get().is_ok();
-        }
-        false
-    }
-}
-
-impl Drop for WallPaperRemover {
-    fn drop(&mut self) {
-        allow_err!(wallpaper::set_from_path(&self.old_path).map_err(|e| anyhow!(e.to_string())));
-        if let Some(old_path_dark) = &self.old_path_dark {
-            allow_err!(wallpaper::set_dark_from_path(old_path_dark.as_str())
-                .map_err(|e| anyhow!(e.to_string())));
-        }
-    }
 }
 
 #[inline]

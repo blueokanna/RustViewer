@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:convert';
@@ -154,7 +155,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                   ),
                   Obx(
                     () => OutlinedButton.icon(
-                      icon: Icon(Icons.folder_outlined, size: 16),
+                      icon: Icon(Symbols.folder, size: 16),
                       onPressed: btnEnabled.value ? selectInstallPath : null,
                       style: buttonStyle,
                       label: Text(translate('Change Path')),
@@ -178,7 +179,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline_rounded, size: 32)
+                      Icon(Symbols.info, size: 32)
                           .marginOnly(right: 16),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,7 +193,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                             child: Tooltip(
                               message: 'https://www.gnu.org/licenses/agpl-3.0.html',
                               child: Row(children: [
-                                Icon(Icons.launch_outlined, size: 16)
+                                Icon(Symbols.launch, size: 16)
                                     .marginOnly(right: 5),
                                 Text(
                                   'GNU AGPL v3',
@@ -216,7 +217,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                   ),
                   Obx(
                     () => OutlinedButton.icon(
-                      icon: Icon(Icons.close_rounded, size: 16),
+                      icon: Icon(Symbols.close, size: 16),
                       label: Text(translate('Cancel')),
                       onPressed:
                           btnEnabled.value ? () => windowManager.close() : null,
@@ -225,7 +226,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                   ),
                   Obx(
                     () => ElevatedButton.icon(
-                      icon: Icon(Icons.done_rounded, size: 16),
+                      icon: Icon(Symbols.done, size: 16),
                       label: Text(translate('Accept and Install')),
                       onPressed: btnEnabled.value ? install : null,
                       style: buttonStyle,
@@ -235,7 +236,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                     offstage: bind.installShowRunWithoutInstall(),
                     child: Obx(
                       () => OutlinedButton.icon(
-                        icon: Icon(Icons.screen_share_outlined, size: 16),
+                        icon: Icon(Symbols.screen_share, size: 16),
                         label: Text(translate('Run without install')),
                         onPressed: btnEnabled.value
                             ? () => bind.installRunWithoutInstall()

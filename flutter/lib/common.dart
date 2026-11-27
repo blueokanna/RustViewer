@@ -1,10 +1,11 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:app_links/app_links.dart';
 import 'package:back_button_interceptor/back_button_interceptor.dart';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -22,12 +23,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:get/get_rx/src/rx_workers/utils/debouncer.dart';
 import 'package:provider/provider.dart';
-import 'package:uni_links/uni_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:window_size/window_size.dart' as window_size;
+import 'package:rustviewer/native/desktop_screen.dart';
+import 'package:rustviewer/native/desktop_window.dart';
 
 import '../consts.dart';
 import 'common/widgets/overlay.dart';
@@ -48,6 +49,7 @@ import 'package:rustviewer/native/win32.dart'
 import 'package:rustviewer/native/common.dart'
     if (dart.library.html) 'package:rustviewer/web/common.dart';
 import 'package:rustviewer/utils/http_service.dart' as http;
+import 'package:rustviewer/common/viewer_motion.dart';
 
 final globalKey = GlobalKey<NavigatorState>();
 
@@ -73,7 +75,6 @@ int androidVersion = 0;
 bool _linuxWindowResizable = true;
 
 // Only used on Windows(window manager).
-bool _ignoreDevicePixelRatio = true;
 
 /// only available for Windows target
 int windowsBuildNumber = 0;
@@ -98,9 +99,6 @@ typedef FMethod = String Function(String, dynamic);
 
 typedef StreamEventHandler = Future<void> Function(Map<String, dynamic>);
 typedef SessionID = UuidValue;
-final iconHardDrive = MemoryImage(Uint8List.fromList(base64Decode(
-    'iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAMAAACahl6sAAAAmVBMVEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjHWqVAAAAMnRSTlMAv0BmzLJNXlhiUu2fxXDgu7WuSUUe29LJvpqUjX53VTstD7ilNujCqTEk5IYH+vEoFjKvAagAAAPpSURBVHja7d0JbhpBEIXhB3jYzb5vBgzYgO04df/DJXGUKMwU9ECmZ6pQfSfw028LCXW3YYwxxhhjjDHGGGOM0eZ9VV1MckdKWLM1bRQ/35GW/WxHHu1me6ShuyHvNl34VhlTKsYVeDWj1EzgUZ1S1DrAk/UDparZgxd9Sl0BHnxSBhpI3jfKQG2FpLUpE69I2ILikv1nsvygjBwPSNKYMlNHggqUoSKS80AZCnwHqQ1zCRvW+CRegwRFeFAMKKrtM8gTPJlzSfwFgT9dJom3IDN4VGaSeAryAK8m0SSeghTg1ZYiql6CjBDhO8mzlyAVhKhIwgXxrh5NojGIhyRckEdwpCdhgpSQgiWTRGMQNonGIGySp0SDvMDBX5KWxiB8Eo1BgE00SYJBykhNnkmSWJAcLpGaJNMgfJKyxiDAK4WNEwryhMtkJsk8CJtEYxA+icYgQIfCcgkEqcJNXhIRQdgkGoPwSTQG+e8khdu/7JOVREwQIKCwF41B2CQljUH4JLcH6SI+OUlEBQHa0SQag/BJNAbhkjxqDMIn0RgEeI4muSlID9eSkERgEKAVTaIxCJ9EYxA2ydVB8hCASVLRGAQYR5NoDMIn0RgEyFHYSGMQPonGII4kziCNvBgNJonEk4u3GAk8Sprk6eYaqbMDY0oKvUm5jfC/viGiSypV7+M3i2iDsAGpNEDYjlTa3W8RdR/r544g50ilnA0RxoZIE2NIXqQbhkAkGyKNDZHGhkhjQ6SxIdLYEGlsiDQ2JGTVeD0264U9zipPh7XOooffpA6pfNCXjxl4/c3pUzlChwzor53zwYYVfpI5pOV6LWFF/2jiJ5FDSs5jdY/0rwUAkUMeXWdBqnSqD0DikBqdqCHsjTvELm9In0IOri/0pwAEDtlSyNaRjAIAAoesKWTtuusxByBwCJp0oomwBXcYUuCQgE50ENajE4OvZAKHLB1/68Br5NqiyCGYOY8YRd77kTkEb64n7lZN+mOIX4QOwb5FX0ZVx3uOxwW+SB0CbBubemWP8/rlaaeRX+M3uUOuZENsiA25zIbYkPsZElBIHwL13U/PTjJ/cyOOEoVM3I+hziDQlELm7pPxw3eI8/7gPh1fpLA6xGnEeDDgO0UcIAzzM35HxLPIq5SXe9BLzOsj9eUaQqyXzxS1QFSfWM2cCANiHcAISJ0AnCKpUwTuIkkA3EeSInAXSQKcs1V18e24wlllUmQp9v9zXKeHi+akRAMOPVKhAqdPBZeUmnnEsO6QcJ0+4qmOSbBxFfGVRiTUqITrdKcCbyYO3/K4wX4+aQ+FfNjXhu3JfAVjjDHGGGOMMcYYY4xIPwCgfqT6TbhCLAAAAABJRU5ErkJggg==')));
-
 enum DesktopType {
   main,
   remote,
@@ -113,31 +111,6 @@ enum DesktopType {
 
 bool isDoubleEqual(double a, double b) {
   return (a - b).abs() < _kPositionEpsilon;
-}
-
-class IconFont {
-  static const _family1 = 'Tabbar';
-  static const _family2 = 'PeerSearchbar';
-  static const _family3 = 'AddressBook';
-  static const _family4 = 'DeviceGroup';
-  static const _family5 = 'More';
-
-  IconFont._();
-
-  static const IconData max = IconData(0xe606, fontFamily: _family1);
-  static const IconData restore = IconData(0xe607, fontFamily: _family1);
-  static const IconData close = IconData(0xe668, fontFamily: _family1);
-  static const IconData min = IconData(0xe609, fontFamily: _family1);
-  static const IconData add = IconData(0xe664, fontFamily: _family1);
-  static const IconData menu = IconData(0xe628, fontFamily: _family1);
-  static const IconData search = IconData(0xe6a4, fontFamily: _family2);
-  static const IconData roundClose = IconData(0xe6ed, fontFamily: _family2);
-  static const IconData addressBook = IconData(0xe602, fontFamily: _family3);
-  static const IconData deviceGroupOutline =
-      IconData(0xe623, fontFamily: _family4);
-  static const IconData deviceGroupFill =
-      IconData(0xe748, fontFamily: _family4);
-  static const IconData more = IconData(0xe609, fontFamily: _family5);
 }
 
 class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
@@ -486,7 +459,7 @@ closeConnection({String? id}) {
   }
 }
 
-Future<void> windowOnTop(int? id) async {
+Future<void> windowOnTop(String? id) async {
   if (!isDesktop) {
     return;
   }
@@ -498,11 +471,10 @@ Future<void> windowOnTop(int? id) async {
     }
     await windowManager.show();
     await windowManager.focus();
-    await viewerWindowManager.registerActiveWindow(kWindowMainId);
+    await viewerWindowManager.registerActiveWindow(kMainWindowId);
   } else {
-    WindowController.fromWindowId(id)
-      ..focus()
-      ..show();
+    await windowManager.show();
+    await windowManager.focus();
     viewerWindowManager.call(WindowType.Main, kWindowEventShow, {"id": id});
   }
 }
@@ -616,23 +588,35 @@ class OverlayDialogManager {
 
     dialog.entry = OverlayEntry(builder: (context) {
       bool innerClicked = false;
+      final barrier = Theme.of(context).brightness == Brightness.light
+          ? Colors.black12
+          : Colors.black45;
+      final content = StatefulBuilder(builder: (context, setState) {
+        return Listener(
+          onPointerUp: (_) => innerClicked = true,
+          child: builder(setState, close, overlayState.context),
+        );
+      });
       return Listener(
+          behavior: HitTestBehavior.opaque,
           onPointerUp: (_) {
             if (!innerClicked && clickMaskDismiss) {
               close();
             }
             innerClicked = false;
           },
-          child: Container(
-              color: Theme.of(context).brightness == Brightness.light
-                  ? Colors.black12
-                  : Colors.black45,
-              child: StatefulBuilder(builder: (context, setState) {
-                return Listener(
-                  onPointerUp: (_) => innerClicked = true,
-                  child: builder(setState, close, overlayState.context),
-                );
-              })));
+          child: useAnimation
+              ? AuroraEntrance(builder: (context, progress) {
+                  return ValueListenableBuilder<double>(
+                    valueListenable: progress,
+                    child: content,
+                    builder: (_, value, child) => ColoredBox(
+                      color: Color.lerp(Colors.transparent, barrier, value)!,
+                      child: ViewerMotion.surface(child, value),
+                    ),
+                  );
+                })
+              : ColoredBox(color: barrier, child: content));
     });
     overlayState.insert(dialog.entry!);
     BackButtonInterceptor.add((stopDefaultButtonEvent, routeInfo) {
@@ -1082,19 +1066,19 @@ Color? _msgboxColor(String type) {
 Widget msgboxIcon(String type) {
   IconData? iconData;
   if (type.contains("error") || type == "re-input-password") {
-    iconData = Icons.cancel;
+    iconData = Symbols.cancel;
   }
   if (type.contains("success")) {
-    iconData = Icons.check_circle;
+    iconData = Symbols.check_circle;
   }
   if (type == "wait-uac" || type == "wait-remote-accept-nook") {
-    iconData = Icons.hourglass_top;
+    iconData = Symbols.hourglass_top;
   }
   if (type == 'on-uac' || type == 'on-foreground-elevated') {
-    iconData = Icons.admin_panel_settings;
+    iconData = Symbols.admin_panel_settings;
   }
   if (type.contains('info')) {
-    iconData = Icons.info;
+    iconData = Symbols.info;
   }
   if (iconData != null) {
     return Icon(iconData, size: 50, color: _msgboxColor(type))
@@ -1453,21 +1437,36 @@ bool matchPeer(String searchText, Peer peer, PeerTabIndex peerTabIndex) {
   return false;
 }
 
-/// Get the image for the current [platform].
-Widget getPlatformImage(String platform, {double size = 50}) {
-  if (platform.isEmpty) {
-    return Container(width: size, height: size);
-  }
-  if (platform == kPeerPlatformMacOS) {
-    platform = 'mac';
-  } else if (platform != kPeerPlatformLinux &&
-      platform != kPeerPlatformAndroid) {
-    platform = 'win';
-  } else {
-    platform = platform.toLowerCase();
-  }
-  return SvgPicture.asset('assets/$platform.svg', height: size, width: size);
+Widget getPlatformImage(BuildContext context, String platform,
+    {double size = 50, Color? color, bool showTooltip = true}) {
+  final symbol = switch (platform.trim().toLowerCase()) {
+    'windows' => Symbols.desktop_windows,
+    'linux' => Symbols.laptop_chromebook,
+    'mac os' || 'macos' => Symbols.laptop_mac,
+    'android' || 'ios' => Symbols.smartphone,
+    'webdesktop' || 'web' => Symbols.language,
+    _ => Symbols.devices,
+  };
+  final icon = Icon(
+    symbol,
+    size: size,
+    color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+  if (!showTooltip) return icon;
+  final name = platformDisplayName(platform);
+  return name.isEmpty ? icon : Tooltip(message: name, child: icon);
 }
+
+String platformDisplayName(String platform) =>
+    switch (platform.trim().toLowerCase()) {
+      'windows' => 'Windows',
+      'linux' => 'Linux',
+      'mac os' || 'macos' => 'macOS',
+      'android' => 'Android',
+      'ios' => 'iOS',
+      'webdesktop' || 'web' => 'Web',
+      _ => platform.trim(),
+    };
 
 class LastWindowPosition {
   double? width;
@@ -1528,7 +1527,7 @@ String get windowFramePrefix =>
         ? "incoming_"
         : (bind.isOutgoingOnly() ? "outgoing_" : ""));
 
-typedef WindowKey = ({WindowType type, int? windowId});
+typedef WindowKey = ({WindowType type, String? windowId});
 
 LastWindowPosition? _lastWindowPosition = null;
 final Debouncer _saveWindowDebounce = Debouncer(delay: Duration(seconds: 1));
@@ -1536,7 +1535,7 @@ final Debouncer _saveWindowDebounce = Debouncer(delay: Duration(seconds: 1));
 /// Save window position and size on exit
 /// Note that windowId must be provided if it's subwindow
 Future<void> saveWindowPosition(WindowType type,
-    {int? windowId, bool? flush}) async {
+    {String? windowId, bool? flush}) async {
   if (type != WindowType.Main && windowId == null) {
     debugPrint(
         "Error: windowId cannot be null when saving positions for sub window");
@@ -1572,21 +1571,20 @@ Future<void> saveWindowPosition(WindowType type,
       if (isFullscreen || isMaximized) {
         setPreFrame();
       } else {
-        position = await windowManager.getPosition(
-            ignoreDevicePixelRatio: _ignoreDevicePixelRatio);
-        sz = await windowManager.getSize(
-            ignoreDevicePixelRatio: _ignoreDevicePixelRatio);
+        final frame = await getSavedWindowBounds();
+        position = frame.topLeft;
+        sz = frame.size;
       }
       break;
     default:
-      final wc = WindowController.fromWindowId(windowId!);
-      isMaximized = await wc.isMaximized();
+      isMaximized = await viewerWindowManager.invokeMethod(
+          windowId!, 'isSessionWindowMaximized');
       if (isFullscreen || isMaximized) {
         setPreFrame();
       } else {
         final Rect frame;
         try {
-          frame = await wc.getFrame();
+          frame = await viewerWindowManager.getWindowFrame(windowId);
         } catch (e) {
           debugPrint(
               "Failed to get frame of window $windowId, it may be hidden");
@@ -1650,9 +1648,9 @@ Future<void> _saveWindowPositionActual(WindowKey key) async {
   }
 }
 
-Future _saveSessionWindowPosition(WindowType windowType, int windowId,
+Future _saveSessionWindowPosition(WindowType windowType, String windowId,
     bool isMaximized, bool isFullscreen, LastWindowPosition pos) async {
-  final remoteList = await DesktopMultiWindow.invokeMethod(
+  final remoteList = await viewerWindowManager.invokeMethod(
       windowId, kWindowEventGetRemoteList, null);
   getPeerPos(String peerId) {
     if (isMaximized || isFullscreen) {
@@ -1672,7 +1670,7 @@ Future _saveSessionWindowPosition(WindowType windowType, int windowId,
     }
   }
 
-  if (remoteList != null) {
+  if (remoteList is String && remoteList.isNotEmpty) {
     for (final peerId in remoteList.split(',')) {
       bind.mainSetPeerFlutterOptionSync(
           id: peerId,
@@ -1733,7 +1731,7 @@ Future<Offset?> _adjustRestoreMainWindowOffset(
   }
 
   if (isDesktop || isWebDesktop) {
-    final screens = await window_size.getScreenList();
+    final screens = await DesktopScreen.getAll();
     if (screens.isNotEmpty) {
       final windowRect = Rect.fromLTWH(left, top, width, height);
       bool isVisible = false;
@@ -1778,7 +1776,7 @@ Future<Offset?> _adjustRestoreMainWindowOffset(
 //
 // display is used to set the offset of the window in individual display mode.
 Future<bool> restoreWindowPosition(WindowType type,
-    {int? windowId, String? peerId, int? display}) async {
+    {String? windowId, String? peerId, int? display}) async {
   if (bind
       .mainGetEnv(key: "DISABLE_RUSTVIEWER_RESTORE_WINDOW_POSITION")
       .isNotEmpty) {
@@ -1827,11 +1825,12 @@ Future<bool> restoreWindowPosition(WindowType type,
   }
   if (type == WindowType.RemoteDesktop || type == WindowType.ViewCamera) {
     if (!isRemotePeerPos && windowId != null) {
+      final offset = viewerWindowManager.cascadeOffset(windowId);
       if (lpos.offsetWidth != null) {
-        lpos.offsetWidth = lpos.offsetWidth! + windowId * kNewWindowOffset;
+        lpos.offsetWidth = lpos.offsetWidth! + offset;
       }
       if (lpos.offsetHeight != null) {
-        lpos.offsetHeight = lpos.offsetHeight! + windowId * kNewWindowOffset;
+        lpos.offsetHeight = lpos.offsetHeight! + offset;
       }
     }
     if (display != null) {
@@ -1860,8 +1859,7 @@ Future<bool> restoreWindowPosition(WindowType type,
         if (offsetLeftTop == null) {
           await windowManager.center();
         } else {
-          await windowManager.setPosition(offsetLeftTop,
-              ignoreDevicePixelRatio: _ignoreDevicePixelRatio);
+          await setSavedWindowBounds(position: offsetLeftTop);
         }
       }
       if (lpos.isMaximized == true) {
@@ -1877,32 +1875,28 @@ Future<bool> restoreWindowPosition(WindowType type,
             // E.g. There are two monitors, the left one is 100% DPI and the right one is 175% DPI.
             // The window belongs to the left monitor, but if it is moved a little to the right, it will belong to the right monitor.
             // After restoring, the size will be incorrect.
-            await windowManager.setSize(size,
-                ignoreDevicePixelRatio: _ignoreDevicePixelRatio);
+            await setSavedWindowBounds(size: size);
           }
           await restorePos();
           if (storeSize) {
-            await windowManager.setSize(size,
-                ignoreDevicePixelRatio: _ignoreDevicePixelRatio);
+            await setSavedWindowBounds(size: size);
           }
         } else {
           if (storeSize) {
-            await windowManager.setSize(size,
-                ignoreDevicePixelRatio: _ignoreDevicePixelRatio);
+            await setSavedWindowBounds(size: size);
           }
           await restorePos();
         }
       }
       return true;
     default:
-      final wc = WindowController.fromWindowId(windowId!);
       restoreFrame() async {
         if (offsetLeftTop == null) {
-          await wc.center();
+          await viewerWindowManager.invokeMethod(windowId!, 'centerSessionWindow');
         } else {
           final frame = Rect.fromLTWH(
               offsetLeftTop.dx, offsetLeftTop.dy, size.width, size.height);
-          await wc.setFrame(frame);
+          await viewerWindowManager.setWindowBounds(windowId!, frame);
         }
       }
       if (lpos.isFullscreen == true) {
@@ -1915,15 +1909,15 @@ Future<bool> restoreWindowPosition(WindowType type,
             stateGlobal.setFullscreen(true);
           } else {
             // If is not current window, we need to send a fullscreen message to `windowId`
-            DesktopMultiWindow.invokeMethod(
-                windowId, kWindowEventSetFullscreen, 'true');
+            await viewerWindowManager.invokeMethod(
+                windowId!, kWindowEventSetFullscreen, 'true');
           }
         });
       } else if (lpos.isMaximized == true) {
         await restoreFrame();
         // An duration is needed to avoid the window being restored after maximized.
         Future.delayed(Duration(milliseconds: 300), () async {
-          await wc.maximize();
+          await viewerWindowManager.invokeMethod(windowId!, 'maximizeSessionWindow');
         });
       } else {
         await restoreFrame();
@@ -1934,59 +1928,43 @@ Future<bool> restoreWindowPosition(WindowType type,
 }
 
 var webInitialLink = "";
+Uri? _initialLinkToSkip;
 
-/// Initialize uni links for macos/windows
-///
-/// [Availability]
-/// initUniLinks should only be used on macos/windows.
-/// we use dbus for linux currently.
-Future<bool> initUniLinks() async {
-  if (isLinux) {
-    return false;
-  }
-  // check cold boot
+/// Read the launch link before subscribing to links from the running app.
+Future<Uri?> readInitialAppLink() async {
+  if (isLinux || isWeb) return null;
   try {
-    final initialLink = await getInitialLink();
-    if (initialLink == null || initialLink.isEmpty) {
-      return false;
-    }
-    if (isWeb) {
-      webInitialLink = initialLink;
-      return false;
-    } else {
-      return handleUriLink(uriString: initialLink);
-    }
+    final link = await AppLinks().getInitialLink();
+    _initialLinkToSkip = link;
+    return link != null && _isAppLink(link) ? link : null;
   } catch (err) {
     debugPrintStack(label: 'Initial link failed (${err.runtimeType})');
-    return false;
+    return null;
   }
 }
 
-/// Listen for uni links.
-///
-/// * handleByFlutter: Should uni links be handled by Flutter.
-///
-/// Returns a [StreamSubscription] which can listen the uni links.
-StreamSubscription? listenUniLinks({handleByFlutter = true}) {
+StreamSubscription<Uri>? listenAppLinks({bool handleByFlutter = true}) {
   if (isLinux || isWeb) {
     return null;
   }
 
-  final sub = uriLinkStream.listen((Uri? uri) {
-    if (uri != null) {
-      if (handleByFlutter) {
-        handleUriLink(uri: uri);
-      } else {
-        bind.sendUrlScheme(url: uri.toString());
-      }
+  return AppLinks().uriLinkStream.listen((uri) {
+    // app_links replays the launch link once in its first stream subscription.
+    final initialLink = _initialLinkToSkip;
+    _initialLinkToSkip = null;
+    if (uri == initialLink || !_isAppLink(uri)) return;
+
+    if (handleByFlutter) {
+      handleUriLink(uri: uri);
     } else {
-      print("uni listen error: uri is empty.");
+      bind.sendUrlScheme(url: uri.toString());
     }
   }, onError: (err) {
     debugPrint('Link stream failed (${err.runtimeType})');
   });
-  return sub;
 }
+
+bool _isAppLink(Uri uri) => '${uri.scheme}://' == bind.mainUriPrefixSync();
 
 enum UriLinkType {
   remoteDesktop,
@@ -2160,6 +2138,7 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
     command = '--connect';
     id = uri.path.substring("/new/".length);
   } else if (uri.authority == "config") {
+    if (uri.path.isEmpty) return null;
     if (isAndroid || isIOS) {
       final allowDeepLinkServerSettings =
           bind.mainGetBuildinOption(key: kOptionAllowDeepLinkServerSettings) ==
@@ -2182,6 +2161,7 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
     }
     return null;
   } else if (uri.authority == "password") {
+    if (uri.path.isEmpty) return null;
     if (isAndroid || isIOS) {
       final allowDeepLinkPassword =
           bind.mainGetBuildinOption(key: kOptionAllowDeepLinkPassword) == 'Y';
@@ -2233,27 +2213,14 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
   }
 
   if (isMobile && id != null) {
-    final forceRelay = queryParameters["relay"] != null;
-    final password = queryParameters["password"];
-
-    // Determine connection type based on command
-    if (command == '--file-transfer') {
-      connect(Get.context!, id,
-          isFileTransfer: true, forceRelay: forceRelay, password: password);
-    } else if (command == '--view-camera') {
-      connect(Get.context!, id,
-          isViewCamera: true, forceRelay: forceRelay, password: password);
-    } else if (command == '--terminal') {
-      connect(Get.context!, id,
-          isTerminal: true, forceRelay: forceRelay, password: password);
-    } else if (command == 'terminal-admin') {
-      setEnvTerminalAdmin();
-      connect(Get.context!, id,
-          isTerminal: true, forceRelay: forceRelay, password: password);
-    } else {
-      // Default to remote desktop for '--connect', '--play', or direct connection
-      connect(Get.context!, id, forceRelay: forceRelay, password: password);
-    }
+    final context = globalKey.currentState?.overlay?.context;
+    if (context == null) return null;
+    connect(context, id,
+        isFileTransfer: command == '--file-transfer',
+        isViewCamera: command == '--view-camera',
+        isTerminal: command == '--terminal',
+        forceRelay: queryParameters["relay"] != null,
+        password: queryParameters["password"]);
     return null;
   }
 
@@ -2514,6 +2481,19 @@ class WakelockManager {
   // calling disable() when not enabled.
   // See: https://github.com/fluttercommunity/wakelock_plus/blob/0c74e5bbc6aefac57b6c96bb7ef987705ed559ec/wakelock_plus/lib/src/wakelock_plus_linux_plugin.dart#L48
   static bool _enabled = false;
+  static Future<void> _operation = Future.value();
+
+  static void _setEnabled(bool enabled) {
+    _operation = _operation.then((_) async {
+      if (_enabled == enabled) return;
+      try {
+        await WakelockPlus.toggle(enable: enabled);
+        _enabled = enabled;
+      } catch (error) {
+        debugPrint('Could not ${enabled ? 'enable' : 'disable'} wake lock: $error');
+      }
+    });
+  }
 
   static void enable(UniqueKey key, {bool isServer = false}) {
     // Check if we should keep awake during outgoing sessions
@@ -2527,10 +2507,7 @@ class WakelockManager {
     if (isDesktop) {
       _enabledKeys.add(key);
     }
-    if (!_enabled) {
-      _enabled = true;
-      WakelockPlus.enable();
-    }
+    _setEnabled(true);
   }
 
   static void disable(UniqueKey key) {
@@ -2540,10 +2517,7 @@ class WakelockManager {
         return;
       }
     }
-    if (_enabled) {
-      WakelockPlus.disable();
-      _enabled = false;
-    }
+    _setEnabled(false);
   }
 }
 
@@ -2565,9 +2539,9 @@ void reloadCurrentWindow() {
 Future<void> reloadAllWindows() async {
   reloadCurrentWindow();
   try {
-    final ids = await DesktopMultiWindow.getAllSubWindowIds();
+    final ids = await viewerWindowManager.getAllSubWindowIds();
     for (final id in ids) {
-      DesktopMultiWindow.invokeMethod(id, kWindowActionRebuild);
+      viewerWindowManager.invokeMethod(id, kWindowActionRebuild);
     }
   } on AssertionError {
     // ignore
@@ -2585,11 +2559,16 @@ bool isRunningInPortableMode() {
   return bool.hasEnvironment(kEnvPortableExecutable);
 }
 
+bool _closingAfterLastWindow = false;
+
 /// Window status callback
 Future<void> onActiveWindowChanged() async {
   print(
       "[MultiWindowHandler] active window changed: ${viewerWindowManager.getActiveWindows()}");
-  if (viewerWindowManager.getActiveWindows().isEmpty) {
+  if (viewerWindowManager.getActiveWindows().isEmpty && !_closingAfterLastWindow) {
+    // Closing the subwindows and main window can emit more close events while
+    // the asynchronous shutdown is still in progress.
+    _closingAfterLastWindow = true;
     // close all sub windows
     try {
       if (isLinux) {
@@ -2604,8 +2583,13 @@ Future<void> onActiveWindowChanged() async {
       debugPrintStack(label: "$err");
     } finally {
       debugPrint("Start closing RustViewer...");
-      await windowManager.setPreventClose(false);
-      await windowManager.close();
+      try {
+        await windowManager.setPreventClose(false);
+        await windowManager.close();
+      } catch (_) {
+        _closingAfterLastWindow = false;
+        rethrow;
+      }
       if (isMacOS) {
         // If we call without delay, `flutter/macos/Runner/MainFlutterWindow.swift` can handle the "terminate" event.
         // But the app will not close.
@@ -2986,7 +2970,7 @@ Widget unreadMessageCountBuilder(RxInt? count,
 Widget unreadTopRightBuilder(RxInt? count, {Widget? icon}) {
   return Stack(
     children: [
-      icon ?? Icon(Icons.chat),
+      icon ?? Icon(Symbols.chat),
       Positioned(
           top: 0,
           right: 0,
@@ -3018,7 +3002,7 @@ Widget buildErrorBanner(BuildContext context,
             children: [
               FittedBox(
                 child: Icon(
-                  Icons.info,
+                  Symbols.info,
                   color: Color.fromARGB(255, 249, 81, 81),
                 ),
               ).marginAll(4),
@@ -3046,7 +3030,7 @@ Widget buildErrorBanner(BuildContext context,
                   onTap: () {
                     close.call();
                   },
-                  child: Icon(Icons.close).marginSymmetric(horizontal: 5),
+                  child: Icon(Symbols.close).marginSymmetric(horizontal: 5),
                 ),
               ).marginAll(4)
             ],
@@ -3086,7 +3070,7 @@ sessionRefreshVideo(SessionID sessionId, PeerInfo pi) async {
 Future<List<Rect>> getScreenListWayland() async {
   final screenRectList = <Rect>[];
   if (isMainDesktopWindow) {
-    for (var screen in await window_size.getScreenList()) {
+    for (var screen in await DesktopScreen.getAll()) {
       final scale = kIgnoreDpi ? 1.0 : screen.scaleFactor;
       double l = screen.frame.left;
       double t = screen.frame.top;
@@ -3193,11 +3177,11 @@ openMonitorInNewTabOrWindow(int i, String peerId, PeerInfo pi,
       'b': screenRect.bottom,
     };
   }
-  DesktopMultiWindow.invokeMethod(
+  viewerWindowManager.invokeMethod(
       kMainWindowId, kWindowEventOpenMonitorSession, jsonEncode(args));
 }
 
-setNewConnectWindowFrame(int windowId, String peerId, int preSessionCount,
+setNewConnectWindowFrame(String windowId, String peerId, int preSessionCount,
     WindowType windowType, int? display, Rect? screenRect) async {
   if (screenRect == null) {
     // Do not restore window position to new connection if there's a pre-session.
@@ -3214,8 +3198,7 @@ tryMoveToScreenAndSetFullscreen(Rect? screenRect) async {
   if (screenRect == null) {
     return;
   }
-  final wc = WindowController.fromWindowId(stateGlobal.windowId);
-  final curFrame = await wc.getFrame();
+  final curFrame = await getSavedWindowBounds();
   final frame =
       Rect.fromLTWH(screenRect.left + 30, screenRect.top + 30, 600, 400);
   if (stateGlobal.fullscreen.isTrue &&
@@ -3225,7 +3208,7 @@ tryMoveToScreenAndSetFullscreen(Rect? screenRect) async {
       curFrame.height >= frame.height) {
     return;
   }
-  await wc.setFrame(frame);
+  await setWindowFrame(frame);
   // An duration is needed to avoid the window being restored after fullscreen.
   Future.delayed(Duration(milliseconds: 300), () async {
     stateGlobal.setFullscreen(true);
@@ -3399,14 +3382,6 @@ Future<bool> setServerConfig(
   return true;
 }
 
-ColorFilter? svgColor(Color? color) {
-  if (color == null) {
-    return null;
-  } else {
-    return ColorFilter.mode(color, BlendMode.srcIn);
-  }
-}
-
 // ignore: must_be_immutable
 class ComboBox extends StatelessWidget {
   late final List<String> keys;
@@ -3454,7 +3429,7 @@ class ComboBox extends StatelessWidget {
                     ? Theme.of(context).textTheme.titleMedium?.color
                     : disabledTextColor(context, enabled)),
             icon: const Icon(
-              Icons.expand_more_sharp,
+              Symbols.expand_more,
               size: 20,
             ).marginOnly(right: 15),
             onChanged: enabled
@@ -3744,26 +3719,6 @@ bool idWhitelistNotEmpty() {
   return v != '' && v != ',';
 }
 
-// `setMovable()` is only supported on macOS.
-//
-// On macOS, the window can be dragged by the tab bar by default.
-// We need to disable the movable feature to prevent the window from being dragged by the tabs in the tab bar.
-//
-// When we drag the blank tab bar (not the tab), the window will be dragged normally by adding the `onPanStart` handle.
-//
-// @platforms macos
-disableWindowMovable(int? windowId) {
-  if (!isMacOS) {
-    return;
-  }
-
-  if (windowId == null) {
-    windowManager.setMovable(false);
-  } else {
-    WindowController.fromWindowId(windowId).setMovable(false);
-  }
-}
-
 Widget netWorkErrorWidget() {
   return Center(
       child: Column(
@@ -3790,13 +3745,6 @@ List<ResizeEdge>? get windowManagerEnableResizeEdges => isWindows
       ]
     : null;
 
-List<SubWindowResizeEdge>? get subWindowManagerEnableResizeEdges => isWindows
-    ? [
-        SubWindowResizeEdge.topLeft,
-        SubWindowResizeEdge.top,
-        SubWindowResizeEdge.topRight,
-      ]
-    : null;
 
 void earlyAssert() {
   assert('\1' == '1');
@@ -3927,6 +3875,20 @@ String get appName {
     _appName = bind.mainGetAppNameSync();
   }
   return _appName;
+}
+
+Widget connectionStatusIcon(BuildContext context,
+    {required bool secure, required bool direct, required double size}) {
+  final colors = Theme.of(context).colorScheme;
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(secure ? Symbols.lock : Symbols.lock_open,
+          size: size, color: secure ? colors.onSurface : colors.error),
+      if (!direct)
+        Icon(Symbols.alt_route, size: size, color: colors.onSurfaceVariant),
+    ],
+  );
 }
 
 String getConnectionText(bool secure, bool direct, String streamType) {

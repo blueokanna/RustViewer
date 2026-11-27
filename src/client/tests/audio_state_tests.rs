@@ -1,7 +1,7 @@
 use super::{create_audio_resampler, AudioDecoder, AudioFormat, AudioFrame, AudioHandler, Stereo};
 use cpal::traits::StreamTrait;
 use hbb_common::{anyhow::anyhow, ResultType};
-use magnum_opus::{Application::LowDelay, Encoder};
+use scrap::opus::Encoder;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
@@ -61,7 +61,7 @@ fn active_handler(input_rate: u32) -> (AudioHandler, Arc<AtomicBool>) {
 
 fn audio_frame() -> AudioFrame {
     let samples = OUTPUT_RATE as usize / PACKETS_PER_SECOND * CHANNELS as usize;
-    let mut encoder = Encoder::new(OUTPUT_RATE, Stereo, LowDelay).unwrap();
+    let mut encoder = Encoder::new(OUTPUT_RATE, Stereo).unwrap();
     AudioFrame {
         data: encoder
             .encode_vec_float(&vec![SAMPLE_VALUE; samples], MAX_PACKET_BYTES)

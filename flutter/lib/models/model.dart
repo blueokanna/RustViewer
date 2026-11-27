@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:bot_toast/bot_toast.dart';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -32,7 +31,6 @@ import 'package:rustviewer/utils/multi_window_manager.dart';
 import 'package:rustviewer/utils/http_service.dart' as http;
 import 'package:tuple/tuple.dart';
 import 'package:image/image.dart' as img2;
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 import 'package:window_manager/window_manager.dart';
@@ -286,16 +284,16 @@ class FfiModel with ChangeNotifier {
     }
   }
 
-  Widget? getConnectionImageText() {
+  Widget? getConnectionImageText(BuildContext context) {
+    final secure = this.secure;
+    final direct = this.direct;
     if (secure == null || direct == null) {
       return null;
     } else {
-      final icon =
-          '${secure == true ? 'secure' : 'insecure'}${direct == true ? '' : '_relay'}';
-      final iconWidget =
-          SvgPicture.asset('assets/$icon.svg', width: 48, height: 48);
+      final iconWidget = connectionStatusIcon(context,
+          secure: secure, direct: direct, size: 40);
       String connectionText =
-          getConnectionText(secure!, direct!, cachedPeerData.streamType);
+          getConnectionText(secure, direct, cachedPeerData.streamType);
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -3889,7 +3887,7 @@ class FFI {
     bool? isSharedPassword,
     String? connToken,
     bool? forceRelay,
-    int? tabWindowId,
+    String? tabWindowId,
     int? display,
     List<int>? displays,
   }) {
@@ -4013,7 +4011,7 @@ class FFI {
         // Get the cached data and handle the cached data.
         Future.delayed(Duration.zero, () async {
           final args = jsonEncode({'id': id, 'close': display == null});
-          final cachedData = await DesktopMultiWindow.invokeMethod(
+          final cachedData = await viewerWindowManager.invokeMethod(
               tabWindowId, kWindowEventGetCachedSessionData, args);
           if (cachedData == null) {
             // unreachable

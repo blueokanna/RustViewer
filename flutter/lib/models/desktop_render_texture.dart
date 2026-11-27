@@ -1,11 +1,11 @@
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'package:flutter/material.dart';
-import 'package:flutter_gpu_texture_renderer/flutter_gpu_texture_renderer.dart';
 import 'package:rustviewer/common/shared_state.dart';
 import 'package:rustviewer/consts.dart';
 import 'package:rustviewer/models/model.dart';
 import 'package:get/get.dart';
+import 'package:texture_rgba_renderer/d3d11_texture_renderer.dart';
 
 import '../../common.dart';
 import './platform_model.dart';
@@ -17,6 +17,8 @@ class _PixelbufferTexture {
   int _textureKey = -1;
   int _display = 0;
   SessionID? _sessionId;
+  Future<void>? _creation;
+  bool _registered = false;
   bool _destroying = false;
   int? _id;
 
@@ -24,93 +26,102 @@ class _PixelbufferTexture {
 
   int get display => _display;
 
-  create(int d, SessionID sessionId, FFI ffi) {
+  void create(int d, SessionID sessionId, FFI ffi) {
     _display = d;
     _textureKey = bind.getNextTextureKey();
     _sessionId = sessionId;
 
-    textureRenderer.createTexture(_textureKey).then((id) async {
-      _id = id;
-      if (id != -1) {
-        ffi.textureModel.setRgbaTextureId(display: d, id: id);
-        final ptr = await textureRenderer.getTexturePtr(_textureKey);
-        platformFFI.registerPixelbufferTexture(sessionId, display, ptr);
-        debugPrint(
-            "create pixelbuffer texture: peerId: ${ffi.id} display:$_display, textureId:$id, texturePtr:$ptr");
-      }
-    });
+    _creation = _createTexture(ffi);
   }
 
-  destroy(bool unregisterTexture, FFI ffi) async {
-    if (!_destroying && _textureKey != -1 && _sessionId != null) {
-      _destroying = true;
-      if (unregisterTexture) {
-        platformFFI.registerPixelbufferTexture(_sessionId!, display, 0);
-        // sleep for a while to avoid the texture is used after it's unregistered.
-        await Future.delayed(Duration(milliseconds: 100));
-      }
-      await textureRenderer.closeTexture(_textureKey);
-      _textureKey = -1;
-      _destroying = false;
+  Future<void> _createTexture(FFI ffi) async {
+    try {
+      final id = await textureRenderer.createTexture(_textureKey);
+      _id = id;
+      if (id == -1 || _destroying) return;
+      final handle = await textureRenderer.getTexturePtr(_textureKey);
+      if (handle == 0 || _destroying) return;
+      platformFFI.registerPixelbufferTexture(_sessionId!, display, handle);
+      _registered = true;
+      ffi.textureModel.setRgbaTextureId(display: display, id: id);
       debugPrint(
-          "destroy pixelbuffer texture: peerId: ${ffi.id} display:$_display, textureId:$_id");
+        'create pixelbuffer texture: peerId: ${ffi.id} display:$display, textureId:$id',
+      );
+    } catch (error) {
+      debugPrint('Failed to create pixelbuffer texture: $error');
+    }
+  }
+
+  Future<void> destroy(bool unregisterTexture, FFI ffi) async {
+    if (_destroying || _textureKey == -1 || _sessionId == null) return;
+    _destroying = true;
+    try {
+      if (unregisterTexture && _registered) {
+        platformFFI.registerPixelbufferTexture(_sessionId!, display, 0);
+      }
+      await _creation;
+      if (_id != null && _id != -1) {
+        await textureRenderer.closeTexture(_textureKey);
+        debugPrint(
+          'destroy pixelbuffer texture: peerId: ${ffi.id} display:$display, textureId:$_id',
+        );
+      }
+    } catch (error) {
+      debugPrint('Failed to close pixelbuffer texture: $error');
+    } finally {
+      _textureKey = -1;
+      _registered = false;
+      _destroying = false;
     }
   }
 }
 
 class _GpuTexture {
-  int _textureId = -1;
   SessionID? _sessionId;
   final support = bind.mainHasGpuTextureRender();
+  Future<void>? _creation;
+  bool _registered = false;
   bool _destroying = false;
   int _display = 0;
   int? _id;
-  int? _output;
 
-  int get display => _display;
+  final gpuTextureRenderer = D3d11TextureRenderer();
 
-  final gpuTextureRenderer = FlutterGpuTextureRenderer();
+  void create(int d, SessionID sessionId, FFI ffi) {
+    if (!support) return;
+    _sessionId = sessionId;
+    _display = d;
+    _creation = _createTexture(ffi);
+  }
 
-  _GpuTexture();
-
-  create(int d, SessionID sessionId, FFI ffi) {
-    if (support) {
-      _sessionId = sessionId;
-      _display = d;
-
-      gpuTextureRenderer.registerTexture().then((id) async {
-        _id = id;
-        if (id != null) {
-          _textureId = id;
-          ffi.textureModel.setGpuTextureId(display: d, id: id);
-          final output = await gpuTextureRenderer.output(id);
-          _output = output;
-          if (output != null) {
-            platformFFI.registerGpuTexture(sessionId, d, output);
-          }
-          debugPrint(
-              "create gpu texture: peerId: ${ffi.id} display:$_display, textureId:$id, output:$output");
-        }
-      }, onError: (err) {
-        debugPrint("Failed to register gpu texture:$err");
-      });
+  Future<void> _createTexture(FFI ffi) async {
+    try {
+      final texture = await gpuTextureRenderer.registerTexture();
+      _id = texture.id;
+      if (_destroying) return;
+      platformFFI.registerGpuTexture(_sessionId!, _display, texture.handle);
+      _registered = true;
+      ffi.textureModel.setGpuTextureId(display: _display, id: texture.id);
+    } catch (error) {
+      debugPrint('Failed to create D3D11 texture: $error');
     }
   }
 
-  destroy(bool unregisterTexture, FFI ffi) async {
-    // must stop texture render, render unregistered texture cause crash
-    if (!_destroying && support && _sessionId != null && _textureId != -1) {
-      _destroying = true;
-      if (unregisterTexture) {
+  Future<void> destroy(bool unregisterTexture) async {
+    if (_destroying || _sessionId == null) return;
+    _destroying = true;
+    try {
+      if (unregisterTexture && _registered) {
         platformFFI.registerGpuTexture(_sessionId!, _display, 0);
-        // sleep for a while to avoid the texture is used after it's unregistered.
-        await Future.delayed(Duration(milliseconds: 100));
       }
-      await gpuTextureRenderer.unregisterTexture(_textureId);
-      _textureId = -1;
+      await _creation;
+      final id = _id;
+      if (id != null) await gpuTextureRenderer.unregisterTexture(id);
+    } catch (error) {
+      debugPrint('Failed to close D3D11 texture: $error');
+    } finally {
+      _sessionId = null;
       _destroying = false;
-      debugPrint(
-          "destroy gpu texture: peerId: ${ffi.id} display:$_display, textureId:$_id, output:$_output");
     }
   }
 }
@@ -206,7 +217,7 @@ class TextureModel {
         _pixelbufferRenderTextures.remove(idx);
       }
       if (_gpuRenderTextures.containsKey(idx)) {
-        _gpuRenderTextures[idx]!.destroy(true, ffi);
+        _gpuRenderTextures[idx]!.destroy(true);
         _gpuRenderTextures.remove(idx);
       }
     }
@@ -233,7 +244,7 @@ class TextureModel {
       await texture.destroy(closeSession, ffi);
     }
     for (final texture in _gpuRenderTextures.values) {
-      await texture.destroy(closeSession, ffi);
+      await texture.destroy(closeSession);
     }
   }
 
@@ -244,7 +255,7 @@ class TextureModel {
       await texture.destroy(closeSession, ffi);
     }
     for (final texture in _gpuRenderTextures.values) {
-      await texture.destroy(closeSession, ffi);
+      await texture.destroy(closeSession);
     }
   }
 

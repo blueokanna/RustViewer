@@ -1,23 +1,64 @@
 import Cocoa
 import AVFoundation
 import FlutterMacOS
+import app_links
 import desktop_multi_window
 // import bitsdojo_window_macos
 
 import desktop_drop
 import device_info_plus
-import flutter_custom_cursor
 import package_info_plus
 import path_provider_foundation
-import screen_retriever
+import screen_retriever_macos
 import sqflite
 // import tray_manager
-import uni_links_desktop
 import url_launcher_macos
 import wakelock_plus
-import window_manager
-import window_size
 import texture_rgba_renderer
+import window_manager
+
+private final class RemoteCursorChannel: NSObject, FlutterPlugin {
+    private var cursors = [String: NSCursor]()
+
+    static func register(with registrar: FlutterPluginRegistrar) {
+        let channel = FlutterMethodChannel(
+            name: "com.blue.rustviewer/cursor", binaryMessenger: registrar.messenger)
+        registrar.addMethodCallDelegate(RemoteCursorChannel(), channel: channel)
+    }
+
+    func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let args = call.arguments as? [String: Any],
+              let name = args["name"] as? String, !name.isEmpty else {
+            result(FlutterError(code: "invalid_cursor", message: "Missing cursor name", details: nil))
+            return
+        }
+
+        switch call.method {
+        case "createCustomCursor":
+            guard let buffer = args["buffer"] as? FlutterStandardTypedData,
+                  let image = NSImage(data: buffer.data), image.isValid,
+                  let x = args["hotX"] as? Double, x >= 0, x < Double(image.size.width),
+                  let y = args["hotY"] as? Double, y >= 0, y < Double(image.size.height) else {
+                result(FlutterError(code: "invalid_cursor", message: "Invalid cursor bitmap or hotspot", details: nil))
+                return
+            }
+            cursors[name] = NSCursor(image: image, hotSpot: NSPoint(x: x, y: y))
+            result(name)
+        case "setCustomCursor":
+            guard let cursor = cursors[name] else {
+                result(FlutterError(code: "cursor_unavailable", message: "Cursor is unavailable", details: nil))
+                return
+            }
+            cursor.set()
+            result(nil)
+        case "deleteCustomCursor":
+            cursors.removeValue(forKey: name)
+            result(nil)
+        default:
+            result(FlutterMethodNotImplemented)
+        }
+    }
+}
 
 // Global state for relative mouse mode
 // All properties and methods must be accessed on the main thread since they
@@ -36,6 +77,30 @@ class RelativeMouseState {
 }
 
 class MainFlutterWindow: NSWindow {
+    private static func registerScreenChannel(with registrar: FlutterPluginRegistrar) {
+        let channel = FlutterMethodChannel(
+            name: "com.blue.rustviewer/screens", binaryMessenger: registrar.messenger)
+        channel.setMethodCallHandler { [weak view = registrar.view] call, result in
+            let screens = NSScreen.screens
+            // Preserve the top edge of the entire desktop as the vertical origin.
+            let top = screens.map { $0.frame.maxY }.max() ?? 0
+            func bounds(_ rect: NSRect) -> [Double] {
+                [Double(rect.minX), Double(top - rect.maxY),
+                 Double(rect.maxX), Double(top - rect.minY)]
+            }
+            func encode(_ screen: NSScreen) -> [String: Any] {
+                ["frame": bounds(screen.frame),
+                 "visibleFrame": bounds(screen.visibleFrame),
+                 "scaleFactor": Double(screen.backingScaleFactor)]
+            }
+            switch call.method {
+            case "getScreens": result(screens.map(encode))
+            case "getWindowScreen": result(view?.window?.screen.map(encode))
+            default: result(FlutterMethodNotImplemented)
+            }
+        }
+    }
+
     private static let fullscreenWorkAreaSizes = NSMapTable<NSWindow, NSValue>(
         keyOptions: [.weakMemory, .objectPointerPersonality],
         valueOptions: .strongMemory
@@ -65,6 +130,8 @@ class MainFlutterWindow: NSWindow {
         // register self method handler
         let registrar = flutterViewController.registrar(forPlugin: "RustViewerPlugin")
         setMethodHandler(registrar: registrar)
+        MainFlutterWindow.registerScreenChannel(with: registrar)
+        RemoteCursorChannel.register(with: flutterViewController.registrar(forPlugin: "RemoteCursorChannel"))
 
         RegisterGeneratedPlugins(registry: flutterViewController)
 
@@ -72,19 +139,22 @@ class MainFlutterWindow: NSWindow {
             // Register the plugin which you want access from other isolate.
             // DesktopLifecyclePlugin.register(with: controller.registrar(forPlugin: "DesktopLifecyclePlugin"))
             // Note: copy below from above RegisterGeneratedPlugins
-            self.setMethodHandler(registrar: controller.registrar(forPlugin: "RustViewerPlugin"))
+            let registrar = controller.registrar(forPlugin: "RustViewerPlugin")
+            self.setMethodHandler(registrar: registrar)
+            MainFlutterWindow.registerScreenChannel(with: registrar)
             DesktopDropPlugin.register(with: controller.registrar(forPlugin: "DesktopDropPlugin"))
             DeviceInfoPlusMacosPlugin.register(with: controller.registrar(forPlugin: "DeviceInfoPlusMacosPlugin"))
-            FlutterCustomCursorPlugin.register(with: controller.registrar(forPlugin: "FlutterCustomCursorPlugin"))
+            RemoteCursorChannel.register(with: controller.registrar(forPlugin: "RemoteCursorChannel"))
             FPPPackageInfoPlusPlugin.register(with: controller.registrar(forPlugin: "FPPPackageInfoPlusPlugin"))
             PathProviderPlugin.register(with: controller.registrar(forPlugin: "PathProviderPlugin"))
+            ScreenRetrieverMacosPlugin.register(with: controller.registrar(forPlugin: "ScreenRetrieverMacosPlugin"))
             SqflitePlugin.register(with: controller.registrar(forPlugin: "SqflitePlugin"))
             // TrayManagerPlugin.register(with: controller.registrar(forPlugin: "TrayManagerPlugin"))
-            UniLinksDesktopPlugin.register(with: controller.registrar(forPlugin: "UniLinksDesktopPlugin"))
+            AppLinksMacosPlugin.register(with: controller.registrar(forPlugin: "AppLinksMacosPlugin"))
             UrlLauncherPlugin.register(with: controller.registrar(forPlugin: "UrlLauncherPlugin"))
             WakelockPlusMacosPlugin.register(with: controller.registrar(forPlugin: "WakelockPlusMacosPlugin"))
-            WindowSizePlugin.register(with: controller.registrar(forPlugin: "WindowSizePlugin"))
             TextureRgbaRendererPlugin.register(with: controller.registrar(forPlugin: "TextureRgbaRendererPlugin"))
+            WindowManagerPlugin.register(with: controller.registrar(forPlugin: "WindowManagerPlugin"))
         }
 
         super.awakeFromNib()

@@ -1109,8 +1109,12 @@ async fn handle_fs(
             }
         }
         ipc::FS::WriteDone { id, file_num } => {
-            if let Some(job) = fs::remove_job(id, write_jobs) {
-                job.modify_time();
+            if let Some(mut job) = fs::remove_job(id, write_jobs) {
+                if let Err(err) = job.finish_write().await {
+                    tx_log.map(|tx| tx.send(serialize_transfer_job(&job, false, false, &err.to_string())));
+                    send_raw(fs::new_error(id, err, file_num), tx);
+                    return;
+                }
                 send_raw(fs::new_done(id, file_num), tx);
                 tx_log.map(|tx| tx.send(serialize_transfer_job(&job, true, false, "")));
             }

@@ -282,9 +282,13 @@ impl Encoder {
             auto_codec = CodecFormat::H265;
         }
         if auto_codec == CodecFormat::VP9 || auto_codec == CodecFormat::AV1 {
-            let mut system = System::new();
-            system.refresh_memory();
-            if vp8_useable && system.total_memory() <= 4 * 1024 * 1024 * 1024 {
+            let total_memory = System::new()
+                .map(|mut system| {
+                    system.refresh_memory();
+                    system.total_memory()
+                })
+                .unwrap_or_default();
+            if vp8_useable && total_memory <= 4 * 1024 * 1024 * 1024 {
                 // 4 Gb
                 auto_codec = CodecFormat::VP8
             }
@@ -974,9 +978,13 @@ pub fn codec_thread_num(limit: usize) -> usize {
     let max: usize = num_cpus::get();
     let mut res;
     let info;
-    let mut s = System::new();
-    s.refresh_memory();
-    let memory = s.available_memory() / 1024 / 1024 / 1024;
+    let memory = System::new()
+        .map(|mut system| {
+            system.refresh_memory();
+            system.available_memory()
+        })
+        .unwrap_or_default()
+        / (1024 * 1024 * 1024);
     #[cfg(windows)]
     {
         res = 0;
@@ -990,11 +998,10 @@ pub fn codec_thread_num(limit: usize) -> usize {
     }
     #[cfg(not(windows))]
     {
-        s.refresh_cpu_usage();
         // https://man7.org/linux/man-pages/man3/getloadavg.3.html
-        let avg = s.load_average();
-        info = format!("cpu loadavg: {}", avg.one);
-        res = (((max as f64) - avg.one) * 0.5).round() as usize;
+        let one_minute_load = System::load_average().map(|avg| avg.one).unwrap_or_default();
+        info = format!("cpu loadavg: {one_minute_load}");
+        res = (((max as f64) - one_minute_load) * 0.5).round() as usize;
     }
     res = std::cmp::min(res, max / 2);
     res = std::cmp::min(res, memory as usize / 2);

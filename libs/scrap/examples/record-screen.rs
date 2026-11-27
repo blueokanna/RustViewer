@@ -1,4 +1,3 @@
-extern crate docopt;
 extern crate quest;
 extern crate repng;
 extern crate scrap;
@@ -10,7 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::{io, thread};
 
-use docopt::Docopt;
+use clap::{Arg, Command};
 use scrap::codec::{EncoderApi, EncoderCfg};
 use webm::mux;
 
@@ -35,33 +34,44 @@ Options:
 ";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args = Docopt::new(USAGE)
-        .and_then(|d| d.parse())
-        .unwrap_or_else(|e| e.exit());
-    let path = args.get_str("<path>");
-    let duration = match args.get_str("--time") {
-        "" => None,
-        seconds => Some(Duration::from_secs(seconds.parse()?)),
-    };
-    let fps = args.get_str("--fps").parse::<std::num::NonZeroU64>()?;
-    let quality = args.get_str("--quality").parse()?;
-    let (vpx_codec, mux_codec) = match args.get_str("--codec").to_ascii_lowercase().as_str() {
+    let args = Command::new("record-screen")
+        .override_help(USAGE)
+        .arg(Arg::new("path").required(true))
+        .arg(Arg::new("time").long("time"))
+        .arg(Arg::new("fps").long("fps").default_value("30"))
+        .arg(
+            Arg::new("quality")
+                .long("quality")
+                .allow_negative_numbers(true)
+                .default_value("1.0"),
+        )
+        .arg(Arg::new("ba").long("ba").default_value("96"))
+        .arg(Arg::new("codec").long("codec").default_value("vp9"))
+        .get_matches();
+    let path = args.get_one::<String>("path").unwrap();
+    let duration = args
+        .get_one::<String>("time")
+        .filter(|seconds| !seconds.is_empty())
+        .map(|seconds| seconds.parse().map(Duration::from_secs))
+        .transpose()?;
+    let fps = args
+        .get_one::<String>("fps")
+        .unwrap()
+        .parse::<std::num::NonZeroU64>()?;
+    let quality = args.get_one::<String>("quality").unwrap().parse()?;
+    let codec = args.get_one::<String>("codec").unwrap();
+    let (vpx_codec, mux_codec) = match codec.to_ascii_lowercase().as_str() {
         "vp8" => (vpx_encode::VpxVideoCodecId::VP8, mux::VideoCodecId::VP8),
         "vp9" => (vpx_encode::VpxVideoCodecId::VP9, mux::VideoCodecId::VP9),
         _ => return Err("--codec must be vp8 or vp9".into()),
     };
 
-    let d = Display::primary().unwrap();
+    let d = Display::primary()?;
     let (width, height) = (d.width() as u32, d.height() as u32);
 
     // Setup the multiplexer.
 
-    let out = match {
-        OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path)
-    } {
+    let out = match { OpenOptions::new().write(true).create_new(true).open(path) } {
         Ok(file) => file,
         Err(ref e) if e.kind() == io::ErrorKind::AlreadyExists => {
             if loop {
@@ -139,7 +149,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // End things.
 
-    webm.finalize(None).map_err(|_| "Could not finalize WebM recording")?;
+    webm.finalize(None)
+        .map_err(|_| "Could not finalize WebM recording")?;
 
     Ok(())
 }

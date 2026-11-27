@@ -76,9 +76,7 @@ fn new_drm_listener() -> ResultType<Incoming> {
     if let Err(err) = remove_ipc_entry_via_secure_parent_fd(&path) {
         log::warn!("drm: could not clear a stale entry at {}: {}", &path, err);
     }
-    let mut endpoint = Endpoint::new(path.clone());
-    endpoint.set_security_attributes(SecurityAttributes::allow_everyone_create()?);
-    let incoming = endpoint.incoming()?;
+    let incoming = Incoming::bind(&path)?;
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o666)).map_err(|err| {
         std::fs::remove_file(&path).ok();
         err
@@ -1355,7 +1353,7 @@ impl DrmConn {
     }
 
     pub async fn send_msg(&mut self, data: &Data, fd: Option<BorrowedFd<'_>>) -> ResultType<()> {
-        let payload = nextjson::to_vec(data).map_err(|err| anyhow!("{err}"))?;
+        let payload = nextjson::to_vec(data).map_err(|err| anyhow::anyhow!("{err}"))?;
         let pass_fd = fd.map(|f| f.as_raw_fd());
         drm_send_frame(&self.stream, &payload, pass_fd).await
     }
@@ -1416,7 +1414,7 @@ impl DrmConn {
             self.read_buf.resize(len, 0);
         }
         drm_read_full(&self.stream, &mut self.read_buf[..len], false, &mut self.consumed).await?;
-        let data: Data = wire::message(&self.read_buf[..len]).map_err(|err| anyhow!("{err}"))?;
+        let data: Data = wire::message(&self.read_buf[..len]).map_err(|err| anyhow::anyhow!("{err}"))?;
         Ok((data, fd))
     }
 

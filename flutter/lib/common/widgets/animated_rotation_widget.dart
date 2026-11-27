@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -9,33 +10,52 @@ class AnimatedRotationWidget extends StatefulWidget {
   final ValueChanged<bool>? onHover;
   final Widget child;
   final RxBool? spinning;
-  const AnimatedRotationWidget(
-      {super.key,
-      required this.onPressed,
-      required this.child,
-      this.spinning,
-      this.onHover});
+  const AnimatedRotationWidget({
+    super.key,
+    required this.onPressed,
+    required this.child,
+    this.spinning,
+    this.onHover,
+  });
 
   @override
   State<AnimatedRotationWidget> createState() => AnimatedRotationWidgetState();
 }
 
 class AnimatedRotationWidgetState extends State<AnimatedRotationWidget> {
-  double turns = 0.0;
+  final _turns = AuroraProgress(0);
+  bool _motionEnabled = false;
   StreamSubscription<bool>? _subscription;
 
   @override
   void initState() {
     super.initState();
+    _turns.addListener(_continueSpinning);
     _listen();
   }
 
   void _listen() {
     _subscription = widget.spinning?.listen((v) {
-      if (v && mounted && !MediaQuery.disableAnimationsOf(context)) {
-        setState(() => turns += 1);
-      }
+      if (v) _rotate();
     });
+  }
+
+  void _rotate() {
+    if (_motionEnabled && !_turns.isMoving) {
+      _turns.moveTo(_turns.value.floorToDouble() + 1, animate: true);
+    }
+  }
+
+  void _continueSpinning() {
+    if (widget.spinning?.value == true) _rotate();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motionEnabled = ViewerMotion.enabled(context);
+    if (!_motionEnabled) _turns.moveTo(0, animate: false);
+    _continueSpinning();
   }
 
   @override
@@ -44,38 +64,35 @@ class AnimatedRotationWidgetState extends State<AnimatedRotationWidget> {
     if (!identical(oldWidget.spinning, widget.spinning)) {
       _subscription?.cancel();
       _listen();
+      _continueSpinning();
     }
   }
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _turns.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () {
-          if (!MediaQuery.disableAnimationsOf(context))
-            setState(() => turns += 1);
-          widget.onPressed();
-        },
-        onHover: widget.onHover,
-        child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: AnimatedRotation(
-                turns: turns,
-                duration: ViewerMotion.interaction(context),
-                curve: ViewerMotion.curve,
-                onEnd: () {
-                  if (mounted &&
-                      widget.spinning?.value == true &&
-                      !MediaQuery.disableAnimationsOf(context)) {
-                    setState(() => turns += 1.0);
-                  }
-                },
-                child: widget.child)));
+      customBorder: const CircleBorder(),
+      onTap: () {
+        _rotate();
+        widget.onPressed();
+      },
+      onHover: widget.onHover,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: AnimatedBuilder(
+          animation: _turns,
+          child: widget.child,
+          builder: (_, child) =>
+              Transform.rotate(angle: _turns.value * 2 * math.pi, child: child),
+        ),
+      ),
+    );
   }
 }

@@ -1,6 +1,6 @@
-use docopt::Docopt;
+use clap::{Arg, ArgAction, ArgGroup, Command};
 use hbb_common::{
-    env_logger::{init_from_env, Env, DEFAULT_FILTER_ENV},
+    env_logger::{DEFAULT_FILTER_ENV, Env, init_from_env},
     log, tokio,
 };
 use librustviewer::{ipc::Data, *};
@@ -23,29 +23,46 @@ Options:
 async fn main() {
     init_from_env(Env::default().filter_or(DEFAULT_FILTER_ENV, "info"));
 
-    let args = Docopt::new(USAGE)
-        .and_then(|d| d.parse())
-        .unwrap_or_else(|e| e.exit());
-    let postfix = args.get_str("--postfix");
+    let args = Command::new("ipc")
+        .override_help(USAGE)
+        .arg(
+            Arg::new("server")
+                .short('s')
+                .long("server")
+                .action(ArgAction::SetTrue),
+        )
+        .arg(
+            Arg::new("client")
+                .short('c')
+                .long("client")
+                .action(ArgAction::SetTrue),
+        )
+        .arg(
+            Arg::new("postfix")
+                .short('p')
+                .long("postfix")
+                .default_value(""),
+        )
+        .group(
+            ArgGroup::new("mode")
+                .args(["server", "client"])
+                .required(true),
+        )
+        .get_matches();
+    let postfix = args.get_one::<String>("postfix").unwrap();
 
-    if args.get_bool("--server") {
+    if args.get_flag("server") {
         if postfix.is_empty() {
             log::info!("Starting IPC server...");
         } else {
-            log::info!(
-                "Starting IPC server with postfix: '{}'...",
-                postfix
-            );
+            log::info!("Starting IPC server with postfix: '{}'...", postfix);
         }
         ipc_server(postfix).await;
-    } else if args.get_bool("--client") {
+    } else {
         if postfix.is_empty() {
             log::info!("Starting IPC client...");
         } else {
-            log::info!(
-                "Starting IPC client with postfix: '{}'...",
-                postfix
-            );
+            log::info!("Starting IPC client with postfix: '{}'...", postfix);
         }
         ipc_client(postfix).await;
     }

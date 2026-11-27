@@ -236,6 +236,7 @@ pub(super) fn create_event_loop() -> ResultType<()> {
     let mut map_cursor_text: HashMap<(String, u32), CoreGraphicsTextLayout> = HashMap::new();
 
     event_loop.run(move |event, _, control_flow| {
+        crate::platform::macos::handle_tao_application_event(&event);
         *control_flow = ControlFlow::Poll;
 
         match event {

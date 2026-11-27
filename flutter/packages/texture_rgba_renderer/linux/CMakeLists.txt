@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.13)
+project(texture_rgba_renderer LANGUAGES CXX)
+
+add_library(texture_rgba_renderer_plugin SHARED pixel_buffer_plugin.cc)
+apply_standard_settings(texture_rgba_renderer_plugin)
+target_compile_features(texture_rgba_renderer_plugin PRIVATE cxx_std_17)
+set_target_properties(texture_rgba_renderer_plugin PROPERTIES CXX_VISIBILITY_PRESET hidden)
+target_include_directories(texture_rgba_renderer_plugin PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(texture_rgba_renderer_plugin PRIVATE flutter PkgConfig::GTK)
+set(texture_rgba_renderer_bundled_libraries "" PARENT_SCOPE)

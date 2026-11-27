@@ -6,7 +6,6 @@ use crate::{
     },
     ui_interface::use_texture_render,
 };
-use async_trait::async_trait;
 #[cfg(all(target_os = "windows", not(feature = "flutter")))]
 use base::config::keys;
 #[cfg(not(feature = "flutter"))]
@@ -1760,7 +1759,6 @@ impl<T: InvokeUiSession> DerefMut for Session<T> {
 
 impl<T: InvokeUiSession> FileManager for Session<T> {}
 
-#[async_trait]
 impl<T: InvokeUiSession> Interface for Session<T> {
     fn get_lch(&self) -> Arc<RwLock<LoginConfigHandler>> {
         return self.lc.clone();

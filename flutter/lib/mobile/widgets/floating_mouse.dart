@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 // This floating mouse widget simulates a physical mouse when connecting from mobile to desktop in touch mode.
 
 import 'dart:async';
@@ -703,7 +704,7 @@ class _FloatingMouseState extends State<FloatingMouse> {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: Icon(Icons.close,
+                        child: Icon(Symbols.close,
                             color: Colors.white, size: 12 * _mouseScale),
                       ),
                     ),
@@ -998,10 +999,10 @@ class _MouseBodyState extends State<MouseBody> {
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
                               _buildScrollUpDown(widget.scrollWheelUpKey,
-                                  Icons.keyboard_arrow_up, midScale.scale),
+                                  Symbols.keyboard_arrow_up, midScale.scale),
                               _buildScrollMidButton(midScale.scale),
                               _buildScrollUpDown(widget.scrollWheelDownKey,
-                                  Icons.keyboard_arrow_down, midScale.scale),
+                                  Symbols.keyboard_arrow_down, midScale.scale),
                             ],
                           ),
                         ),
@@ -1051,7 +1052,7 @@ class _MouseBodyState extends State<MouseBody> {
                       alignment: Alignment.center,
                       child: Transform.rotate(
                         angle: pi / 2,
-                        child: Icon(Icons.drag_indicator,
+                        child: Icon(Symbols.drag_indicator,
                             color: _kDefaultHighlightColor, size: 18 * s),
                       ),
                     ),

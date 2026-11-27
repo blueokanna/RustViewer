@@ -4,7 +4,7 @@ use std::{
     println,
 };
 
-#[cfg(all(target_os = "linux", feature = "linux-pkg-config"))]
+#[cfg(feature = "linux-pkg-config")]
 fn link_pkg_config(name: &str) -> Vec<PathBuf> {
     // sometimes an override is needed
     let pc_name = match name {
@@ -18,7 +18,7 @@ fn link_pkg_config(name: &str) -> Vec<PathBuf> {
 
     lib.include_paths
 }
-#[cfg(not(all(target_os = "linux", feature = "linux-pkg-config")))]
+#[cfg(not(feature = "linux-pkg-config"))]
 fn link_pkg_config(_name: &str) -> Vec<PathBuf> {
     unimplemented!()
 }
@@ -125,7 +125,8 @@ fn link_homebrew_m1(name: &str) -> PathBuf {
 fn find_package(name: &str) -> Vec<PathBuf> {
     let no_pkg_config_var_name = format!("NO_PKG_CONFIG_{name}");
     println!("cargo:rerun-if-env-changed={no_pkg_config_var_name}");
-    if cfg!(all(target_os = "linux", feature = "linux-pkg-config"))
+    if cfg!(feature = "linux-pkg-config")
+        && env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
         && std::env::var(no_pkg_config_var_name).as_deref() != Ok("1")
     {
         link_pkg_config(name)
@@ -227,41 +228,26 @@ fn ffmpeg() {
 */
 
 fn main() {
-    // in this crate, these are also valid configurations
-    println!("cargo:rustc-check-cfg=cfg(dxgi,quartz,x11)");
-
-    // there is problem with cfg(target_os) in build.rs, so use our workaround
+    println!("cargo:rustc-check-cfg=cfg(android,dxgi,quartz,x11)");
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap();
 
-    // note: all link symbol names in x86 (32-bit) are prefixed wth "_".
-    // run "rustup show" to show current default toolchain, if it is stable-x86-pc-windows-msvc,
-    // please install x64 toolchain by "rustup toolchain install stable-x86_64-pc-windows-msvc",
-    // then set x64 to default by "rustup default stable-x86_64-pc-windows-msvc"
-    let target = target_build_utils::TargetInfo::new();
-    if target.unwrap().target_pointer_width() != "64" {
-        // panic!("Only support 64bit system");
-    }
     env::remove_var("CARGO_CFG_TARGET_FEATURE");
     env::set_var("CARGO_CFG_TARGET_FEATURE", "crt-static");
 
     find_package("libyuv");
+    gen_vcpkg_package("opus", "opus_ffi.h", "opus_ffi.rs", "^(opus_(encoder|decoder)_(create|destroy)|opus_(encode|decode)_float|opus_strerror|OPUS_APPLICATION_RESTRICTED_LOWDELAY)$");
     gen_vcpkg_package("libvpx", "vpx_ffi.h", "vpx_ffi.rs", "^[vV].*");
     gen_vcpkg_package("aom", "aom_ffi.h", "aom_ffi.rs", "^(aom|AOM|OBU|AV1).*");
     gen_vcpkg_package("libyuv", "yuv_ffi.h", "yuv_ffi.rs", ".*");
     // ffmpeg();
 
-    if target_os == "ios" {
-        // nothing
-    } else if target_os == "android" {
-        println!("cargo:rustc-cfg=android");
-    } else if cfg!(windows) {
-        // The first choice is Windows because DXGI is amazing.
-        println!("cargo:rustc-cfg=dxgi");
-    } else if cfg!(target_os = "macos") {
-        // Quartz is second because macOS is the (annoying) exception.
-        println!("cargo:rustc-cfg=quartz");
-    } else if cfg!(unix) {
-        // On UNIX we pray that X11 (with XCB) is available.
-        println!("cargo:rustc-cfg=x11");
-    }
+    let backend = match target_os.as_str() {
+        "android" => "android",
+        "windows" => "dxgi",
+        "macos" => "quartz",
+        "ios" => return,
+        _ if env::var("CARGO_CFG_TARGET_FAMILY").as_deref() == Ok("unix") => "x11",
+        _ => return,
+    };
+    println!("cargo:rustc-cfg={backend}");
 }

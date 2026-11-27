@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -382,7 +383,7 @@ class ServerModel with ChangeNotifier {
         submit() => close(true);
         return CustomAlertDialog(
           title: Row(children: [
-            const Icon(Icons.warning_amber_sharp,
+            const Icon(Symbols.warning,
                 color: Colors.redAccent, size: 28),
             const SizedBox(width: 10),
             Text(translate("Warning")),
@@ -409,7 +410,7 @@ class ServerModel with ChangeNotifier {
         submit() => close(true);
         return CustomAlertDialog(
           title: Row(children: [
-            const Icon(Icons.warning_amber_sharp,
+            const Icon(Symbols.warning,
                 color: Colors.redAccent, size: 28),
             const SizedBox(width: 10),
             Text(translate("Warning")),
@@ -640,7 +641,7 @@ class ServerModel with ChangeNotifier {
         title:
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(translate(title)),
-          IconButton(onPressed: close, icon: const Icon(Icons.close))
+          IconButton(onPressed: close, icon: const Icon(Symbols.close))
         ]),
         content: Column(
           mainAxisSize: MainAxisSize.min,

@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'package:flutter/material.dart';
@@ -26,8 +27,8 @@ class DesktopTabPage extends StatefulWidget {
       tabController.add(TabInfo(
           key: kTabLabelSettingPage,
           label: kTabLabelSettingPage,
-          selectedIcon: Icons.build_sharp,
-          unselectedIcon: Icons.build_outlined,
+          selectedIcon: Symbols.settings,
+          unselectedIcon: Symbols.settings,
           page: DesktopSettingPage(
             key: const ValueKey(kTabLabelSettingPage),
             initialTabkey: initialPage,
@@ -47,8 +48,8 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
     tabController.add(TabInfo(
         key: kTabLabelHomePage,
         label: kTabLabelHomePage,
-        selectedIcon: Icons.home_sharp,
-        unselectedIcon: Icons.home_outlined,
+        selectedIcon: Symbols.home,
+        unselectedIcon: Symbols.home,
         closable: false,
         page: DesktopHomePage(
           key: const ValueKey(kTabLabelHomePage),
@@ -101,7 +102,7 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
                 offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
                 child: ActionIcon(
                   message: 'Settings',
-                  icon: IconFont.menu,
+                  icon: Symbols.settings,
                   onTap: DesktopTabPage.onAddSetting,
                   isClose: false,
                 ),

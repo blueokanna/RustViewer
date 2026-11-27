@@ -29,7 +29,7 @@ use base::message_proto::CursorData;
     not(all(target_os = "windows", not(target_pointer_width = "64"))),
     not(any(target_os = "android", target_os = "ios"))
 ))]
-use hbb_common::sysinfo::System;
+use hbb_common::sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use hbb_common::{sysinfo::Pid, ResultType};
 use std::sync::{Arc, Mutex};
@@ -149,15 +149,23 @@ fn get_pids_of_process_with_args<S1: AsRef<str>, S2: AsRef<str>>(
     #[cfg(not(all(target_os = "windows", not(target_pointer_width = "64"))))]
     {
         let name = name.as_ref().to_lowercase();
-        let system = System::new_all();
+        let Ok(mut system) = System::new() else {
+            return Vec::new();
+        };
+        system.refresh_processes_specifics(
+            ProcessesToUpdate::All,
+            true,
+            ProcessRefreshKind::nothing().with_cmd(UpdateKind::Always),
+        );
         system
             .processes()
             .iter()
             .filter(|(_, process)| {
-                process.name().to_lowercase() == name
+                process.name().to_string_lossy().to_lowercase() == name
                     && process.cmd().len() == args.len() + 1
                     && args.iter().enumerate().all(|(i, arg)| {
-                        process.cmd()[i + 1].to_lowercase() == arg.as_ref().to_lowercase()
+                        process.cmd()[i + 1].to_string_lossy().to_lowercase()
+                            == arg.as_ref().to_lowercase()
                     })
             })
             .map(|(&pid, _)| pid)
@@ -182,14 +190,22 @@ pub fn get_pids_of_process_with_first_arg<S1: AsRef<str>, S2: AsRef<str>>(
     #[cfg(not(all(target_os = "windows", not(target_pointer_width = "64"))))]
     {
         let name = name.as_ref().to_lowercase();
-        let system = System::new_all();
+        let Ok(mut system) = System::new() else {
+            return Vec::new();
+        };
+        system.refresh_processes_specifics(
+            ProcessesToUpdate::All,
+            true,
+            ProcessRefreshKind::nothing().with_cmd(UpdateKind::Always),
+        );
         system
             .processes()
             .iter()
             .filter(|(_, process)| {
-                process.name().to_lowercase() == name
+                process.name().to_string_lossy().to_lowercase() == name
                     && process.cmd().len() >= 2
-                    && process.cmd()[1].to_lowercase() == arg.as_ref().to_lowercase()
+                    && process.cmd()[1].to_string_lossy().to_lowercase()
+                        == arg.as_ref().to_lowercase()
             })
             .map(|(&pid, _)| pid)
             .collect()

@@ -88,11 +88,6 @@ lazy_static::lazy_static! {
     pub static ref TEXTURE_RGBA_RENDERER_PLUGIN: Result<Library, LibError> = Library::open_self();
 }
 
-#[cfg(target_os = "windows")]
-lazy_static::lazy_static! {
-    pub static ref TEXTURE_GPU_RENDERER_PLUGIN: Result<Library, LibError> = load_plugin_in_app_path("flutter_gpu_texture_renderer_plugin.dll");
-}
-
 // Move this function into `src/platform/windows.rs` if there're more calls to load plugins.
 // Load dll with full path.
 #[cfg(target_os = "windows")]
@@ -283,11 +278,10 @@ pub type FlutterRgbaRendererPluginOnRgba = unsafe extern "C" fn(
 );
 
 #[cfg(feature = "vram")]
-pub type FlutterGpuTextureRendererPluginCApiSetTexture =
-    unsafe extern "C" fn(output: *mut c_void, texture: *mut c_void);
+type D3d11TextureSubmit = unsafe extern "C" fn(handle: *mut c_void, texture: *mut c_void);
 
 #[cfg(feature = "vram")]
-pub type FlutterGpuTextureRendererPluginCApiGetAdapterLuid = unsafe extern "C" fn() -> i64;
+type D3d11TextureAdapterLuid = unsafe extern "C" fn() -> i64;
 
 pub(super) type TextureRgbaPtr = usize;
 
@@ -308,7 +302,7 @@ struct VideoRenderer {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     on_rgba_func: Option<Symbol<'static, FlutterRgbaRendererPluginOnRgba>>,
     #[cfg(feature = "vram")]
-    on_texture_func: Option<Symbol<'static, FlutterGpuTextureRendererPluginCApiSetTexture>>,
+    on_texture_func: Option<Symbol<'static, D3d11TextureSubmit>>,
 }
 
 impl Default for VideoRenderer {
@@ -333,17 +327,15 @@ impl Default for VideoRenderer {
             }
         };
         #[cfg(feature = "vram")]
-        let on_texture_func = match &*TEXTURE_GPU_RENDERER_PLUGIN {
+        let on_texture_func = match &*TEXTURE_RGBA_RENDERER_PLUGIN {
             Ok(lib) => {
                 let find_sym_res = unsafe {
-                    lib.symbol::<FlutterGpuTextureRendererPluginCApiSetTexture>(
-                        "FlutterGpuTextureRendererPluginCApiSetTexture",
-                    )
+                    lib.symbol::<D3d11TextureSubmit>("RustViewerD3d11TextureSubmit")
                 };
                 match find_sym_res {
                     Ok(sym) => Some(sym),
                     Err(e) => {
-                        log::error!("Failed to find symbol FlutterGpuTextureRendererPluginCApiSetTexture, {e}");
+                        log::error!("Failed to find RustViewerD3d11TextureSubmit, {e}");
                         None
                     }
                 }
@@ -1788,17 +1780,15 @@ pub fn get_adapter_luid() -> Option<i64> {
     if !crate::ui_interface::use_texture_render() {
         return None;
     }
-    let get_adapter_luid_func = match &*TEXTURE_GPU_RENDERER_PLUGIN {
+    let get_adapter_luid_func = match &*TEXTURE_RGBA_RENDERER_PLUGIN {
         Ok(lib) => {
             let find_sym_res = unsafe {
-                lib.symbol::<FlutterGpuTextureRendererPluginCApiGetAdapterLuid>(
-                    "FlutterGpuTextureRendererPluginCApiGetAdapterLuid",
-                )
+                lib.symbol::<D3d11TextureAdapterLuid>("RustViewerD3d11TextureAdapterLuid")
             };
             match find_sym_res {
                 Ok(sym) => Some(sym),
                 Err(e) => {
-                    log::error!("Failed to find symbol FlutterGpuTextureRendererPluginCApiGetAdapterLuid, {e}");
+                    log::error!("Failed to find RustViewerD3d11TextureAdapterLuid, {e}");
                     None
                 }
             }

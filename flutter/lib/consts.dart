@@ -8,8 +8,6 @@ const int kMaxVirtualDisplayCount = 4;
 const int kAllVirtualDisplay = -1;
 
 const double kDesktopRemoteTabBarHeight = 28.0;
-const int kInvalidWindowId = -1;
-const int kMainWindowId = 0;
 
 const kAllDisplayValue = -1;
 
@@ -236,7 +234,6 @@ const String kTabLabelHomePage = "Home";
 const String kTabLabelSettingPage = "Settings";
 
 const String kWindowPrefix = "wm_";
-const int kWindowMainId = 0;
 
 const String kPointerEventKindTouch = "touch";
 const String kPointerEventKindMouse = "mouse";

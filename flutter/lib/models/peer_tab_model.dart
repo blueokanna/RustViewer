@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:convert';
@@ -32,11 +33,11 @@ class PeerTabModel with ChangeNotifier {
     'Accessible devices',
   ];
   static const List<IconData> icons = [
-    Icons.access_time_filled,
-    Icons.star,
-    Icons.explore,
-    IconFont.addressBook,
-    IconFont.deviceGroupFill,
+    Symbols.access_time_filled,
+    Symbols.star,
+    Symbols.explore,
+    Symbols.contacts,
+    Symbols.groups,
   ];
   List<bool> isEnabled = List.from([
     true,
@@ -136,7 +137,7 @@ class PeerTabModel with ChangeNotifier {
     if (index >= 0 && index < icons.length) {
       return icons[index];
     }
-    return Icons.help;
+    return Symbols.help;
   }
 
   setMultiSelectionMode(bool mode) {

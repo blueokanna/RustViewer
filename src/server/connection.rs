@@ -2056,7 +2056,7 @@ impl Connection {
         let mut terminal = cfg!(not(any(target_os = "android", target_os = "ios")));
         #[cfg(target_os = "windows")]
         {
-            terminal = terminal && portable_pty::win::check_support().is_ok();
+            terminal = terminal && terminal_helper::conpty_supported();
         }
         pi.username = username;
         pi.sas_enabled = sas_enabled;
@@ -2809,7 +2809,7 @@ impl Connection {
                 #[cfg(windows)]
                 let tx_from_cm_clone = p.tx_from_cm.clone();
                 if let Err(err) = start_ipc(p.rx_to_cm, p.tx_from_cm).await {
-                    log::warn!("ipc to connection manager exit: {}", err);
+                    log::warn!("ipc to connection manager exit: {err:#}");
                     // https://github.com/rustdesk/rustdesk-server-pro/discussions/382#discussioncomment-10525725, cm may start failed
                     #[cfg(windows)]
                     if !crate::platform::is_prelogin()
@@ -6274,7 +6274,7 @@ async fn start_ipc(
     mut rx_to_cm: mpsc::UnboundedReceiver<ipc::Data>,
     tx_from_cm: mpsc::UnboundedSender<ipc::Data>,
 ) -> ResultType<()> {
-    use hbb_common::anyhow::anyhow;
+    use hbb_common::anyhow::Context;
 
     loop {
         if !crate::platform::is_prelogin() {
@@ -6282,11 +6282,8 @@ async fn start_ipc(
         }
         sleep(1.).await;
     }
-    let mut stream = None;
-    if let Ok(s) = crate::ipc::connect(1000, "_cm").await {
-        stream = Some(s);
-    }
-    if stream.is_none() {
+    let mut stream = crate::ipc::connect(1000, "_cm").await;
+    if stream.is_err() {
         let args = vec!["--cm"];
         let run_done;
         if crate::platform::is_root() {
@@ -6324,17 +6321,14 @@ async fn start_ipc(
         }
         for _ in 0..20 {
             sleep(0.3).await;
-            if let Ok(s) = crate::ipc::connect(1000, "_cm").await {
-                stream = Some(s);
+            stream = crate::ipc::connect(1000, "_cm").await;
+            if stream.is_ok() {
                 break;
             }
         }
     }
-    if stream.is_none() {
-        bail!("Failed to connect to connection manager");
-    }
 
-    let mut stream = stream.ok_or(anyhow!("none stream"))?;
+    let mut stream = stream.context("Failed to connect to connection manager")?;
     loop {
         tokio::select! {
             res = stream.next() => {

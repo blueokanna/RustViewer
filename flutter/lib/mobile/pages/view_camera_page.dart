@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -10,7 +11,6 @@ import 'package:rustviewer/common/widgets/toolbar.dart';
 import 'package:rustviewer/consts.dart';
 import 'package:rustviewer/models/chat_model.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
@@ -206,8 +206,8 @@ class _ViewCameraPageState extends State<ViewCameraPage>
                   mini: !keyboardIsVisible,
                   child: Icon(
                     (keyboardIsVisible || _showGestureHelp)
-                        ? Icons.expand_more
-                        : Icons.expand_less,
+                        ? Symbols.expand_more
+                        : Symbols.expand_less,
                     color: Colors.white,
                   ),
                   backgroundColor: MyTheme.accent,
@@ -303,14 +303,14 @@ class _ViewCameraPageState extends State<ViewCameraPage>
               children: <Widget>[
                     IconButton(
                       color: Colors.white,
-                      icon: Icon(Icons.clear),
+                      icon: Icon(Symbols.clear),
                       onPressed: () {
                         clientClose(sessionId, gFFI);
                       },
                     ),
                     IconButton(
                       color: Colors.white,
-                      icon: Icon(Icons.tv),
+                      icon: Icon(Symbols.tv),
                       onPressed: () {
                         setState(() => _showEdit = false);
                         showOptions(context, widget.id, gFFI.dialogManager);
@@ -326,10 +326,8 @@ class _ViewCameraPageState extends State<ViewCameraPage>
                               hasData: (isSupportVoiceCall) => IconButton(
                                     color: Colors.white,
                                     icon: isAndroid && isSupportVoiceCall
-                                        ? SvgPicture.asset('assets/chat.svg',
-                                            colorFilter: ColorFilter.mode(
-                                                Colors.white, BlendMode.srcIn))
-                                        : Icon(Icons.message),
+                                        ? Icon(Symbols.forum, color: Colors.white)
+                                        : Icon(Symbols.message),
                                     onPressed: () =>
                                         isAndroid && isSupportVoiceCall
                                             ? showChatOptions(widget.id)
@@ -339,7 +337,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
                   [
                     IconButton(
                       color: Colors.white,
-                      icon: Icon(Icons.more_vert),
+                      icon: Icon(Symbols.more_vert),
                       onPressed: () {
                         setState(() => _showEdit = false);
                         showActions(widget.id);
@@ -348,7 +346,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
                   ]),
           Obx(() => IconButton(
                 color: Colors.white,
-                icon: Icon(Icons.expand_more),
+                icon: Icon(Symbols.expand_more),
                 onPressed: gFFI.ffiModel.waitForFirstImage.isTrue
                     ? null
                     : () {
@@ -517,24 +515,17 @@ class _ViewCameraPageState extends State<ViewCameraPage>
       VoiceCallStatus.connected
     ].contains(gFFI.chatModel.voiceCallStatus.value);
     final menus = [
-      makeTextMenu('Text chat', Icon(Icons.message, color: MyTheme.accent),
+      makeTextMenu('Text chat', Icon(Symbols.message, color: MyTheme.accent),
           () => onPressedTextChat(widget.id)),
       isInVoice
           ? makeTextMenu(
               'End voice call',
-              SvgPicture.asset(
-                'assets/call_wait.svg',
-                colorFilter:
-                    ColorFilter.mode(Colors.redAccent, BlendMode.srcIn),
-              ),
+              Icon(Symbols.call_end, color: Colors.redAccent),
               onPressEndVoiceCall,
               labelStyle: TextStyle(color: Colors.redAccent))
           : makeTextMenu(
               'Voice call',
-              SvgPicture.asset(
-                'assets/call_wait.svg',
-                colorFilter: ColorFilter.mode(MyTheme.accent, BlendMode.srcIn),
-              ),
+              Icon(Symbols.phone_in_talk, color: MyTheme.accent),
               onPressVoiceCall),
     ];
 
@@ -578,7 +569,7 @@ void showOptions(
     BuildContext context, String id, OverlayDialogManager dialogManager) async {
   var displays = <Widget>[];
   final pi = gFFI.ffiModel.pi;
-  final image = gFFI.ffiModel.getConnectionImageText();
+  final image = gFFI.ffiModel.getConnectionImageText(context);
   if (image != null) {
     displays.add(Padding(padding: const EdgeInsets.only(top: 8), child: image));
   }

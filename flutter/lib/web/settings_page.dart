@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/desktop/pages/desktop_setting_page.dart';
 
@@ -11,7 +12,7 @@ class WebSettingsPage extends StatelessWidget {
 
   Widget _buildDesktopButton(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.more_vert),
+      icon: const Icon(Symbols.more_vert),
       onPressed: () {
         Navigator.push(
           context,

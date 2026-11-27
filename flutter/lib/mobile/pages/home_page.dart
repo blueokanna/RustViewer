@@ -1,5 +1,7 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
-    if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
+    if (dart.library.html) 'package:rustviewer/web/bridge.dart'
+    as bind;
 import 'package:flutter/material.dart';
 import 'package:rustviewer/mobile/pages/server_page.dart';
 import 'package:rustviewer/mobile/pages/settings_page.dart';
@@ -51,9 +53,7 @@ class HomePageState extends State<HomePage> {
     _pages.clear();
     _chatPageTabIndex = -1;
     if (!bind.isIncomingOnly()) {
-      _pages.add(ConnectionPage(
-        appBarActions: [],
-      ));
+      _pages.add(ConnectionPage(appBarActions: []));
     }
     if (isAndroid && !bind.isOutgoingOnly()) {
       _chatPageTabIndex = _pages.length;
@@ -79,42 +79,80 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-        onWillPop: () async {
-          if (_selectedIndex != 0) {
-            setState(() {
-              _selectedIndex = 0;
-            });
-          } else {
-            return true;
-          }
-          return false;
-        },
-        child: Scaffold(
-          // backgroundColor: MyTheme.grayBg,
-          appBar: AppBar(
-            centerTitle: true,
-            title: appTitle(),
-            actions: _pages.elementAt(_selectedIndex).appBarActions,
-          ),
-          bottomNavigationBar: _pages.length < 2
-              ? null
-              : NavigationBar(
-                  animationDuration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : ViewerMotion.duration,
-                  destinations: _pages
-                      .map((page) => NavigationDestination(
-                          icon: page.icon, label: page.title))
-                      .toList(),
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: _select,
-                ),
-          body: AuroraSelection(
+    return PopScope<Object?>(
+      canPop: _selectedIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(0);
+      },
+      child: AuroraSelection(
+        index: _selectedIndex,
+        builder: (context, position) {
+          final colors = Theme.of(context).colorScheme;
+          return Scaffold(
+            appBar: AppBar(
+              centerTitle: true,
+              title: appTitle(),
+              actions: _pages[_selectedIndex].appBarActions,
+            ),
+            bottomNavigationBar: _pages.length < 2
+                ? null
+                : ColoredBox(
+                    color: colors.surfaceContainer,
+                    child: AuroraTabStrip(
+                      ids: [for (final page in _pages) page.runtimeType],
+                      progress: position,
+                      color: colors.secondaryContainer,
+                      builder: (anchors) => NavigationBar(
+                        backgroundColor: Colors.transparent,
+                        indicatorColor: Colors.transparent,
+                        animationDuration: Duration.zero,
+                        selectedIndex: _selectedIndex,
+                        onDestinationSelected: _select,
+                        destinations: [
+                          for (var i = 0; i < _pages.length; i++)
+                            NavigationDestination(
+                              label: _pages[i].title,
+                              icon: SizedBox(
+                                key: anchors[i],
+                                width: 64,
+                                height: 32,
+                                child: Center(
+                                  child: ValueListenableBuilder<double>(
+                                    valueListenable: position,
+                                    child: _pages[i].icon,
+                                    builder: (_, value, icon) {
+                                      final fill =
+                                          1.0 -
+                                          (value - i).abs().clamp(0.0, 1.0);
+                                      return IconTheme.merge(
+                                        data: IconThemeData(
+                                          fill: fill,
+                                          color: Color.lerp(
+                                            colors.onSurfaceVariant,
+                                            colors.onSecondaryContainer,
+                                            fill,
+                                          ),
+                                        ),
+                                        child: icon!,
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+            body: ViewerTabTransition(
+              position: position,
               index: _selectedIndex,
-              builder: (_, position) => ViewerTabTransition(position: position,
-                  index: _selectedIndex, child: _pages[_selectedIndex])),
-        ));
+              child: _pages[_selectedIndex],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Widget appTitle() {
@@ -123,8 +161,9 @@ class HomePageState extends State<HomePage> {
     if (isChatPageCurrentTab &&
         currentUser != null &&
         currentKey.peerId.isNotEmpty) {
-      final connected =
-          gFFI.serverModel.clients.any((e) => e.id == currentKey.connId);
+      final connected = gFFI.serverModel.clients.any(
+        (e) => e.id == currentKey.connId,
+      );
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -133,9 +172,7 @@ class HomePageState extends State<HomePage> {
                 ? translate('Outgoing connection')
                 : translate('Incoming connection'),
             child: Icon(
-              currentKey.isOut
-                  ? Icons.call_made_rounded
-                  : Icons.call_received_rounded,
+              currentKey.isOut ? Symbols.call_made : Symbols.call_received,
             ),
           ),
           Expanded(
@@ -143,16 +180,15 @@ class HomePageState extends State<HomePage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    "${currentUser.firstName}   ${currentUser.id}",
-                  ),
+                  Text("${currentUser.firstName}   ${currentUser.id}"),
                   if (connected)
                     Container(
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color.fromARGB(255, 133, 246, 199)),
+                        shape: BoxShape.circle,
+                        color: Color.fromARGB(255, 133, 246, 199),
+                      ),
                     ).marginSymmetric(horizontal: 2),
                 ],
               ),
@@ -166,13 +202,14 @@ class HomePageState extends State<HomePage> {
 }
 
 class WebHomePage extends StatelessWidget {
-  final connectionPage =
-      ConnectionPage(appBarActions: <Widget>[const WebSettingsPage()]);
+  final connectionPage = ConnectionPage(
+    appBarActions: <Widget>[const WebSettingsPage()],
+  );
 
   @override
   Widget build(BuildContext context) {
     stateGlobal.isInMainPage = true;
-    handleUnilink(context);
+    handleWebLink(context);
     return Scaffold(
       // backgroundColor: MyTheme.grayBg,
       appBar: AppBar(
@@ -184,7 +221,7 @@ class WebHomePage extends StatelessWidget {
     );
   }
 
-  handleUnilink(BuildContext context) {
+  handleWebLink(BuildContext context) {
     if (webInitialLink.isEmpty) {
       return;
     }
@@ -256,11 +293,14 @@ class WebHomePage extends StatelessWidget {
       }
     }
     if (id != null) {
-      connect(context, id,
-          isFileTransfer: isFileTransfer,
-          isViewCamera: isViewCamera,
-          isTerminal: isTerminal,
-          password: password);
+      connect(
+        context,
+        id,
+        isFileTransfer: isFileTransfer,
+        isViewCamera: isViewCamera,
+        isTerminal: isTerminal,
+        password: password,
+      );
     }
   }
 }

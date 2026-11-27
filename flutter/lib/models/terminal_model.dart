@@ -2,7 +2,7 @@ import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
 import 'dart:convert';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:rustviewer/utils/multi_window_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common.dart';
 import 'package:rustviewer/consts.dart';
@@ -459,7 +459,7 @@ class TerminalModel with ChangeNotifier {
               .where((id) => !parent.terminalModels.containsKey(id))
               .toList();
       if (kWindowId != null && persistentSessions.isNotEmpty) {
-        DesktopMultiWindow.invokeMethod(
+        viewerWindowManager.invokeMethod(
             kWindowId!,
             kWindowEventRestoreTerminalSessions,
             jsonEncode({

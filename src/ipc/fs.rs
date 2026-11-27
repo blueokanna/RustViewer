@@ -666,13 +666,19 @@ async fn probe_existing_listener(postfix: &str) -> bool {
 }
 
 pub(crate) async fn check_pid(postfix: &str) -> bool {
+    use hbb_common::sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
     let pid_file = std::path::PathBuf::from(get_pid_file(postfix));
     if let Some(pid) = read_pid_file_secure(&pid_file) {
         if pid > 0 {
-            let mut sys = hbb_common::sysinfo::System::new();
-            sys.refresh_processes();
-            if let Some(p) = sys.process(pid.into()) {
-                if let Some(current) = sys.process((std::process::id() as usize).into()) {
+            if let Ok(mut sys) = System::new() {
+                let pid = Pid::from(pid);
+                let current_pid = Pid::from_u32(std::process::id());
+                sys.refresh_processes_specifics(
+                    ProcessesToUpdate::Some(&[pid, current_pid]),
+                    true,
+                    ProcessRefreshKind::nothing(),
+                );
+                if let (Some(p), Some(current)) = (sys.process(pid), sys.process(current_pid)) {
                     if current.name() == p.name() && probe_existing_listener(postfix).await {
                         return true;
                     }

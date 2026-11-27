@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -366,7 +367,7 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
               }
               handleOsPasswordEditIcon(sessionId, ffi.dialogManager);
             },
-            icon: Icon(Icons.edit, color: isMobile ? MyTheme.accent : null),
+            icon: Icon(Symbols.edit, color: isMobile ? MyTheme.accent : null),
           ),
         ),
         onPressed: () => handleOsPasswordAction(sessionId, ffi.dialogManager),
@@ -589,8 +590,8 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
               padding: EdgeInsets.only(left: 12),
               child: Icon(
                   ffi.recordingModel.start
-                      ? Icons.pause_circle_filled
-                      : Icons.videocam_outlined,
+                      ? Symbols.pause_circle_filled
+                      : Symbols.videocam,
                   color: MyTheme.accent),
             )
           ],
@@ -643,14 +644,15 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
 }
 
 Future<List<TRadioMenu<String>>> toolbarViewStyle(
-    BuildContext context, String id, FFI ffi) async {
+    BuildContext context, String id, FFI ffi,
+    {VoidCallback? onCustomSelected}) async {
   final groupValue =
       await bind.sessionGetViewStyle(sessionId: ffi.sessionId) ?? '';
   void onChanged(String? value) async {
     if (value == null) return;
-    bind
-        .sessionSetViewStyle(sessionId: ffi.sessionId, value: value)
-        .then((_) => ffi.canvasModel.updateViewStyle());
+    await bind.sessionSetViewStyle(sessionId: ffi.sessionId, value: value);
+    if (value == kRemoteViewStyleCustom) onCustomSelected?.call();
+    await ffi.canvasModel.updateViewStyle();
   }
 
   return [
@@ -1305,7 +1307,7 @@ List<Widget> getVirtualDisplayMenuChildren(
                             sessionId: ffi.sessionId, index: 0, on_: false);
                         clickCallBack?.call();
                       },
-                child: Icon(Icons.remove),
+                child: Icon(Symbols.remove),
               ),
               Text(count.toString()),
               TextButton(
@@ -1316,7 +1318,7 @@ List<Widget> getVirtualDisplayMenuChildren(
                             sessionId: ffi.sessionId, index: 0, on_: true);
                         clickCallBack?.call();
                       },
-                child: Icon(Icons.add),
+                child: Icon(Symbols.add),
               ),
             ],
           )),

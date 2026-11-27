@@ -16,11 +16,13 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+#[cfg(target_os = "windows")]
+use xpty::{self as portable_pty, PtySystem};
 
 // Windows-specific imports from terminal_helper module
 #[cfg(target_os = "windows")]
 use super::terminal_helper::{
-    configure_utf8_shell_command, create_named_pipe_server, encode_helper_message,
+    configure_utf8_shell_command, conpty_supported, create_named_pipe_server, encode_helper_message,
     encode_resize_message, is_helper_process_running, launch_terminal_helper_with_token,
     wait_for_pipe_connection, HelperProcessGuard, OwnedHandle, SendableHandle, WinCloseHandle,
     WinTerminateProcess, WinWaitForSingleObject, MSG_TYPE_DATA, PIPE_CONNECTION_TIMEOUT_MS,
@@ -836,17 +838,7 @@ impl TerminalSession {
             }
         }
 
-        // 1. Windows (non-helper mode)
-        //    `pty_pair` uses pipe. https://github.com/rustdesk-org/wezterm/blob/80174f8009f41565f0fa8c66dab90d4f9211ae16/pty/src/win/conpty.rs#L16
-        //     `read()` may stuck at https://github.com/rustdesk-org/wezterm/blob/80174f8009f41565f0fa8c66dab90d4f9211ae16/filedescriptor/src/windows.rs#L345
-        //     We can close the pipe to signal the reader thread to exit.
-        //     After https://github.com/rustdesk-org/wezterm/blob/80174f8009f41565f0fa8c66dab90d4f9211ae16/pty/src/win/psuedocon.rs#L86, the reader reads `[27, 91, 63, 57, 48, 48, 49, 108, 27, 91, 63, 49, 48, 48, 52, 108]` in my tests.
-        // 2. Linux
-        //    `pty_pair` uses `libc::openpty`. https://github.com/rustdesk-org/wezterm/blob/80174f8009f41565f0fa8c66dab90d4f9211ae16/pty/src/unix.rs#L32
-        //    We can also call the drop method first. https://github.com/rustdesk-org/wezterm/blob/80174f8009f41565f0fa8c66dab90d4f9211ae16/pty/src/unix.rs#L352
-        //    The reader will get [13, 10] after dropping the `pty_pair`.
-        // 3. macOS
-        //    No stuck cases have been found so far, more testing is needed.
+        // Drop the local PTY before joining the reader so a blocked read can finish.
         #[cfg(any(target_os = "windows", target_os = "linux"))]
         {
             self.pty_pair = None;
@@ -1148,8 +1140,13 @@ impl TerminalServiceProxy {
         // vim, Claude Code, and other TUI applications hang when ConPTY is created
         // by SYSTEM service but shell runs as user via CreateProcessAsUserW.
         #[cfg(target_os = "windows")]
-        if self.user_token.is_some() {
-            return self.handle_open_with_helper(service, open);
+        {
+            if !conpty_supported() {
+                return Err(anyhow!("ConPTY is unavailable on this Windows version"));
+            }
+            if self.user_token.is_some() {
+                return self.handle_open_with_helper(service, open);
+            }
         }
 
         // Create new terminal session

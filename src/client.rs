@@ -1,6 +1,5 @@
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use crate::clipboard::clipboard_listener;
-use async_trait::async_trait;
 use bytes::Bytes;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use clipboard_master::CallbackResult;
@@ -10,7 +9,7 @@ use cpal::{
     Device, Host, StreamConfig,
 };
 use crossbeam_queue::ArrayQueue;
-use magnum_opus::{Channels::*, Decoder as AudioDecoder};
+use scrap::opus::{Channels::*, Decoder as AudioDecoder};
 #[cfg(not(target_os = "linux"))]
 use ringbuf::traits::Observer;
 use nextjson::{NsonDeserialize, NsonSerialize};
@@ -2095,6 +2094,7 @@ struct AudioBuffer(
     usize,
     [usize; 30],
     Arc<std::sync::atomic::AtomicUsize>,
+    Option<std::time::Instant>,
 );
 
 #[cfg(not(target_os = "linux"))]
@@ -2107,6 +2107,7 @@ impl Default for AudioBuffer {
             48000 * 2,
             [0; 30],
             Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            None,
         )
     }
 }
@@ -2124,27 +2125,18 @@ impl AudioBuffer {
     }
 
     fn try_shrink(&mut self, having: usize) {
-        extern crate chrono;
-        use chrono::prelude::*;
-
         let mut i = (having * 10) / self.1;
         if i > 29 {
             i = 29;
         }
         self.2[i] += 1;
 
-        #[allow(non_upper_case_globals)]
-        static mut tms: i64 = 0;
-        let dt = Local::now().timestamp_millis();
-        unsafe {
-            if tms == 0 {
-                tms = dt;
-                return;
-            } else if dt < tms + 12000 {
-                return;
-            }
-            tms = dt;
+        let now = std::time::Instant::now();
+        let started = self.4.get_or_insert(now);
+        if now.duration_since(*started) < std::time::Duration::from_secs(12) {
+            return;
         }
+        *started = now;
 
         // the safer water mark to drop
         let mut zero = 0;
@@ -2239,12 +2231,27 @@ mod audio_buffer_discontinuity_tests {
     const OVERSIZED_INPUT: [f32; 5] = [0.6, 0.7, 0.8, 0.9, 1.0];
 
     #[test]
+    fn shrinking_one_session_keeps_the_other_sessions_window() {
+        let mut first = AudioBuffer::default();
+        let mut second = AudioBuffer::default();
+        second.try_shrink(0);
+        let started = second.4;
+        first.4 = Some(std::time::Instant::now() - std::time::Duration::from_secs(12));
+        first.try_shrink(0);
+        second.try_shrink(0);
+        assert_eq!(first.2[0], 0);
+        assert_eq!(second.2[0], 2);
+        assert_eq!(second.4, started);
+    }
+
+    #[test]
     fn capacity_discards_signal_discontinuities() {
         let audio_buffer = AudioBuffer(
             Arc::new(Mutex::new(ringbuf::HeapRb::new(BUFFER_CAPACITY))),
             BUFFER_CAPACITY,
             [0; BUFFER_LEVELS],
             Arc::new(AtomicUsize::new(0)),
+            None,
         );
 
         assert_eq!(audio_buffer.append_pcm2(&FIRST_INPUT), FIRST_INPUT.len());
@@ -4803,7 +4810,6 @@ async fn send_switch_login_request(
 }
 
 /// Interface for client to send data and commands.
-#[async_trait]
 pub trait Interface: Send + Clone + 'static + Sized {
     /// Send message data to remote peer.
     fn send(&self, data: Data);
@@ -4814,16 +4820,21 @@ pub trait Interface: Send + Clone + 'static + Sized {
     fn on_error(&self, err: &str) {
         self.msgbox("error", "Error", err, "");
     }
-    async fn handle_hash(&self, pass: &str, hash: Hash, peer: &mut Stream) -> bool;
-    async fn handle_login_from_ui(
+    fn handle_hash(
+        &self,
+        pass: &str,
+        hash: Hash,
+        peer: &mut Stream,
+    ) -> impl Future<Output = bool> + Send;
+    fn handle_login_from_ui(
         &self,
         os_username: String,
         os_password: String,
         password: String,
         remember: bool,
         peer: &mut Stream,
-    );
-    async fn handle_test_delay(&self, t: TestDelay, peer: &mut Stream);
+    ) -> impl Future<Output = ()> + Send;
+    fn handle_test_delay(&self, t: TestDelay, peer: &mut Stream) -> impl Future<Output = ()> + Send;
 
     fn get_lch(&self) -> Arc<RwLock<LoginConfigHandler>>;
 

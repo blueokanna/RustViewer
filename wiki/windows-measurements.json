@@ -5,6 +5,318 @@
     "new2",
     "old2"
   ],
+  "material_expressive_build": {
+    "archive": "1.0.0+68-material-expressive",
+    "baseline_archive": "1.0.0+68-slim",
+    "baseline_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "release_dll_sha256": "505fc76734aaf9f4d143ca7c3047afaf30446f59bacb84ec50e99630691d1c7e",
+    "evidence_directory": "rv-expressive-benchmark-4xnd20c0",
+    "conditions": "One Windows host with concurrent Linux QEMU and Android emulator activity. Both binaries used the same isolated profile and saved viewport geometry.",
+    "grid": {
+      "input": "1,000 peers, 408 px logical viewport, eight 350 ms scrolls, online queries disabled. Both Release cores used the same baseline Flutter Profile snapshot and engine.",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 211165184, "rssLoaded": 221446144, "rssAfterScroll": 247607296, "frameCount": 141, "buildP95us": 22269, "rasterP95us": 3976},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 206446592, "rssLoaded": 214798336, "rssAfterScroll": 250851328, "frameCount": 142, "buildP95us": 20865, "rasterP95us": 3900},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 205086720, "rssLoaded": 215552000, "rssAfterScroll": 247566336, "frameCount": 137, "buildP95us": 21912, "rasterP95us": 4259},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 206733312, "rssLoaded": 215138304, "rssAfterScroll": 241917952, "frameCount": 135, "buildP95us": 21632, "rasterP95us": 3970}
+      }
+    },
+    "expressive_ui_grid": {
+      "input": "Same 1,000 peers, viewport, eight scrolls and run order. Each Profile runner used its own Flutter snapshot and the matching Release core. Both used the same Flutter engine.",
+      "evidence_directory": "rv-expressive-ui-grid-c140b503a1dd47c3be27832ff980d63d",
+      "baseline_app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "expressive_app_so_sha256": "bfe47bdb168b167ca7f88b79411b43d025fa29d5d37f22185fd6ddeb137f13c4",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 209604608, "rssLoaded": 219582464, "rssAfterScroll": 251523072, "frameCount": 130, "buildP95us": 25714, "rasterP95us": 4386},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 217370624, "rssLoaded": 228610048, "rssAfterScroll": 245219328, "frameCount": 121, "buildP95us": 28983, "rasterP95us": 4056},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 215990272, "rssLoaded": 226930688, "rssAfterScroll": 252612608, "frameCount": 113, "buildP95us": 34029, "rasterP95us": 4156},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 211996672, "rssLoaded": 219000832, "rssAfterScroll": 253054976, "frameCount": 128, "buildP95us": 27871, "rasterP95us": 4363}
+      }
+    },
+    "expressive_hover_grid": {
+      "input": "Same 1,000 peers and Profile scroll fixture after moving hover updates to paint. Both used the same Flutter engine. Concurrent guest activity remained on the host.",
+      "evidence_directory": "rv-expressive-hover-grid-p0p0f_if",
+      "baseline_app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "expressive_app_so_sha256": "20e457ddb1773df3c06eb785e1299467cbdb5b70d3eca10461937407ad7cfcb5",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 212389888, "rssLoaded": 222457856, "rssAfterScroll": 252690432, "frameCount": 126, "buildP95us": 27065, "rasterP95us": 4865},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 217952256, "rssLoaded": 229322752, "rssAfterScroll": 250847232, "frameCount": 120, "buildP95us": 31418, "rasterP95us": 3995},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 217792512, "rssLoaded": 232230912, "rssAfterScroll": 260972544, "frameCount": 118, "buildP95us": 33531, "rasterP95us": 4501},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 206041088, "rssLoaded": 216707072, "rssAfterScroll": 242507776, "frameCount": 139, "buildP95us": 28641, "rasterP95us": 6556}
+      }
+    },
+    "expressive_grid_tooltips": {
+      "input": "Same 1,000 peers, viewport and eight-scroll Profile fixture after removing duplicate platform tooltips and empty tag layers. The two UIs used the same Flutter engine and their archived Release cores.",
+      "evidence_directory": "rv-expressive-hover-grid-r7493k6e",
+      "baseline_app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "expressive_app_so_sha256": "7bba9619eba3609881b9965d321eacced9d684ee74aa4897be6e886091a54b87",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 212561920, "rssLoaded": 222113792, "rssAfterScroll": 252489728, "frameCount": 133, "buildP95us": 27809, "rasterP95us": 4376},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 218992640, "rssLoaded": 229396480, "rssAfterScroll": 254570496, "frameCount": 137, "buildP95us": 23943, "rasterP95us": 3712},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 217214976, "rssLoaded": 226377728, "rssAfterScroll": 250306560, "frameCount": 134, "buildP95us": 28601, "rasterP95us": 4230},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 206708736, "rssLoaded": 215281664, "rssAfterScroll": 247074816, "frameCount": 136, "buildP95us": 23618, "rasterP95us": 4378}
+      }
+    },
+    "http": {
+      "input": "Four warmup GETs and 64 timed loopback GETs over the production FFI binding. The server closed each connection after returning HTTP 200 and the same 16 KiB body. RSS was sampled after each request.",
+      "runs": {
+        "old1": {"count": 64, "elapsed_us": 467901, "p95_us": 15916, "rss_start": 252178432, "rss_max_sampled": 253128704, "rss_end": 252395520},
+        "new1": {"count": 64, "elapsed_us": 120784, "p95_us": 2066, "rss_start": 252821504, "rss_max_sampled": 253747200, "rss_end": 253382656},
+        "new2": {"count": 64, "elapsed_us": 583660, "p95_us": 22954, "rss_start": 254455808, "rss_max_sampled": 255234048, "rss_end": 254746624},
+        "old2": {"count": 64, "elapsed_us": 451799, "p95_us": 17776, "rss_start": 251936768, "rss_max_sampled": 252764160, "rss_end": 252461056}
+      }
+    },
+    "file_transfer_session": {
+      "input": "The same peer executable and Dart FFI driver served every authenticated loopback transfer. Timing spans the request through job_done. RSS was sampled every 15 ms. Each transfer matched every relative path, size, SHA-256 and second-resolution modification time.",
+      "peer_sha256": "1db1b50730b6a163661a1c0c54f5dacac3de4cb625b5341840b9506efd9f164a",
+      "files_per_run": 128,
+      "bytes_per_run": 134217728,
+      "download_runs": {
+        "old1": {"elapsed_us": 11092870, "rss_start": 257699840, "rss_max_sampled": 262549504, "rss_end": 261922816, "mtime_matches": 128},
+        "new1": {"elapsed_us": 11080618, "rss_start": 256741376, "rss_max_sampled": 260808704, "rss_end": 260190208, "mtime_matches": 128},
+        "new2": {"elapsed_us": 11099164, "rss_start": 260075520, "rss_max_sampled": 264605696, "rss_end": 263979008, "mtime_matches": 128},
+        "old2": {"elapsed_us": 11183084, "rss_start": 261152768, "rss_max_sampled": 266043392, "rss_end": 265818112, "mtime_matches": 128}
+      },
+      "upload_runs": {
+        "old1": {"elapsed_us": 17340852, "rss_start": 258392064, "rss_max_sampled": 263385088, "rss_end": 263131136, "mtime_matches": 128},
+        "new1": {"elapsed_us": 15879908, "rss_start": 257814528, "rss_max_sampled": 263020544, "rss_end": 262967296, "mtime_matches": 128},
+        "new2": {"elapsed_us": 17347684, "rss_start": 256966656, "rss_max_sampled": 261505024, "rss_end": 261505024, "mtime_matches": 128},
+        "old2": {"elapsed_us": 17437878, "rss_start": 256188416, "rss_max_sampled": 261332992, "rss_end": 261246976, "mtime_matches": 128}
+      }
+    }
+  },
+  "tzcraft_r13_build": {
+    "archive": "1.0.0+68-tzcraft-r13",
+    "baseline_archive": "1.0.0+68-slim",
+    "baseline_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "release_dll_sha256": "18b657a0372f8f7997de7c07c69296d03a5a73d0882ce1ec50dc6ba31817da03",
+    "evidence_directory": "rv-r13-benchmark-r2tpd5rx",
+    "conditions": "One Windows host with concurrent QEMU and Android emulator activity. Two runs per binary and workload used the same isolated profile and saved viewport geometry.",
+    "grid": {
+      "input": "1,000 peers, 408 px logical viewport, eight 350 ms scrolls, online queries disabled. The same Flutter Profile runner, snapshot and engine loaded both Release cores.",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 194514944, "rssLoaded": 201990144, "rssAfterScroll": 217460736, "frameCount": 141, "buildP95us": 36943, "rasterP95us": 4714},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 187756544, "rssLoaded": 194887680, "rssAfterScroll": 218075136, "frameCount": 144, "buildP95us": 36354, "rasterP95us": 5676},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 184893440, "rssLoaded": 192536576, "rssAfterScroll": 235008000, "frameCount": 138, "buildP95us": 39964, "rasterP95us": 5456},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 185823232, "rssLoaded": 194011136, "rssAfterScroll": 216694784, "frameCount": 139, "buildP95us": 39455, "rasterP95us": 5555}
+      }
+    },
+    "http": {
+      "input": "Four warmup GETs and 64 timed loopback GETs over the same production FFI binding. The server closed the connection after every response. Every response matched HTTP 200 and the 16 KiB body. RSS was sampled after each request.",
+      "runs": {
+        "old1": {"count": 64, "elapsed_us": 250163, "p95_us": 7792, "rss_start": 253857792, "rss_max_sampled": 254742528, "rss_end": 254423040},
+        "new1": {"count": 64, "elapsed_us": 636780, "p95_us": 16550, "rss_start": 247136256, "rss_max_sampled": 248143872, "rss_end": 247685120},
+        "new2": {"count": 64, "elapsed_us": 1928713, "p95_us": 73755, "rss_start": 252706816, "rss_max_sampled": 253530112, "rss_end": 252760064},
+        "old2": {"count": 64, "elapsed_us": 339984, "p95_us": 11052, "rss_start": 257855488, "rss_max_sampled": 258637824, "rss_end": 258039808}
+      }
+    },
+    "file_transfer_session": {
+      "input": "The same peer executable and Dart FFI driver served all authenticated loopback transfers. Timing starts at the request and ends at job_done. The client sampled RSS every 15 ms. Every run verified all 128 relative paths, file sizes, SHA-256 values and second-resolution modification times.",
+      "peer_sha256": "1db1b50730b6a163661a1c0c54f5dacac3de4cb625b5341840b9506efd9f164a",
+      "files_per_run": 128,
+      "bytes_per_run": 134217728,
+      "download_runs": {
+        "old1": {"elapsed_us": 7483791, "rss_start": 258453504, "rss_max_sampled": 262328320, "rss_end": 261763072, "mtime_matches": 128},
+        "new1": {"elapsed_us": 8126488, "rss_start": 254836736, "rss_max_sampled": 259522560, "rss_end": 258920448, "mtime_matches": 128},
+        "new2": {"elapsed_us": 7910725, "rss_start": 252526592, "rss_max_sampled": 257335296, "rss_end": 256655360, "mtime_matches": 128},
+        "old2": {"elapsed_us": 7092697, "rss_start": 254980096, "rss_max_sampled": 259649536, "rss_end": 258928640, "mtime_matches": 128}
+      },
+      "upload_runs": {
+        "old1": {"elapsed_us": 14847645, "rss_start": 250331136, "rss_max_sampled": 254881792, "rss_end": 254873600, "mtime_matches": 128},
+        "new1": {"elapsed_us": 26378118, "rss_start": 252481536, "rss_max_sampled": 257466368, "rss_end": 257425408, "mtime_matches": 128},
+        "new2": {"elapsed_us": 9132166, "rss_start": 264544256, "rss_max_sampled": 269381632, "rss_end": 269221888, "mtime_matches": 128},
+        "old2": {"elapsed_us": 9675004, "rss_start": 256372736, "rss_max_sampled": 261328896, "rss_end": 261173248, "mtime_matches": 128}
+      }
+    }
+  },
+  "tzcraft_r8_build": {
+    "archive": "1.0.0+68-tzcraft-r8",
+    "baseline_archive": "1.0.0+68-slim",
+    "baseline_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "release_dll_sha256": "81417203905d0027bdbb3093bcfdb8d1b131277993aa81e3814bd85985979d30",
+    "conditions": "One Windows host with Linux cross-compilation and emulator activity. Two runs per binary and workload.",
+    "grid": {
+      "input": "1,000 peers, 408 px logical viewport, eight 350 ms scrolls, online queries disabled. The same Flutter Profile runner, snapshot and engine loaded both Release cores.",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 219389952, "rssLoaded": 229785600, "rssAfterScroll": 242077696, "frameCount": 154, "buildP95us": 20597, "rasterP95us": 3947},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 221712384, "rssLoaded": 222064640, "rssAfterScroll": 247861248, "frameCount": 149, "buildP95us": 17898, "rasterP95us": 3918},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 219238400, "rssLoaded": 229609472, "rssAfterScroll": 244940800, "frameCount": 112, "buildP95us": 34595, "rasterP95us": 4564},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 223248384, "rssLoaded": 224030720, "rssAfterScroll": 244178944, "frameCount": 117, "buildP95us": 33664, "rasterP95us": 5026}
+      }
+    },
+    "http": {
+      "input": "Four warmup GETs and 64 timed loopback GETs over the same production FFI binding. Every response matched HTTP 200 and the 16 KiB body. RSS was sampled after each request.",
+      "runs": {
+        "old1": {"count": 64, "elapsed_us": 72469, "p95_us": 1903, "rss_start": 250011648, "rss_max_sampled": 250826752, "rss_end": 250355712},
+        "new1": {"count": 64, "elapsed_us": 66672, "p95_us": 1364, "rss_start": 250802176, "rss_max_sampled": 251756544, "rss_end": 251392000},
+        "new2": {"count": 64, "elapsed_us": 67360, "p95_us": 1420, "rss_start": 251076608, "rss_max_sampled": 252014592, "rss_end": 251551744},
+        "old2": {"count": 64, "elapsed_us": 71379, "p95_us": 1425, "rss_start": 250785792, "rss_max_sampled": 251576320, "rss_end": 251183104}
+      }
+    },
+    "file_transfer_session": {
+      "input": "The same peer executable and Dart FFI driver served all authenticated loopback transfers. Timing starts at the request and ends at job_done. The client sampled RSS every 15 ms. Every run verified all 128 relative paths, file sizes, SHA-256 values and second-resolution modification times.",
+      "peer_sha256": "1db1b50730b6a163661a1c0c54f5dacac3de4cb625b5341840b9506efd9f164a",
+      "files_per_run": 128,
+      "bytes_per_run": 134217728,
+      "download_runs": {
+        "old1": {"elapsed_us": 10995518, "rss_start": 256135168, "rss_max_sampled": 261066752, "rss_end": 260489216, "mtime_matches": 128},
+        "new1": {"elapsed_us": 11256964, "rss_start": 253288448, "rss_max_sampled": 257724416, "rss_end": 257486848, "mtime_matches": 128},
+        "new2": {"elapsed_us": 11135612, "rss_start": 253857792, "rss_max_sampled": 258793472, "rss_end": 258195456, "mtime_matches": 128},
+        "old2": {"elapsed_us": 10485242, "rss_start": 254976000, "rss_max_sampled": 258949120, "rss_end": 258265088, "mtime_matches": 128}
+      },
+      "upload_runs": {
+        "old1": {"elapsed_us": 15574824, "rss_start": 254066688, "rss_max_sampled": 258891776, "rss_end": 258813952, "mtime_matches": 128},
+        "new1": {"elapsed_us": 10958674, "rss_start": 256749568, "rss_max_sampled": 261533696, "rss_end": 261062656, "mtime_matches": 128},
+        "new2": {"elapsed_us": 13054564, "rss_start": 258723840, "rss_max_sampled": 264601600, "rss_end": 264355840, "mtime_matches": 128},
+        "old2": {"elapsed_us": 13737176, "rss_start": 252862464, "rss_max_sampled": 258007040, "rss_end": 257384448, "mtime_matches": 128}
+      }
+    }
+  },
+  "tzcraft_r7_build": {
+    "archive": "1.0.0+68-tzcraft-r7",
+    "baseline_archive": "1.0.0+68-slim",
+    "baseline_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "release_dll_sha256": "df5fb90c9118c847aa01c94fdfa473954617f729ac68a91dc6e6fd90309d6c16",
+    "conditions": "One Windows host. MSI packaging and the Android emulator were active during the measurement. The first transfer on each probe was substantially slower than its second run.",
+    "grid": {
+      "input": "1,000 peers, 408 px logical viewport, eight 350 ms scrolls, online queries disabled. Both cores used the same Flutter Profile snapshot and engine.",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 222916608, "rssLoaded": 224165888, "rssAfterScroll": 248426496, "frameCount": 138, "buildP95us": 21602, "rasterP95us": 4276},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 222117888, "rssLoaded": 232718336, "rssAfterScroll": 251084800, "frameCount": 122, "buildP95us": 28672, "rasterP95us": 4587},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 221306880, "rssLoaded": 222748672, "rssAfterScroll": 239173632, "frameCount": 107, "buildP95us": 35147, "rasterP95us": 4608},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 226385920, "rssLoaded": 227020800, "rssAfterScroll": 264736768, "frameCount": 110, "buildP95us": 31762, "rasterP95us": 4614}
+      }
+    },
+    "file_transfer": {
+      "input": "Repeated the same standalone production TransferJob probes as r3. Each run verified the SHA-256 of all 128 files totaling 128 MiB. The measurement covers local disk writes and transfer finalization.",
+      "old_exe_sha256": "c7eef6e3c46e582792e798bbeb72916831037622a28de53113b5356dbf7e6c79",
+      "new_exe_sha256": "53720db84e25d316f797dc625e6102b845b80949ce5da08a5d0ab2e9b13f8820",
+      "runs": {
+        "old1": {"us": 13571723, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 6164480},
+        "new1": {"us": 3487395, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 7081984},
+        "new2": {"us": 777333, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 5554176},
+        "old2": {"us": 773975, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 5517312}
+      }
+    },
+    "file_transfer_session": {
+      "input": "Loopback download of the same 128 files totaling 128 MiB. The same Dart FFI harness loaded each archived Windows core and authenticated to the same local sender build. Timing starts at the download request and ends at job_done. RSS is sampled in the client process every 15 ms. Each run verified relative paths, sizes, SHA-256 and second-resolution modification times for all 128 received files.",
+      "run_order": ["new1", "old1", "old2", "new2"],
+      "runs": {
+        "new1": {"elapsed_us": 10752997, "rss_start": 260706304, "rss_max_sampled": 265256960, "rss_end": 264753152, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "df5fb90c9118c847aa01c94fdfa473954617f729ac68a91dc6e6fd90309d6c16"},
+        "old1": {"elapsed_us": 10755294, "rss_start": 256253952, "rss_max_sampled": 261177344, "rss_end": 260669440, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36"},
+        "old2": {"elapsed_us": 10835981, "rss_start": 258306048, "rss_max_sampled": 262721536, "rss_end": 262160384, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36"},
+        "new2": {"elapsed_us": 10611166, "rss_start": 259575808, "rss_max_sampled": 263467008, "rss_end": 262586368, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "df5fb90c9118c847aa01c94fdfa473954617f729ac68a91dc6e6fd90309d6c16"}
+      }
+    },
+    "file_transfer_upload_session": {
+      "input": "Authenticated loopback upload of the same 128 files totaling 128 MiB. The same Dart FFI driver loaded each archived Windows core and sent to a common receiver through its desktop connection-manager IPC path. The driver continuously drained the receiver's stdout. Timing starts at the upload request and ends at job_done. RSS is sampled in the sending client every 15 ms. Every run verified relative paths, sizes, SHA-256 and second-resolution modification times for all 128 files.",
+      "run_order": ["new1", "old1", "old2", "new2"],
+      "runs": {
+        "new1": {"elapsed_us": 17082003, "rss_start": 257986560, "rss_max_sampled": 262950912, "rss_end": 262950912, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "df5fb90c9118c847aa01c94fdfa473954617f729ac68a91dc6e6fd90309d6c16"},
+        "old1": {"elapsed_us": 15950118, "rss_start": 255217664, "rss_max_sampled": 259956736, "rss_end": 259928064, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36"},
+        "old2": {"elapsed_us": 15837532, "rss_start": 259997696, "rss_max_sampled": 264810496, "rss_end": 264810496, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36"},
+        "new2": {"elapsed_us": 15423961, "rss_start": 258568192, "rss_max_sampled": 263532544, "rss_end": 263446528, "files": 128, "bytes": 134217728, "mtime_matches": 128, "core_sha256": "df5fb90c9118c847aa01c94fdfa473954617f729ac68a91dc6e6fd90309d6c16"}
+      }
+    },
+    "http": {
+      "input": "The same production FFI request on both archived cores. Four warmups and 64 loopback GET requests, a 16 KiB response verified for every request, and Connection: close.",
+      "runs": {
+        "old1": {"count": 64, "elapsed_us": 124943, "p95_us": 2745, "rss_start": 259817472, "rss_max_sampled": 260984832, "rss_end": 260562944},
+        "new1": {"count": 64, "elapsed_us": 184267, "p95_us": 6187, "rss_start": 259461120, "rss_max_sampled": 260399104, "rss_end": 260022272},
+        "new2": {"count": 64, "elapsed_us": 160080, "p95_us": 7501, "rss_start": 258457600, "rss_max_sampled": 258633728, "rss_end": 253489152},
+        "old2": {"count": 64, "elapsed_us": 385863, "p95_us": 16316, "rss_start": 257744896, "rss_max_sampled": 258543616, "rss_end": 257949696}
+      }
+    }
+  },
+  "tzcraft_r3_build": {
+    "archive": "1.0.0+68-tzcraft-r3",
+    "baseline_archive": "1.0.0+68-slim",
+    "baseline_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "release_dll_sha256": "83786b401d052b2839c4c7221adba0a51472949f5297abd3263b8fd4eee7e108",
+    "conditions": "One Windows host. Other build and emulator processes were active. Each workload ran in the recorded order.",
+    "grid": {
+      "input": "1,000 peers, 408 px logical viewport, eight 350 ms scrolls, online queries disabled. A shared Flutter Profile snapshot and engine loaded each archived native core. This measures the core swap with the same grid implementation.",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "frameCount": 147, "buildP95us": 19950, "rasterP95us": 4182, "rssEmpty": 219811840, "rssLoaded": 230215680, "rssAfterScroll": 249593856},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "frameCount": 137, "buildP95us": 22879, "rasterP95us": 4452, "rssEmpty": 219443200, "rssLoaded": 220323840, "rssAfterScroll": 250281984},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "frameCount": 136, "buildP95us": 22165, "rasterP95us": 4687, "rssEmpty": 218144768, "rssLoaded": 228810752, "rssAfterScroll": 245145600},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "frameCount": 135, "buildP95us": 24641, "rasterP95us": 4368, "rssEmpty": 218906624, "rssLoaded": 229494784, "rssAfterScroll": 249499648}
+      }
+    },
+    "file_transfer": {
+      "input": "Standalone Release probes used the production TransferJob reader and writer and checked every destination SHA-256. These are the same probe executables used in the original tzcraft comparison. The candidate measures asynchronous finish_write through local disk writes, with the network and Flutter UI outside the measurement.",
+      "old_exe_sha256": "c7eef6e3c46e582792e798bbeb72916831037622a28de53113b5356dbf7e6c79",
+      "new_exe_sha256": "53720db84e25d316f797dc625e6102b845b80949ce5da08a5d0ab2e9b13f8820",
+      "runs": {
+        "old1": {"us": 596938, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 6238208},
+        "new1": {"us": 622079, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 5554176},
+        "new2": {"us": 638105, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 5554176},
+        "old2": {"us": 576733, "bytes": 134217728, "files": 128, "blocks": 1152, "peak_wset_bytes": 5459968}
+      }
+    },
+    "http": {
+      "input": "Same Dart binding and loopback HTTP server. Four warmup GETs followed by 64 sequential timed GETs of a 16 KiB body, each verified for content and status. The runner loaded the archived DLLs directly. RSS was sampled after each request.",
+      "runs": {
+        "old1": {"count": 64, "elapsed_us": 446420, "p95_us": 15927, "rss_start": 257556480, "rss_max_sampled": 258486272, "rss_end": 257990656},
+        "new1": {"count": 64, "elapsed_us": 553784, "p95_us": 23167, "rss_start": 258228224, "rss_max_sampled": 259239936, "rss_end": 258859008},
+        "new2": {"count": 64, "elapsed_us": 414554, "p95_us": 16847, "rss_start": 258969600, "rss_max_sampled": 259993600, "rss_end": 259555328},
+        "old2": {"count": 64, "elapsed_us": 268083, "p95_us": 16346, "rss_start": 258351104, "rss_max_sampled": 259010560, "rss_end": 258314240}
+      }
+    }
+  },
+  "tzcraft_build": {
+    "archive": "1.0.0+68-tzcraft",
+    "baseline_archive": "1.0.0+68-slim",
+    "baseline_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "release_dll_sha256": "4451279454e87e4ac928e6b457e215875b9c229dc194967498721b7be750b88f",
+    "grid": {
+      "input": "Identical Flutter Profile snapshot and engine. 1000 peers, a 408 px wide viewport, eight 350 ms scrolls, online queries disabled. All runs mounted 15 cards before and after scrolling.",
+      "page_size": [408.0, 48350.0],
+      "initial_cards": 15,
+      "final_cards": 15,
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "runs": {
+        "old1": {"frameCount": 107, "buildP95us": 66435, "rasterP95us": 8607, "rssEmpty": 200531968, "rssLoaded": 204783616, "rssAfterScroll": 217341952},
+        "new1": {"frameCount": 123, "buildP95us": 40148, "rasterP95us": 6919, "rssEmpty": 195260416, "rssLoaded": 196386816, "rssAfterScroll": 221405184},
+        "new2": {"frameCount": 100, "buildP95us": 41551, "rasterP95us": 11247, "rssEmpty": 201895936, "rssLoaded": 203108352, "rssAfterScroll": 204087296},
+        "old2": {"frameCount": 116, "buildP95us": 32726, "rasterP95us": 8202, "rssEmpty": 218537984, "rssLoaded": 229142528, "rssAfterScroll": 238206976}
+      }
+    },
+    "file_transfer": {
+      "input": "Release probes used the production TransferJob on 128 identical local files, 134217728 bytes and 1152 blocks. All runs verified the output SHA-256 for each file. The candidate used the asynchronous finish_write path.",
+      "old_exe_sha256": "c7eef6e3c46e582792e798bbeb72916831037622a28de53113b5356dbf7e6c79",
+      "new_exe_sha256": "53720db84e25d316f797dc625e6102b845b80949ce5da08a5d0ab2e9b13f8820",
+      "runs": {
+        "old1": {"us": 1555115, "peak_wset_bytes": 5713920},
+        "new1": {"us": 1193221, "peak_wset_bytes": 6369280},
+        "new2": {"us": 833643, "peak_wset_bytes": 5566464},
+        "old2": {"us": 939272, "peak_wset_bytes": 6041600}
+      }
+    },
+    "http": {
+      "input": "Identical Dart runner and local HTTP endpoint, four warmup GETs and 64 timed GETs. All responses matched the expected 16 KiB body and HTTP status 200. The runner loaded the archived Release libraries directly through the Flutter bridge.",
+      "runs": {
+        "old1": {"count": 64, "elapsed_us": 182766, "p95_us": 13859, "rss_start": 256499712, "rss_max_sampled": 257413120, "rss_end": 257003520},
+        "new1": {"count": 64, "elapsed_us": 328416, "p95_us": 19543, "rss_start": 257519616, "rss_max_sampled": 258494464, "rss_end": 258080768},
+        "new2": {"count": 64, "elapsed_us": 61806, "p95_us": 1452, "rss_start": 254636032, "rss_max_sampled": 255500288, "rss_end": 255152128},
+        "old2": {"count": 64, "elapsed_us": 109723, "p95_us": 1788, "rss_start": 256950272, "rss_max_sampled": 257679360, "rss_end": 257228800}
+      }
+    }
+  },
   "slim_build": {
     "archive": "1.0.0+68-slim",
     "baseline_archive": "1.0.0+68-native",

@@ -1481,7 +1481,6 @@ mod tests {
             }
         }
 
-        #[async_trait::async_trait]
         impl crate::client::Interface for NoUi {
             fn send(&self, _data: crate::client::Data) {}
             fn msgbox(&self, _msgtype: &str, _title: &str, text: &str, _link: &str) {

@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'package:debounce_throttle/debounce_throttle.dart';
@@ -205,12 +206,12 @@ List<Widget> ServerConfigImportExportWidgets(
     Tooltip(
       message: translate('Import server config'),
       child: IconButton(
-          icon: Icon(Icons.paste, color: Colors.grey), onPressed: import),
+          icon: Icon(Symbols.content_paste, color: Colors.grey), onPressed: import),
     ),
     Tooltip(
         message: translate('Export Server Config'),
         child: IconButton(
-            icon: Icon(Icons.copy, color: Colors.grey), onPressed: export))
+            icon: Icon(Symbols.content_copy, color: Colors.grey), onPressed: export))
   ];
 }
 

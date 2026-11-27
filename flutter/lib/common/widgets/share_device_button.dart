@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,7 +15,7 @@ class ShareDeviceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: '${translate("Copy to clipboard")} · ${translate("ID")} (RV1)',
-      icon: const Icon(Icons.share_outlined, size: 18),
+      icon: const Icon(Symbols.share, size: 18),
       onPressed: () async {
         final invite = makePeerInvitation(controller.text.replaceAll(' ', ''));
         if (invite.isEmpty) {

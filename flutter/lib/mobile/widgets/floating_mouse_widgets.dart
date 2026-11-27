@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 // These floating mouse widgets are used to simulate a physical mouse
 // when "mobile" -> "desktop" in mouse mode.
 // This file does not contain whole mouse widgets, it only contains
@@ -247,7 +248,7 @@ class _FloatingWheelState extends State<FloatingWheel> {
             },
             () => _isUpDown,
             BorderRadius.vertical(top: Radius.circular(_wheelWidth * 0.5)),
-            Icons.keyboard_arrow_up,
+            Symbols.keyboard_arrow_up,
           ),
           Listener(
             onPointerDown: (event) {
@@ -332,7 +333,7 @@ class _FloatingWheelState extends State<FloatingWheel> {
             },
             () => _isDownDown,
             BorderRadius.vertical(bottom: Radius.circular(_wheelWidth * 0.5)),
-            Icons.keyboard_arrow_down,
+            Symbols.keyboard_arrow_down,
           ),
         ],
       ),

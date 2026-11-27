@@ -166,7 +166,7 @@ pub fn core_main() -> Option<Vec<String>> {
             log_name = name;
         }
     }
-    hbb_common::init_log(false, &log_name);
+    hbb_common::init_log(&log_name);
 
     // linux uni (url) go here.
     #[cfg(all(target_os = "linux", feature = "flutter"))]
@@ -380,6 +380,8 @@ pub fn core_main() -> Option<Vec<String>> {
         } else if args[0] == "--tray" {
             if !crate::check_process("--tray", true) {
                 crate::tray::start_tray();
+            } else {
+                log::debug!("Tray process is already running");
             }
             return None;
         } else if args[0] == "--install-service" {
@@ -821,7 +823,7 @@ fn core_main_invoke_new_connection(mut args: std::env::Args) -> Option<Vec<Strin
         let res = crate::platform::send_message_to_hnwd(
             &crate::platform::FLUTTER_RUNNER_WIN32_WINDOW_CLASS,
             &crate::get_app_name(),
-            (WM_USER + 2) as _, // referred from unilinks desktop pub
+            (WM_USER + 2) as _, // app_links and older desktop clients use this message ID.
             uni_links.as_str(),
             false,
         );

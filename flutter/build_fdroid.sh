@@ -33,7 +33,9 @@ flutter_version=3.47.9
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/rustviewer-fdroid"
 flutter_sdk="$cache/flutter-$flutter_version"
 baseline=$(python3 -c 'import json; print(json.load(open("vcpkg.json"))["vcpkg-configuration"]["default-registry"]["baseline"])')
-export VCPKG_ROOT="$cache/vcpkg-$baseline"
+# vcpkg manifest installs remove packages outside the selected dependency graph.
+# Keep a separate root because hwcodec resolves its includes beneath VCPKG_ROOT.
+export VCPKG_ROOT="$cache/vcpkg-$baseline-$abi"
 export VCPKG_INSTALLED_ROOT="$VCPKG_ROOT/installed"
 export PATH="$flutter_sdk/bin:${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 
@@ -43,10 +45,15 @@ if [[ $stage == prebuild ]]; then
         sdkmanager --install "ndk;$ndk_version"
     fi
     if ! command -v rustup >/dev/null; then
-        curl --fail --location --output "$cache/rustup-init.sh" https://raw.githubusercontent.com/rust-lang/rustup/1.28.2/rustup-init.sh
-        sh "$cache/rustup-init.sh" -y --no-modify-path --default-toolchain none
+        rustup_version=1.28.2
+        curl --fail --location --retry 3 --connect-timeout 20 \
+            --output "$cache/rustup-$rustup_version.tar.gz" \
+            "https://codeload.github.com/rust-lang/rustup/tar.gz/refs/tags/$rustup_version"
+        tar -xOzf "$cache/rustup-$rustup_version.tar.gz" "rustup-$rustup_version/rustup-init.sh" \
+            > "$cache/rustup-init.sh"
+        RUSTUP_VERSION="$rustup_version" sh "$cache/rustup-init.sh" -y --no-modify-path --default-toolchain none
     fi
-    rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target "$rust_target"
+    rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --target "$rust_target"
     cargo install --locked cargo-ndk --version 4.1.2
     cargo install --locked cargo-expand --version 1.0.127
     bridge_version=$(awk '$1 == "flutter_rust_bridge:" {print $2; exit}' flutter/pubspec.yaml)
@@ -76,11 +83,40 @@ if [[ $stage == prebuild ]]; then
     (cd flutter && flutter pub get --enforce-lockfile)
     cargo fetch --locked
     bash flutter/build_android_deps.sh "$abi"
-    python3 flutter/generate_bridge.py
+    # FRB invokes cargo expand. Use the Android target and its installed
+    # media headers so expansion follows the same platform as the APK.
+    CARGO_BUILD_TARGET="$rust_target" CARGO_NET_OFFLINE=true python3 - "$rust_target" <<'PY'
+import json, os, subprocess, sys
+
+ndk_env = json.loads(subprocess.check_output([
+    'cargo', 'ndk-env', '--platform', '21', '--target', sys.argv[1], '--json',
+]))
+subprocess.run([sys.executable, 'flutter/generate_bridge.py'],
+               env={**os.environ, **ndk_env}, check=True)
+PY
     exit 0
 fi
 
-cargo ndk --platform 21 --target "$rust_target" build --release --locked --lib -p rustviewer --features "$features"
+cargo_options=()
+if [[ $features == flutter,hwcodec ]]; then
+    # hwcodec 0.7.1 otherwise selects its C++ sources using the build host OS.
+    hwcodec_rev=778df1f99597722473b29443bac22ae6c23946fe
+    hwcodec_source=$(cargo metadata --locked --offline --format-version 1 --filter-platform "$rust_target" --features "$features" |
+        python3 -c 'import json, pathlib, sys
+revision = sys.argv[1]
+source = "git+https://github.com/rustdesk-org/hwcodec#" + revision
+package = next(p for p in json.load(sys.stdin)["packages"] if p["name"] == "hwcodec" and p["source"] == source)
+print(pathlib.Path(package["manifest_path"]).parent)' "$hwcodec_rev")
+    hwcodec_stage=$(mktemp -d "$cache/hwcodec-$abi.XXXXXXXX")
+    trap 'rm -r -- "$hwcodec_stage"' EXIT
+    mkdir "$hwcodec_stage/source"
+    git -C "$hwcodec_source" archive "$hwcodec_rev" | tar -x -C "$hwcodec_stage/source"
+    git -C "$hwcodec_stage/source" apply "$PWD/res/fdroid/patches/hwcodec-android-target.patch"
+    python3 -c 'import json, sys; print("paths = " + json.dumps([sys.argv[1]], ensure_ascii=False))' \
+        "$hwcodec_stage/source" > "$hwcodec_stage/cargo.toml"
+    cargo_options+=(--config "$hwcodec_stage/cargo.toml")
+fi
+cargo ndk --platform 21 --target "$rust_target" build --release --locked --lib -p rustviewer --features "$features" "${cargo_options[@]}"
 toolchain="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
 jni="flutter/android/app/src/main/jniLibs/$abi"
 mkdir -p "$jni"

@@ -12,15 +12,15 @@ vcpkg_from_github(
 )
 
 if(CMAKE_HOST_WIN32)
-    vcpkg_acquire_msys(MSYS_ROOT PACKAGES make perl)
+    vcpkg_acquire_msys(MSYS_ROOT PACKAGES bash coreutils diffutils grep make perl sed)
     set(ENV{PATH} "${MSYS_ROOT}/usr/bin;$ENV{PATH}")
+    set(BASH "${MSYS_ROOT}/usr/bin/bash.exe")
 else()
     vcpkg_find_acquire_program(PERL)
     get_filename_component(PERL_EXE_PATH ${PERL} DIRECTORY)
     set(ENV{PATH} "${MSYS_ROOT}/usr/bin:$ENV{PATH}:${PERL_EXE_PATH}")
+    find_program(BASH NAME bash REQUIRED NO_CACHE)
 endif()
-
-find_program(BASH NAME bash HINTS ${MSYS_ROOT}/usr/bin REQUIRED NO_CACHE)
 
 vcpkg_find_acquire_program(NASM)
 get_filename_component(NASM_EXE_PATH ${NASM} DIRECTORY)

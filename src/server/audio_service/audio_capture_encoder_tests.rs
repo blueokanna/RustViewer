@@ -1,7 +1,7 @@
 use super::super::{new_pcm_handoff, CAPTURE_PCM_QUEUE_PACKETS};
 use super::*;
 use crate::audio_resampler::allocation_tests::assert_no_allocations;
-use magnum_opus::{Application::LowDelay, Decoder, Encoder};
+use scrap::opus::{Decoder, Encoder};
 
 const SAMPLE_RATE: u32 = 48_000;
 const PACKETS_PER_SECOND: usize = 100;
@@ -30,7 +30,7 @@ fn encoded_audio(dropped: usize, channels: Channels) -> Vec<f32> {
     let samples = SAMPLE_RATE as usize / PACKETS_PER_SECOND * channels as usize;
     let (mut sender, receiver) = new_pcm_handoff(CAPTURE_PCM_QUEUE_PACKETS, samples).unwrap();
     let mut state = CaptureEncoderState::new(SAMPLE_RATE, channels);
-    let mut encoder = Encoder::new(SAMPLE_RATE, channels, LowDelay).unwrap();
+    let mut encoder = Encoder::new(SAMPLE_RATE, channels).unwrap();
     let mut decoder = Decoder::new(SAMPLE_RATE, channels).unwrap();
     let mut decoded = vec![0.0; samples];
     let mut output = Vec::new();

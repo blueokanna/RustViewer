@@ -7,7 +7,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'dart:ui' as ui;
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:rustviewer/native/desktop_window.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -1634,9 +1634,8 @@ class InputModel {
       List<RemoteWindowCoords> remoteWindowCoords) async {
     final coords =
         await viewerWindowManager.getOtherRemoteWindowCoordsFromMain();
-    final wc = WindowController.fromWindowId(kWindowId!);
     try {
-      final frame = await wc.getFrame();
+      final frame = await getSavedWindowBounds();
       for (final c in coords) {
         c.relativeOffset = Offset(
             c.windowRect.left - frame.left, c.windowRect.top - frame.top);

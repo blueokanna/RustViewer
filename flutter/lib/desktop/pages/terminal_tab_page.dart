@@ -1,9 +1,11 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:rustviewer/native/desktop_window.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rustviewer/common.dart';
@@ -53,8 +55,8 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
         canConfigurePermission: _canConfigureTerminalClipboardPermission,
       );
 
-  static const IconData selectedIcon = Icons.terminal;
-  static const IconData unselectedIcon = Icons.terminal_outlined;
+  static const IconData selectedIcon = Symbols.terminal;
+  static const IconData unselectedIcon = Symbols.terminal;
   int _nextTerminalId = 1;
   // Lightweight idempotency guard for async close operations
   final Set<String> _closingTabs = {};
@@ -67,8 +69,7 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
   _TerminalTabPageState(Map<String, dynamic> params) {
     Get.put(DesktopTabController(tabType: DesktopTabType.terminal));
     tabController.onSelected = (id) {
-      WindowController.fromWindowId(windowId())
-          .setTitle(getWindowNameWithId(id));
+      windowManager.setTitle(getWindowNameWithId(id));
     };
     tabController.onRemoved = (_, id) {
       _closeTerminalClipboardNoticeForTab(id);
@@ -160,7 +161,7 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
       toastBuilder: (_) => AnimatedBuilder(
         animation: _terminalClipboardNotice,
         builder: (_, __) => MaterialBanner(
-          leading: const Icon(Icons.content_copy_outlined),
+          leading: const Icon(Symbols.content_copy),
           content: Text(translate(kTerminalClipboardNoticeMessageKey)),
           actions: [
             TextButton(
@@ -757,33 +758,32 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
             ));
     return isMacOS || kUseCompatibleUiMode
         ? tabWidget
-        : SubWindowDragToResizeArea(
+        : SessionWindowResizeArea(
             child: tabWidget,
             resizeEdgeSize: stateGlobal.resizeEdgeSize.value,
-            enableResizeEdges: subWindowManagerEnableResizeEdges,
-            windowId: stateGlobal.windowId,
+            enableResizeEdges: windowManagerEnableResizeEdges,
           );
   }
 
   void onRemoveId(String id) {
     if (tabController.state.value.tabs.isEmpty) {
-      WindowController.fromWindowId(windowId()).close();
+      windowManager.close();
     }
   }
 
   Future<void> _closeWindowFromConnection() async {
     await _closeAllTabs();
-    await WindowController.fromWindowId(windowId()).close();
+    await windowManager.close();
   }
 
-  int windowId() {
+  String windowId() {
     return widget.params["windowId"];
   }
 
   Widget _buildAddButton() {
     return ActionIcon(
       message: 'New tab',
-      icon: IconFont.add,
+      icon: Symbols.add,
       onTap: () {
         _addNewTerminalForCurrentPeer();
       },

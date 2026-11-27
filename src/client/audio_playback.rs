@@ -1,8 +1,11 @@
-use hbb_common::{log, log_throttle::LogThrottle, thiserror};
+use hbb_common::{log, log_throttle::LogThrottle};
 use ringbuf::traits::Observer;
-use std::sync::{
-    atomic::{AtomicBool, AtomicUsize, Ordering},
-    TryLockError,
+use std::{
+    fmt,
+    sync::{
+        TryLockError,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
 };
 
 pub(super) const UNDERRUN_DECLICK_MS: usize = 5;
@@ -16,18 +19,35 @@ pub(super) struct AudioPlaybackConfig {
     pub channels: usize,
 }
 
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub(super) enum AudioPlaybackError {
-    #[error(
-        "invalid audio playback configuration: sample_rate={}, channels={}",
-        .0.sample_rate, .0.channels
-    )]
     InvalidConfig(AudioPlaybackConfig),
-    #[error("audio playback frame has {samples} samples for {channels} channels")]
     IncompleteFrame { samples: usize, channels: usize },
-    #[error("audio playback transition frame count overflow")]
     FrameCountOverflow,
 }
+
+impl fmt::Display for AudioPlaybackError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidConfig(config) => write!(
+                f,
+                "invalid audio playback configuration: sample_rate={}, channels={}",
+                config.sample_rate, config.channels
+            ),
+            Self::IncompleteFrame { samples, channels } => {
+                write!(
+                    f,
+                    "audio playback frame has {samples} samples for {channels} channels"
+                )
+            }
+            Self::FrameCountOverflow => {
+                f.write_str("audio playback transition frame count overflow")
+            }
+        }
+    }
+}
+
+impl std::error::Error for AudioPlaybackError {}
 
 pub(super) struct AudioPlaybackRecovery {
     channels: usize,

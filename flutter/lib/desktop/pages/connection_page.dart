@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 // main window right pane
 
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
@@ -36,7 +37,6 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   Timer? _updateTimer;
 
   double get em => 14.0;
-  double? get height => bind.isIncomingOnly() ? null : em * 3;
 
   void onUsePublicServerGuide() {
     showServerSettings(gFFI.dialogManager, setState);
@@ -72,80 +72,79 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
         );
 
     setupServerWidget() => Flexible(
-          child: Offstage(
-            offstage: !(!_svcStopped.value &&
-                stateGlobal.svcStatus.value == SvcStatus.ready &&
-                _svcIsUsingPublicServer.value),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(', ', style: TextStyle(fontSize: em)),
-                Flexible(
-                  child: InkWell(
-                    onTap: bind.isDisableSettings() ||
-                            bind.mainGetBuildinOption(key: kOptionHideNetworkSetting) == 'Y'
-                        ? null
-                        : onUsePublicServerGuide,
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            translate('setup_server_tip'),
-                            style: TextStyle(
-                                decoration: TextDecoration.underline,
-                                fontSize: em),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              ],
+      flex: 2,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(', ', style: TextStyle(fontSize: em)),
+          Flexible(
+            child: InkWell(
+              onTap:
+                  bind.isDisableSettings() ||
+                      bind.mainGetBuildinOption(
+                            key: kOptionHideNetworkSetting,
+                          ) ==
+                          'Y'
+                  ? null
+                  : onUsePublicServerGuide,
+              child: Text(
+                translate('setup_server_tip'),
+                style: TextStyle(
+                  decoration: TextDecoration.underline,
+                  fontSize: em,
+                ),
+              ),
             ),
           ),
-        );
+        ],
+      ),
+    );
 
     basicWidget() => Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              height: 8,
-              width: 8,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                color: _svcStopped.value ||
-                        stateGlobal.svcStatus.value == SvcStatus.connecting
-                    ? kColorWarn
-                    : (stateGlobal.svcStatus.value == SvcStatus.ready
-                        ? Color.fromARGB(255, 50, 190, 166)
-                        : Color.fromARGB(255, 224, 79, 95)),
-              ),
-            ).marginSymmetric(horizontal: em),
-            Container(
-              width: isIncomingOnly ? 226 : null,
-              child: _buildConnStatusMsg(),
-            ),
-            // stop
-            if (!isIncomingOnly) startServiceWidget(),
-            // ready && public
-            // No need to show the guide if is custom client.
-            if (!isIncomingOnly) setupServerWidget(),
-          ],
-        );
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(
+          Symbols.circle,
+          size: 10,
+          fill:
+              !_svcStopped.value &&
+                  stateGlobal.svcStatus.value == SvcStatus.ready
+              ? 1
+              : 0,
+          color:
+              _svcStopped.value ||
+                  stateGlobal.svcStatus.value == SvcStatus.connecting
+              ? kColorWarn
+              : (stateGlobal.svcStatus.value == SvcStatus.ready
+                    ? const Color(0xff32bea6)
+                    : Theme.of(context).colorScheme.error),
+        ).marginSymmetric(horizontal: em),
+        Flexible(child: _buildConnStatusMsg()),
+        if (!isIncomingOnly && _svcStopped.value)
+          Flexible(child: startServiceWidget()),
+        if (!isIncomingOnly &&
+            !_svcStopped.value &&
+            stateGlobal.svcStatus.value == SvcStatus.ready &&
+            _svcIsUsingPublicServer.value)
+          setupServerWidget(),
+      ],
+    );
 
-    return Container(
-      height: height,
-      child: Obx(() => isIncomingOnly
-          ? Column(
-              children: [
-                basicWidget(),
-                Align(
-                        child: startServiceWidget(),
-                        alignment: Alignment.centerLeft)
-                    .marginOnly(top: 2.0, left: 22.0),
-              ],
-            )
-          : basicWidget()),
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: isIncomingOnly ? 0 : em * 3),
+      child: Obx(
+        () => isIncomingOnly
+            ? Column(
+                children: [
+                  basicWidget(),
+                  Align(
+                    child: startServiceWidget(),
+                    alignment: Alignment.centerLeft,
+                  ).marginOnly(top: 2.0, left: 22.0),
+                ],
+              )
+            : basicWidget(),
+      ),
     ).paddingOnly(right: isIncomingOnly ? 8 : 0);
   }
 
@@ -349,7 +348,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
         child: Column(
           children: [
             Row(children: [
-              Icon(Icons.cast_connected_rounded,
+              Icon(Symbols.cast_connected,
                   color: colors.onSecondaryContainer),
               const SizedBox(width: 12),
               Expanded(
@@ -360,7 +359,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                           ?.copyWith(color: colors.onSecondaryContainer))),
               Tooltip(
                   message: translate('id_input_tip'),
-                  child: Icon(Icons.help_outline_rounded,
+                  child: Icon(Symbols.help,
                       size: 18, color: colors.onSecondaryContainer)),
             ]),
             const SizedBox(height: 14),
@@ -437,8 +436,11 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                           decoration: InputDecoration(
                               filled: true,
                               fillColor: colors.surface,
-                              prefixIcon: const Icon(Icons.link_rounded),
+                              prefixIcon: const Icon(Symbols.link),
                               counterText: '',
+                              hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
                               hintText: _idInputFocused.value
                                   ? null
                                   : translate('Enter Remote ID'),
@@ -532,7 +534,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                 SizedBox(
                   height: 40.0,
                   child: FilledButton.icon(
-                    icon: const Icon(Icons.arrow_outward_rounded, size: 18),
+                    icon: const Icon(Symbols.arrow_outward, size: 18),
                     style: FilledButton.styleFrom(
                         shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadiusDirectional.horizontal(
@@ -552,28 +554,28 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                     for (final action in <(String, IconData, VoidCallback)>[
                       (
                         translate('Connect via relay'),
-                        Icons.alt_route_rounded,
+                        Symbols.alt_route,
                         () => onConnect(forceRelay: true)
                       ),
                       (
                         translate('Transfer file'),
-                        Icons.folder_outlined,
+                        Symbols.folder,
                         () => onConnect(isFileTransfer: true)
                       ),
                       (
                         translate('View camera'),
-                        Icons.videocam_outlined,
+                        Symbols.videocam,
                         () => onConnect(isViewCamera: true)
                       ),
                       (
                         '${translate('Terminal')} (beta)',
-                        Icons.terminal,
+                        Symbols.terminal,
                         () => onConnect(isTerminal: true)
                       ),
                       if (isDesktop)
                         (
                           translate('TCP tunneling'),
-                          Icons.lan_outlined,
+                          Symbols.lan,
                           () => onConnect(isTcpTunneling: true)
                         ),
                     ])
@@ -594,7 +596,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                     onPressed: () => controller.isOpen
                         ? controller.close()
                         : controller.open(),
-                    icon: const Icon(Icons.expand_more_rounded),
+                    icon: const Icon(Symbols.expand_more),
                   ),
                 ),
               ]),

@@ -8,6 +8,8 @@ Build instructions, release packages and measurements are in the project README.
 
 On a Linux x86_64 builder, set `ANDROID_SDK_ROOT` and run both stages from the project root. Use the version name and ABI-specific version code from the F-Droid metadata.
 
+Install Clang and libclang development libraries on the builder (`clang` and `libclang-dev` on Debian or Ubuntu). The prebuild stage generates the Flutter bridge for the selected Android target and uses libclang to read its native media headers.
+
 ```sh
 bash flutter/build_fdroid.sh 1.0.0 68 arm64-v8a prebuild
 bash flutter/build_fdroid.sh 1.0.0 68 arm64-v8a build

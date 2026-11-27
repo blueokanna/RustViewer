@@ -2,7 +2,8 @@
   "dependencies": [
     {
       "name": "aom",
-      "host": true
+      "host": true,
+      "platform": "!android"
     },
     {
       "name": "aom",
@@ -14,7 +15,8 @@
     },
     {
       "name": "libjpeg-turbo",
-      "host": true
+      "host": true,
+      "platform": "!android"
     },
     {
       "name": "libjpeg-turbo",
@@ -27,7 +29,8 @@
     },
     {
       "name": "opus",
-      "host": true
+      "host": true,
+      "platform": "!android"
     },
     {
       "name": "opus",
@@ -35,7 +38,8 @@
     },
     {
       "name": "libvpx",
-      "host": true
+      "host": true,
+      "platform": "!android"
     },
     {
       "name": "libvpx",
@@ -43,7 +47,8 @@
     },
     {
       "name": "libyuv",
-      "host": true
+      "host": true,
+      "platform": "!android"
     },
     {
       "name": "libyuv",
@@ -52,12 +57,12 @@
     {
       "name": "mfx-dispatch",
       "host": true,
-      "platform": "((x86 | x64) & (android | linux)) | (windows & !uwp)"
+      "platform": "!android & (((x86 | x64) & (android | linux)) | (windows & !uwp))"
     },
     {
       "name": "mfx-dispatch",
       "host": false,
-      "platform": "((x86 | x64) & (android | linux)) | (windows & !uwp)"
+      "platform": "((x86 | x64) & linux) | (windows & !uwp)"
     },
     {
       "name": "ffmpeg",
@@ -76,7 +81,7 @@
           "platform": "(windows & !arm & static)"
         }
       ],
-      "platform": "((windows | (linux & !arm32) | osx) & static)"
+      "platform": "!android & (((windows | (linux & !arm32) | osx) & static))"
     },
     {
       "name": "ffmpeg",

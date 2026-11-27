@@ -338,7 +338,7 @@ class AutocompletePeerTileState extends State<AutocompletePeerTile> {
                         height: null,
                         child: Padding(
                             padding: EdgeInsets.all(6),
-                            child: getPlatformImage(widget.peer.platform,
+                    child: getPlatformImage(context, widget.peer.platform,
                                 size: 30))),
                     Expanded(
                       child: Container(

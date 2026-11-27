@@ -26,6 +26,12 @@ use hbb_common::{
 
 static NEXT_JOB_ID: AtomicI32 = AtomicI32::new(1);
 
+async fn set_transfer_mtime(file: &File, seconds: u64) -> ResultType<()> {
+    use std::convert::TryInto;
+    let time = tzcraft::Ticks::from_unix_seconds(seconds.try_into()?, 0)?.to_std_time()?;
+    Ok(file.try_clone().await?.into_std().await.set_modified(time)?)
+}
+
 pub fn get_next_job_id() -> i32 {
     NEXT_JOB_ID.fetch_add(1, Ordering::SeqCst)
 }
@@ -692,28 +698,28 @@ impl TransferJob {
         }
     }
 
-    pub fn modify_time(&self) {
-        if self.r#type == JobType::Printer {
-            return;
+    pub async fn finish_write(&mut self) -> ResultType<()> {
+        if self.r#type == JobType::Printer || self.data_stream.is_none() {
+            return Ok(());
         }
-        if let DataSource::FilePath(p) = &self.data_source {
-            let file_num = self.file_num as usize;
-            if file_num < self.files.len() {
-                let entry = &self.files[file_num];
-                let Some(path) = self.resolve_entry_path(p, &entry.name) else {
-                    return;
-                };
-                let download_path = format!("{}.download", get_string(&path));
-                let digest_path = format!("{}.digest", get_string(&path));
-                std::fs::remove_file(digest_path).ok();
-                std::fs::rename(download_path, &path).ok();
-                filetime::set_file_mtime(
-                    &path,
-                    filetime::FileTime::from_unix_time(entry.modified_time as _, 0),
-                )
-                .ok();
+        let DataSource::FilePath(base) = &self.data_source else { return Ok(()) };
+        let entry = self.files.get(self.file_num as usize).ok_or(anyhow!("Wrong file number"))?;
+        let path = join_validated_path(base, &entry.name)?;
+        let Some(DataStream::FileStream(file)) = &mut self.data_stream else { return Ok(()) };
+        file.flush().await?;
+        file.sync_all().await?;
+        if let Err(err) = set_transfer_mtime(file, entry.modified_time).await {
+            log::warn!("Could not restore modification time for {}: {err}", path.display());
+        }
+        let target = get_string(&path);
+        tokio::fs::rename(format!("{target}.download"), &path).await?;
+        self.data_stream.take();
+        if let Err(err) = tokio::fs::remove_file(format!("{target}.digest")).await {
+            if err.kind() != std::io::ErrorKind::NotFound {
+                log::warn!("Could not remove completed transfer digest for {target}: {err}");
             }
         }
+        Ok(())
     }
 
     pub fn remove_download_file(&self) {
@@ -753,16 +759,14 @@ impl TransferJob {
             bail!("Wrong id");
         }
         match &self.data_source {
-            DataSource::FilePath(p) => {
+            DataSource::FilePath(_) => {
                 let file_num = block.file_num as usize;
                 if file_num >= self.files.len() {
                     bail!("Wrong file number");
                 }
                 if file_num != self.file_num as usize || self.data_stream.is_none() {
-                    self.modify_time();
-                    if let Some(DataStream::FileStream(file)) = self.data_stream.as_mut() {
-                        file.sync_all().await?;
-                    }
+                    self.finish_write().await?;
+                    let DataSource::FilePath(p) = &self.data_source else { unreachable!() };
                     self.file_num = block.file_num;
                     let entry = &self.files[file_num];
                     let (path, digest_path) = if self.r#type == JobType::Printer {
@@ -1560,11 +1564,15 @@ mod tests {
         confirm.set_offset_blk(partial.transferred_size as _);
         assert!(job.confirm(&confirm).await);
         job.write(FileTransferBlock { id: 9, file_num: 0, data: vec![10, 128, 1].into(), ..Default::default() }).await.unwrap();
-        if let Some(DataStream::FileStream(file)) = &mut job.data_stream {
-            file.sync_all().await.unwrap();
-        }
-        job.modify_time();
-        assert_eq!(std::fs::read(path).unwrap(), [0, 255, 13, 10, 128, 1]);
+        std::fs::create_dir(&path).unwrap();
+        assert!(job.finish_write().await.is_err());
+        assert!(dir.join("sample.digest").is_file());
+        assert!(dir.join("sample.download").is_file());
+        std::fs::remove_dir(&path).unwrap();
+        job.finish_write().await.unwrap();
+        job.finish_write().await.unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), [0, 255, 13, 10, 128, 1]);
+        assert_eq!(std::fs::metadata(path).unwrap().modified().unwrap(), UNIX_EPOCH);
         assert!(!dir.join("sample.digest").exists());
         assert!(!dir.join("sample.download").exists());
     }

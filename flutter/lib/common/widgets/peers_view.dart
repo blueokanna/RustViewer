@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart'
     as bind;
@@ -193,7 +194,7 @@ class _PeersViewState extends State<_PeersView>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.devices_rounded,
+                    Symbols.devices,
                     color: Theme.of(context).colorScheme.primary,
                     size: 40,
                   ).paddingOnly(bottom: 10),

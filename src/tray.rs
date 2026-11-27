@@ -3,7 +3,7 @@ use crate::client::translate;
 use crate::ipc::Data;
 #[cfg(windows)]
 use hbb_common::tokio;
-use hbb_common::{allow_err, log};
+use hbb_common::log;
 use base::config::keys;
 use std::sync::{Arc, Mutex};
 #[cfg(windows)]
@@ -13,6 +13,7 @@ pub fn start_tray() {
     if crate::ui_interface::get_builtin_option(keys::OPTION_HIDE_TRAY) == "Y" {
         #[cfg(not(target_os = "macos"))]
         {
+            log::debug!("Tray disabled by the built-in hide-tray option");
             return;
         }
     }
@@ -20,7 +21,9 @@ pub fn start_tray() {
     #[cfg(target_os = "linux")]
     crate::server::check_zombie();
 
-    allow_err!(make_tray());
+    if let Err(err) = make_tray() {
+        log::error!("Failed to start tray: {err:#}");
+    }
 }
 
 fn make_tray() -> hbb_common::ResultType<()> {
@@ -51,9 +54,11 @@ fn make_tray() -> hbb_common::ResultType<()> {
     }
 
     let (icon_rgba, icon_width, icon_height) = {
-        let image = load_icon_from_asset()
-            .unwrap_or(image::load_from_memory(icon).context("Failed to open icon path")?)
-            .into_rgba8();
+        let image = match load_icon_from_asset() {
+            Some(image) => image,
+            None => image::load_from_memory(icon).context("Failed to load embedded tray icon")?,
+        }
+        .into_rgba8();
         let (width, height) = image.dimensions();
         let rgba = image.into_raw();
         (rgba, width, height)
@@ -141,6 +146,9 @@ fn make_tray() -> hbb_common::ResultType<()> {
         event_loop.set_activation_policy(tao::platform::macos::ActivationPolicy::Accessory);
     }
     event_loop.run(move |event, _, control_flow| {
+        #[cfg(target_os = "macos")]
+        crate::platform::macos::handle_tao_application_event(&event);
+
         *control_flow = ControlFlow::WaitUntil(
             std::time::Instant::now() + std::time::Duration::from_millis(100),
         );

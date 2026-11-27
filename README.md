@@ -8,6 +8,80 @@ RustViewer is a remote desktop client. Its Rust core handles discovery, sessions
 
 The HTTP and JSON migration keeps **1.0.0+68**. The original **1.0.0+68** and **1.5.0+68** downloads and measurements remain available below.
 
+## Calendar migration builds 1.0.0+68
+
+| Package | SHA-256 |
+| --- | --- |
+| [Windows x64 r13 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r13/rustviewer-1.0.0-portable.exe) | `cfd0fc2419228a05673b9b0366b885597acf4f4ebdf37c4b5550e9025bca1762` |
+| [Windows x64 r13 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r13/rustviewer-1.0.0-x64.msi) | `378e912b1aa6f2e40d8a2307d9a35905fb93452c7f5d2f4e341751f434afb38b` |
+| [Windows x64 r12 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r12/rustviewer-1.0.0-portable.exe) | `267c351e56e2890cee55f299ffb2070a388289a149499be7cf7a61cda6f292e5` |
+| [Windows x64 r12 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r12/rustviewer-1.0.0-x64.msi) | `0f6a024e1eb950f13995726151e5ab4e66efd8b699697050ecc343db73c59a17` |
+| [Windows x64 r8 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r8/rustviewer-1.0.0-portable.exe) | `930a8dce4741bdc35cbda4014d5b89a8d9eef82b34c00d172b6db4269125eeb7` |
+| [Windows x64 r8 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r8/rustviewer-1.0.0-x64.msi) | `5d9c3d964ad6e44a6d604d740c504388bb9cc960cc4ca4664e71953f86be56fe` |
+| [Windows x64 r7 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r7/rustviewer-1.0.0-portable.exe) | `52d9af2d1c6cb2e9e05b28e538555f80b1abcce7a43e7e7a5768db6b5d678bf6` |
+| [Windows x64 r7 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r7/rustviewer-1.0.0-x64.msi) | `658a149e07cf9386ff0190b5d5430787cfe119dce044ccace48ec5d18771fbcc` |
+| [Windows x64 r6 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r6/rustviewer-1.0.0-portable.exe) | `c5936ed13bd6c9a70e2a1ab5997ce06a4ef94b2b5c836d147c67971cb462c7cd` |
+| [Windows x64 r6 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r6/rustviewer-1.0.0-x64.msi) | `9030acf168d2258e5c71f2554f3361bd5f7f66916bf232029030ad0f314863ec` |
+| [Windows x64 r5 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r5/rustviewer-1.0.0-portable.exe) | `a318a27e591936334aede2757539a5374aea6acddec2d65e9a9c204ff894d1d6` |
+| [Windows x64 r5 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r5/rustviewer-1.0.0-x64.msi) | `d43f3e765dfa8d110d86576009e41f1ca763c5762014d364a375dcc58e9eb0d2` |
+| [Android ARM64 r5 unsigned Release APK](flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft-r5/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | `e9a4ab5473ba50ce96b271a38c38a31d888abe6b5a2c97ae2c06d3519b9d4939` |
+| [Windows x64 r4 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r4/rustviewer-1.0.0-portable.exe) | `6be525e163b7ed74ea0624e966c2a44535f4b7e23bba5dd8542095b5d193b48e` |
+| [Windows x64 r4 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r4/rustviewer-1.0.0-x64.msi) | `42966786bae85100dc49810b7ad008693086918b9aabf69cd881e5d84b769589` |
+| [Windows x64 r3 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r3/rustviewer-1.0.0-portable.exe) | `40c9aa9d8bf24023afc37435a83bedf2f7bf1124767210a5ef0a223dd775bf33` |
+| [Windows x64 r3 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r3/rustviewer-1.0.0-x64.msi) | `622f58a17946153f974c98225c6a0b5b47758ec0e308e4fc8663ab41841736d7` |
+| [Windows x64 r2 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r2/rustviewer-1.0.0-portable.exe) | `f360ae76661198d0010a51d3b455f1d1a2524b7252f25062b63df2dcc85e2fd6` |
+| [Windows x64 r2 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r2/rustviewer-1.0.0-x64.msi) | `731d651cec146bd1317a320a39c9a960467fff84e02a3b6634fdd0518a2faac9` |
+| [Android ARM64 r3 unsigned Release APK](flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft-r3/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | `4813954ebce7aa4badfaa48e6bcc8b238ac991d2812c19a2690e02b3f70dde63` |
+
+The r2 through r5 Windows packages each matched their 97 Release staging files. On the same host, each extracted MSI client passed direct, forced relay, automatic fallback and incorrect-password rejection against a separate receiver. Relay pairing increased by 0, 1, 1 and 0, respectively. All four builds passed 106 Flutter tests and the HTTPS, proxy and timeout checks. The r4 and r5 packages matched all nine brush icon images and four bundled font hashes. The r5 package reuses the r4 Rust DLL and includes `app_links 7.2.2`. [Build provenance](wiki/native-sources.md)
+
+The r6 portable executable and MSI each match all 96 Release staging files. The extracted MSI passed the same four local routing cases and authenticated on cold and warm URI launches and warm `--connect`, with one TCP connection per invocation. All nine brush icon images and four bundled fonts match their source assets. The Flutter suite passed 107 tests with its packaged Rust DLL, which also passed the HTTPS, proxy and timeout checks. [Build provenance](wiki/native-sources.md)
+
+The Android r3 and r5 archives passed package metadata, font, launcher icon and 16 KiB ZIP and ELF alignment checks. A locally signed r3 copy displayed Connection, Chat, Share screen and Settings on the dedicated API 27 ARM64 emulator. The r5 copy authenticated on cold- and warm-start deep links and displayed the Windows peer's chat reply and the Android keyboard. A separate probe exercised the same Opus wrapper at 16 and 48 kHz, in mono and stereo, including packet-loss concealment. Full Android audio capture and playback remain pending. [Build provenance](wiki/native-sources.md)
+
+| Windows workload | `1.0.0+68-slim` | `1.0.0+68-tzcraft-r3` |
+| --- | ---: | ---: |
+| 1,000 peers, frame build P95 / RSS growth through scrolling | 19.95–24.64 ms / 28.40–29.18 MiB | 22.17–22.88 ms / 25.75–29.41 MiB |
+| Local 128 MiB transfer, time / peak working set | 577–597 ms / 5.21–5.95 MiB | 622–638 ms / 5.30 MiB |
+| 64 loopback GETs, time / sampled maximum RSS | 268–446 ms / 246.51–247.01 MiB | 415–554 ms / 247.23–247.95 MiB |
+
+Each workload ran twice per version. The grid and HTTP workloads loaded the archived native libraries. The grid used a shared Flutter Profile snapshot and engine. The local transfer probes called production `TransferJob` code and verified all 128 output hashes in every run. [Per-run measurements and binary hashes](wiki/windows-measurements.json)
+
+Windows r7 keeps the r6 Flutter build and packages freshly built Rust and virtual display DLLs. Both packages match all 96 staged files by SHA-256. The extracted MSI passed the four local routing cases and all three link invocations. The r7 Rust DLL passed 107 Flutter tests and the HTTPS, proxy and timeout checks. [Build provenance](wiki/native-sources.md)
+
+Windows r8 rebuilds the Flutter runner with the native monitor query and packages the new Rust configuration codec. Both packages match all 96 staging files by SHA-256. The extracted MSI passed all four local routing cases and all three deep-link invocations. A Release probe verified the main and child window queries on one active monitor. [Build provenance](wiki/native-sources.md)
+
+| Windows workload | `1.0.0+68-slim` | `1.0.0+68-tzcraft-r8` |
+| --- | --- | --- |
+| 1,000-device list, frame build P95 and RSS after scrolling | 20.60–33.66 ms, 230.86–232.87 MiB | 17.90–34.60 ms, 233.59–236.38 MiB |
+| 64 loopback GETs, total time and sampled peak RSS | 71.38–72.47 ms, 239.21–239.92 MiB | 66.67–67.36 ms, 240.09–240.34 MiB |
+| 128 MiB download, total time and sampled peak client RSS | 10.49–11.00 s, 246.95–248.97 MiB | 11.14–11.26 s, 245.79–246.80 MiB |
+| 128 MiB upload, total time and sampled peak client RSS | 13.74–15.57 s, 246.05–246.90 MiB | 10.96–13.05 s, 249.42–252.34 MiB |
+
+Each r8 comparison used two runs per archived Release core. The device list used one Flutter Profile build, and the network and transfer probes loaded each core through Dart FFI. Linux cross-compilation and an emulator were active on the same host. [Per-run measurements and binary hashes](wiki/windows-measurements.json)
+
+| Windows workload | `1.0.0+68-slim` | `1.0.0+68-tzcraft-r7` |
+| --- | ---: | ---: |
+| 1,000 peers, frame build P95 / RSS growth through scrolling | 21.60–31.76 ms / 24.33–36.57 MiB | 28.67–35.15 ms / 17.04–27.62 MiB |
+| Local 128 MiB transfer, time / peak working set | 0.77–13.57 s / 5.26–5.88 MiB | 0.78–3.49 s / 5.30–6.75 MiB |
+| 128 MiB download over a loopback session, time / sampled maximum client RSS | 10.76–10.84 s / 249.08–250.55 MiB | 10.61–10.75 s / 251.26–252.97 MiB |
+| 128 MiB upload over a loopback session, time / sampled maximum client RSS | 15.84–15.95 s / 247.91–252.54 MiB | 15.42–17.08 s / 250.77–251.32 MiB |
+| 64 loopback GETs, time / sampled maximum RSS | 125–386 ms / 246.57–248.89 MiB | 160–184 ms / 246.65–248.34 MiB |
+
+The r7 grid comparison used a shared Flutter Profile build. The local transfers repeated the same production-code probes as r3. The first transfer on each probe was substantially slower than its second run. MSI packaging and the Android emulator were active during the measurement. [Per-run measurements and binary hashes](wiki/windows-measurements.json)
+
+The loopback sessions loaded both archived DLLs through the same Dart FFI harness and used a common local peer for each transfer direction. Across four uploads and four downloads, every run matched all 128 files by path, size, SHA-256 and modification time to the second. [Per-run transfer results](wiki/windows-measurements.json)
+
+### Original calendar migration archive
+
+| Package | SHA-256 |
+| --- | --- |
+| [Windows x64 portable EXE](flutter/build/windows/x64/1.0.0+68-tzcraft/rustviewer-1.0.0-portable.exe) | `07ee490dd8653f00a92881f98a9b77a170d26a23642a4bd9f614a19d702a1a7f` |
+| [Windows x64 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft/rustviewer-1.0.0-x64.msi) | `e7b92b13a83999f0becd9138db3d07f3d56029a673bd70749f789846b1f743f8` |
+| [Android ARM64 unsigned Release APK](flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | `d284099d52315b3a909ab25aef561aad9ccf6e15716a5acf03b9d9dfd78b6e6d` |
+
+`tzcraft 0.1.2` provides calendar conversion and formatting for local timestamps, build stamps, logs and recording filenames. The Windows MSI established direct, forced relay and automatic fallback sessions and rejected an incorrect password. Both Windows distributions contain the measured native library. The Android package retains `com.blue.rustviewer`, version code 68 and version name 1.0.0. [Dependency sources](wiki/native-sources.md) · [Measurement runs](wiki/windows-measurements.json)
+
 ## Dependency cleanup build 1.0.0+68
 
 | Package | SHA-256 |

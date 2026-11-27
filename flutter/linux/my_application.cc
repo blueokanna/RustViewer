@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include "bump_mouse.h"
+#include "remote_cursor.h"
 
 #include <flutter_linux/flutter_linux.h>
 #ifdef GDK_WINDOWING_X11
@@ -87,13 +88,80 @@ static void side_buttons_init_for_window(GtkWindow* window, FlMethodChannel* cha
     G_CALLBACK(on_side_button_event), channel);
 }
 
+static FlValue* encode_screen(GdkMonitor* monitor) {
+  const auto bounds = [](const GdkRectangle& rect) {
+    auto* value = fl_value_new_list();
+    fl_value_append_take(value, fl_value_new_int(rect.x));
+    fl_value_append_take(value, fl_value_new_int(rect.y));
+    fl_value_append_take(value, fl_value_new_int(rect.x + rect.width));
+    fl_value_append_take(value, fl_value_new_int(rect.y + rect.height));
+    return value;
+  };
+  GdkRectangle frame, work_area;
+  gdk_monitor_get_geometry(monitor, &frame);
+  gdk_monitor_get_workarea(monitor, &work_area);
+  auto* screen = fl_value_new_map();
+  fl_value_set_string_take(screen, "frame", bounds(frame));
+  fl_value_set_string_take(screen, "visibleFrame", bounds(work_area));
+  fl_value_set_string_take(screen, "scaleFactor",
+                           fl_value_new_int(gdk_monitor_get_scale_factor(monitor)));
+  return screen;
+}
+
+static void handle_screens(FlMethodChannel*, FlMethodCall* call, gpointer data) {
+  auto* view = GTK_WIDGET(data);
+  const char* method = fl_method_call_get_name(call);
+  GdkDisplay* display = gtk_widget_get_display(view);
+  if (g_str_equal(method, "getScreens")) {
+    g_autoptr(FlValue) screens = fl_value_new_list();
+    const int count = display ? gdk_display_get_n_monitors(display) : 0;
+    for (int index = 0; index < count; ++index) {
+      if (GdkMonitor* monitor = gdk_display_get_monitor(display, index)) {
+        fl_value_append_take(screens, encode_screen(monitor));
+      }
+    }
+    fl_method_call_respond_success(call, screens, nullptr);
+  } else if (g_str_equal(method, "getWindowScreen")) {
+    GdkMonitor* monitor = nullptr;
+    if (display) {
+      GdkWindow* window = gtk_widget_get_window(gtk_widget_get_toplevel(view));
+      if (window) monitor = gdk_display_get_monitor_at_window(display, window);
+      if (!monitor) monitor = gdk_display_get_primary_monitor(display);
+    }
+    g_autoptr(FlValue) screen = monitor ? encode_screen(monitor) : nullptr;
+    fl_method_call_respond_success(call, screen, nullptr);
+  } else {
+    fl_method_call_respond_not_implemented(call, nullptr);
+  }
+}
+
+static void destroy_screen_channel(gpointer data) {
+  auto* channel = FL_METHOD_CHANNEL(data);
+  fl_method_channel_set_method_call_handler(channel, nullptr, nullptr, nullptr);
+  g_object_unref(channel);
+}
+
+static void register_screen_channel(FlView* view) {
+  constexpr char key[] = "rustviewer-screen-channel";
+  if (g_object_get_data(G_OBJECT(view), key)) return;
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  auto* channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "com.blue.rustviewer/screens", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(channel, handle_screens, view, nullptr);
+  g_object_set_data_full(G_OBJECT(view), key, channel, destroy_screen_channel);
+}
+
 static void on_subwindow_created(FlPluginRegistry* registry) {
+  fl_register_plugins(registry);
 #if defined(GDK_WINDOWING_WAYLAND) && defined(HAS_KEYBOARD_SHORTCUTS_INHIBIT)
   wayland_shortcuts_inhibit_init_for_subwindow(registry);
 #endif
   // Set up side button forwarding for sub-windows.
   if (registry == NULL || !FL_IS_VIEW(registry)) return;
   FlView* view = FL_VIEW(registry);
+  register_remote_cursor_channel(view);
+  register_screen_channel(view);
   GtkWidget* toplevel = gtk_widget_get_toplevel(GTK_WIDGET(view));
   if (toplevel != NULL && GTK_IS_WINDOW(toplevel)) {
     FlMethodChannel* channel = side_buttons_create_channel(fl_view_get_engine(view));
@@ -161,6 +229,8 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_set_opacity(GTK_WIDGET(window), 0);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  // Keep the renderer consistent with the session windows.
+  fl_dart_project_set_enable_impeller(project, FALSE);
   fl_dart_project_set_dart_entrypoint_arguments(project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
@@ -174,10 +244,11 @@ static void my_application_activate(GApplication* application) {
   // Handles both Wayland shortcuts inhibition (guarded inside) and side button
   // forwarding. Safe to call on X11-only builds - the plugin just stores the
   // callback pointer regardless of windowing system.
-  desktop_multi_window_plugin_set_window_created_callback(
-      (WindowCreatedCallback)on_subwindow_created);
+  desktop_multi_window_plugin_set_window_created_callback(on_subwindow_created);
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  register_remote_cursor_channel(view);
+  register_screen_channel(view);
 
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->host_channel = fl_method_channel_new(

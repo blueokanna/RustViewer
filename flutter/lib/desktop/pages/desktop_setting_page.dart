@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -37,7 +38,6 @@ const double _kRadioLeftMargin = 10;
 const double _kListViewBottomMargin = 15;
 const double _kTitleFontSize = 20;
 const double _kContentFontSize = 15;
-const Color _accentColor = MyTheme.accent;
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
 
@@ -187,31 +187,31 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
       switch (tab) {
         case SettingsTabKey.general:
           settingTabs.add(_TabInfo(
-              tab, 'General', Icons.settings_outlined, Icons.settings));
+              tab, 'General', Symbols.settings, Symbols.settings));
           break;
         case SettingsTabKey.safety:
           settingTabs.add(_TabInfo(tab, 'Security',
-              Icons.enhanced_encryption_outlined, Icons.enhanced_encryption));
+              Symbols.enhanced_encryption, Symbols.enhanced_encryption));
           break;
         case SettingsTabKey.network:
           settingTabs
-              .add(_TabInfo(tab, 'Network', Icons.link_outlined, Icons.link));
+              .add(_TabInfo(tab, 'Network', Symbols.link, Symbols.link));
           break;
         case SettingsTabKey.display:
           settingTabs.add(_TabInfo(tab, 'Display',
-              Icons.desktop_windows_outlined, Icons.desktop_windows));
+              Symbols.desktop_windows, Symbols.desktop_windows));
           break;
         case SettingsTabKey.account:
           settingTabs.add(
-              _TabInfo(tab, 'Account', Icons.person_outline, Icons.person));
+              _TabInfo(tab, 'Account', Symbols.person_outline, Symbols.person));
           break;
         case SettingsTabKey.printer:
           settingTabs
-              .add(_TabInfo(tab, 'Printer', Icons.print_outlined, Icons.print));
+              .add(_TabInfo(tab, 'Printer', Symbols.print, Symbols.print));
           break;
         case SettingsTabKey.about:
           settingTabs
-              .add(_TabInfo(tab, 'About', Icons.info_outline, Icons.info));
+              .add(_TabInfo(tab, 'About', Symbols.info, Symbols.info));
           break;
       }
     }
@@ -307,8 +307,8 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     final settingsText = Text(
       translate('Settings'),
       textAlign: TextAlign.left,
-      style: const TextStyle(
-        color: _accentColor,
+      style: TextStyle(
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: _kTitleFontSize,
         fontWeight: FontWeight.w400,
       ),
@@ -322,7 +322,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
                 Navigator.pop(context);
               }
             },
-            icon: Icon(Icons.arrow_back),
+            icon: Icon(Symbols.arrow_back),
           ).marginOnly(left: 5),
         if (isWeb)
           SizedBox(
@@ -351,6 +351,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   }
 
   Widget _listItem({required _TabInfo tab}) {
+    final colors = Theme.of(context).colorScheme;
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
       return SizedBox(
@@ -371,17 +372,18 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             Container(
               width: 4,
               height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+              color: selected ? colors.primary : null,
             ),
             Icon(
               selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
+              color: selected ? colors.primary : colors.onSurfaceVariant,
+              fill: selected ? 1 : 0,
               size: 20,
             ).marginOnly(left: 13, right: 10),
             Text(
               translate(tab.label),
               style: TextStyle(
-                  color: selected ? _accentColor : null,
+                  color: selected ? colors.primary : colors.onSurface,
                   fontWeight: FontWeight.w400,
                   fontSize: _kContentFontSize),
             ),
@@ -1529,7 +1531,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   Offstage(
                     offstage: !hasWhitelist.value,
                     child: MouseRegion(
-                      child: const Icon(Icons.warning_amber_rounded,
+                      child: const Icon(Symbols.warning,
                               color: Color.fromARGB(255, 255, 204, 0))
                           .marginOnly(right: 5),
                       cursor: SystemMouseCursors.click,
@@ -1579,7 +1581,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 Offstage(
                   offstage: !hasIdWhitelist.value,
                   child: MouseRegion(
-                    child: const Icon(Icons.warning_amber_rounded,
+                    child: const Icon(Symbols.warning,
                             color: Color.fromARGB(255, 255, 204, 0))
                         .marginOnly(right: 5),
                     cursor: SystemMouseCursors.click,
@@ -1802,7 +1804,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
                       ),
                       SizedBox(width: 5),
                       Icon(
-                        Icons.help_outline,
+                        Symbols.help,
                         size: 14,
                         color: Theme.of(context)
                             .textTheme
@@ -1821,7 +1823,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
             );
 
       return ListTile(
-        leading: Icon(icon, color: _accentColor),
+        leading: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
         title: titleWidget,
         enabled: !locked,
         onTap: onTap,
@@ -1865,21 +1867,21 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
             children: [
               if (!hideServer)
                 listTile(
-                  icon: Icons.dns_outlined,
+                  icon: Symbols.dns,
                   title: 'ID/Relay Server',
                   onTap: () => showServerSettings(gFFI.dialogManager, setState),
                 ),
               if (!hideProxy && !hideServer) divider,
               if (!hideProxy)
                 listTile(
-                  icon: Icons.network_ping_outlined,
+                  icon: Symbols.network_ping,
                   title: 'Socks5/Http(s) Proxy',
                   onTap: changeSocks5Proxy,
                 ),
               if (!hideWebSocket && (!hideServer || !hideProxy)) divider,
               if (!hideWebSocket)
                 switchWidget(
-                    Icons.web_asset_outlined,
+                    Symbols.web_asset,
                     'Use WebSocket',
                     '${translate('websocket_tip')}\n\n${translate('server-oss-not-support-tip')}',
                     kOptionAllowWebSocket),
@@ -1895,14 +1897,14 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
                           if (!hideServer || !hideProxy || !hideWebSocket)
                             divider,
                           switchWidget(
-                              Icons.no_encryption_outlined,
+                              Symbols.no_encryption,
                               'Allow insecure TLS fallback',
                               'allow-insecure-tls-fallback-tip',
                               kOptionAllowInsecureTLSFallback),
                           if (!outgoingOnly) divider,
                           if (!outgoingOnly)
                             listTile(
-                              icon: Icons.lan_outlined,
+                              icon: Symbols.lan,
                               title: 'Disable UDP',
                               showTooltip: true,
                               tooltipMessage:
@@ -2963,7 +2965,7 @@ Widget _lock(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Icon(
-                              Icons.security_sharp,
+                              Symbols.security,
                               size: 20,
                             ),
                             Text(translate(label)).marginOnly(left: 5),
@@ -3180,7 +3182,7 @@ void changeSocks5Proxy() async {
                               waitDuration: Duration(milliseconds: 0),
                               message: translate("default_proxy_tip"),
                               child: Icon(
-                                Icons.help_outline_outlined,
+                                Symbols.help,
                                 size: 16,
                                 color: Theme.of(context)
                                     .textTheme
@@ -3245,8 +3247,8 @@ void changeSocks5Proxy() async {
                             suffixIcon: IconButton(
                                 onPressed: () => obscure.value = !obscure.value,
                                 icon: Icon(obscure.value
-                                    ? Icons.visibility_off
-                                    : Icons.visibility))),
+                                    ? Symbols.visibility_off
+                                    : Symbols.visibility))),
                         controller: pwdController,
                         enabled: !isOptFixed,
                         maxLength: bind.mainMaxEncryptLen(),

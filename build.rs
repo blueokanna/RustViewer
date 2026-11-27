@@ -26,8 +26,13 @@ fn build_mac() {
 fn build_manifest() {
     use std::io::Write;
     if std::env::var("PROFILE").unwrap() == "release" {
-        let mut res = winres::WindowsResource::new();
+        let mut res = winresource::WindowsResource::new();
         res.set_icon("res/icon.ico")
+            .set("CompanyName", "RustViewer")
+            .set("ProductName", "RustViewer")
+            .set("FileDescription", "RustViewer Remote Desktop")
+            .set("OriginalFilename", "rustviewer.exe")
+            .set("LegalCopyright", "Copyright © RustViewer contributors and the RustDesk Authors. Licensed under AGPLv3.")
             .set_language(winapi::um::winnt::MAKELANGID(
                 winapi::um::winnt::LANG_ENGLISH,
                 winapi::um::winnt::SUBLANG_ENGLISH_US,

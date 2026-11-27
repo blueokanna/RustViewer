@@ -4,7 +4,7 @@ use super::{
     CAPTURE_PCM_QUEUE_PACKETS,
 };
 use hbb_common::log;
-use magnum_opus::Channels;
+use scrap::opus::Channels;
 use std::{
     sync::atomic::Ordering,
     time::{Duration, Instant},

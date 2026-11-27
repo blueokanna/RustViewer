@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -224,7 +225,7 @@ class FileModel {
       return CustomAlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning_rounded, color: Colors.red),
+            const Icon(Symbols.warning, color: Colors.red),
             Text(title).paddingOnly(
               left: 10,
             ),
@@ -270,19 +271,19 @@ class FileModel {
         actions: [
           dialogButton(
             "Cancel",
-            icon: Icon(Icons.close_rounded),
+            icon: Icon(Symbols.close),
             onPressed: cancel,
             isOutline: true,
           ),
           dialogButton(
             "Skip",
-            icon: Icon(Icons.navigate_next_rounded),
+            icon: Icon(Symbols.navigate_next),
             onPressed: () => close(null),
             isOutline: true,
           ),
           dialogButton(
             "OK",
-            icon: Icon(Icons.done_rounded),
+            icon: Icon(Symbols.done),
             onPressed: submit,
           ),
         ],
@@ -816,7 +817,7 @@ class FileController {
         title: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.warning_rounded, color: Colors.red),
+            const Icon(Symbols.warning, color: Colors.red),
             Expanded(
               child: Text(title).paddingOnly(
                 left: 10,
@@ -857,13 +858,13 @@ class FileController {
         actions: [
           dialogButton(
             "Cancel",
-            icon: Icon(Icons.close_rounded),
+            icon: Icon(Symbols.close),
             onPressed: cancel,
             isOutline: true,
           ),
           dialogButton(
             "OK",
-            icon: Icon(Icons.done_rounded),
+            icon: Icon(Symbols.done),
             onPressed: submit,
           ),
         ],
@@ -955,13 +956,13 @@ class FileController {
         actions: [
           dialogButton(
             "Cancel",
-            icon: Icon(Icons.close_rounded),
+            icon: Icon(Symbols.close),
             onPressed: close,
             isOutline: true,
           ),
           dialogButton(
             "OK",
-            icon: Icon(Icons.done_rounded),
+            icon: Icon(Symbols.done),
             onPressed: submit,
           ),
         ],

@@ -25,7 +25,6 @@ import android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.widget.ImageView
 import android.widget.PopupMenu
-import com.caverock.androidsvg.SVG
 import ffi.FFI
 import kotlin.math.abs
 
@@ -53,7 +52,6 @@ class FloatingWindowService : Service(), View.OnTouchListener {
         private const val MAX_VIEW_SIZE = 320
         private var viewUntouchable = false
         private var viewTransparency = 1f // 0 means invisible but can help prevent the service from being killed
-        private var customSvg = ""
         private var lastLayoutX = 0
         private var lastLayoutY = 0
         private var lastOrientation = Configuration.ORIENTATION_UNDEFINED
@@ -71,7 +69,7 @@ class FloatingWindowService : Service(), View.OnTouchListener {
                 firstCreate = false
                 onFirstCreate(windowManager)
             }
-            Log.d(logTag, "floating window size: $viewWidth x $viewHeight, transparency: $viewTransparency, lastLayoutX: $lastLayoutX, lastLayoutY: $lastLayoutY, customSvg: $customSvg")
+            Log.d(logTag, "floating window size: $viewWidth x $viewHeight, transparency: $viewTransparency, lastLayoutX: $lastLayoutX, lastLayoutY: $lastLayoutY")
             createView(windowManager)
             handler.postDelayed(runnable, 1000)
             Log.d(logTag, "onCreate success")
@@ -92,28 +90,7 @@ class FloatingWindowService : Service(), View.OnTouchListener {
     private fun createView(windowManager: WindowManager) {
         floatingView = ImageView(this)
         viewCreated = true
-        originalDrawable = resources.getDrawable(R.drawable.floating_window, null)
-        if (customSvg.isNotEmpty()) {
-            try {
-                val svg = SVG.getFromString(customSvg)
-                Log.d(logTag, "custom svg info: ${svg.documentWidth} x ${svg.documentHeight}");
-                // This make the svg render clear
-               svg.documentWidth = viewWidth * 1f
-               svg.documentHeight = viewHeight * 1f
-                originalDrawable = svg.renderToPicture().let {
-                    BitmapDrawable(
-                        resources,
-                        Bitmap.createBitmap(it.width, it.height, Bitmap.Config.ARGB_8888)
-                            .also { bitmap ->
-                                it.draw(Canvas(bitmap))
-                            })
-                }
-                floatingView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-                Log.d(logTag, "custom svg loaded")
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        originalDrawable = resources.getDrawable(R.drawable.floating_window, theme)
         val originalBitmap = Bitmap.createBitmap(
             originalDrawable.intrinsicWidth,
             originalDrawable.intrinsicHeight,
@@ -210,12 +187,6 @@ class FloatingWindowService : Service(), View.OnTouchListener {
                 }
             }
         }
-        // custom svg
-        FFI.getLocalOption("floating-window-svg").let {
-            if (it.isNotEmpty()) {
-                customSvg = it
-            }
-        }
         // position
         lastLayoutX = 0
         lastLayoutY = (wh.second - viewHeight) / 2
@@ -237,7 +208,7 @@ class FloatingWindowService : Service(), View.OnTouchListener {
             }
             MotionEvent.ACTION_UP -> {
                 val clickDragTolerance = 10f
-                if (abs(event.rawX - lastDownX) < clickDragTolerance && abs(event.rawY - lastDownY) < clickDragTolerance) {
+                if (!dragging && abs(event.rawX - lastDownX) < clickDragTolerance && abs(event.rawY - lastDownY) < clickDragTolerance) {
                     performClick()
                 } else {
                     moveToScreenSide()
@@ -246,9 +217,8 @@ class FloatingWindowService : Service(), View.OnTouchListener {
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - lastDownX
                 val dy = event.rawY - lastDownY
-                // ignore too small fist start moving(some time is click)
-                if (!dragging && dx*dx+dy*dy < 25) {
-                    return false
+                if (!dragging && dx * dx + dy * dy < 25) {
+                    return true
                 }
                 dragging = true
                 layoutParams.x = event.rawX.toInt()
@@ -259,8 +229,12 @@ class FloatingWindowService : Service(), View.OnTouchListener {
                 lastLayoutX = layoutParams.x
                 lastLayoutY = layoutParams.y
             }
+            MotionEvent.ACTION_CANCEL -> {
+                if (dragging) moveToScreenSide()
+            }
+            else -> return false
         }
-        return false
+        return true
     }
 
     private fun moveToScreenSide(center: Boolean = false) {

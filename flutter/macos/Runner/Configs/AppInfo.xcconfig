@@ -11,4 +11,4 @@ PRODUCT_NAME = RustViewer
 PRODUCT_BUNDLE_IDENTIFIER = com.blue.rustviewer
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © RustViewer contributors and the RustDesk Authors. Licensed under AGPLv3.

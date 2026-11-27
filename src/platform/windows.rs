@@ -13,7 +13,7 @@ use hbb_common::{
     config::{self, Config},
     libc::{c_int, wchar_t},
     log, sleep,
-    sysinfo::{Pid, System},
+    sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind},
     timeout, tokio,
 };
 use std::{
@@ -31,7 +31,6 @@ use std::{
     sync::{atomic::Ordering, Arc, Mutex},
     time::{Duration, Instant},
 };
-use wallpaper;
 #[cfg(not(debug_assertions))]
 use winapi::um::libloaderapi::{LoadLibraryExW, LOAD_LIBRARY_SEARCH_USER_DIRS};
 use winapi::{
@@ -1247,9 +1246,7 @@ pub fn portable_service_logon_helper_paths() -> Option<(PathBuf, PathBuf)> {
     // Keep parity with history for now: derive LocalAppData from user profile path.
     // If users report redirected/non-standard LocalAppData issues, switch to:
     // `BaseDirs::new()?.data_local_dir()` for Known Folder-based resolution.
-    let user_dir = hbb_common::directories_next::UserDirs::new()?;
-    let dir = user_dir
-        .home_dir()
+    let dir = hbb_common::dirs::home_dir()?
         .join("AppData")
         .join("Local")
         .join("RustViewer-logon-helper");
@@ -3116,11 +3113,11 @@ mod cert {
     use hbb_common::ResultType;
 
     unsafe extern "C" {
-        fn DeleteRustDeskTestCertsW();
+        fn DeleteLegacyDriverTestCertsW();
     }
     pub fn uninstall_cert() -> ResultType<()> {
         unsafe {
-            DeleteRustDeskTestCertsW();
+            DeleteLegacyDriverTestCertsW();
         }
         Ok(())
     }
@@ -3776,12 +3773,17 @@ fn get_reg_msi_key(subkey: &str, is_msi: Option<bool>) -> ResultType<Option<Stri
 // Double confirm the process name
 fn kill_process_by_pids(name: &str, pids: Vec<Pid>) -> ResultType<()> {
     let name = name.to_lowercase();
-    let s = System::new_all();
+    let mut system = System::new()?;
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&pids),
+        true,
+        ProcessRefreshKind::nothing(),
+    );
     // No need to check all names of `pids` first, and kill them then.
     // It's rare case that they're not matched.
     for pid in pids {
-        if let Some(process) = s.process(pid) {
-            if process.name().to_lowercase() != name {
+        if let Some(process) = system.process(pid) {
+            if process.name().to_string_lossy().to_lowercase() != name {
                 bail!("Failed to kill the process, the names are mismatched.");
             }
             if !process.kill() {
@@ -4090,7 +4092,7 @@ impl WallPaperRemover {
             Ok(old_path) => old_path,
             Err(e) => {
                 log::info!("Failed to get recent wallpaper: {:?}, use fallback", e);
-                wallpaper::get().map_err(|e| anyhow!(e.to_string()))?
+                Self::current_wallpaper()?
             }
         };
         Self::set_wallpaper(None)?;
@@ -4103,7 +4105,7 @@ impl WallPaperRemover {
     }
 
     pub fn support() -> bool {
-        wallpaper::get().is_ok() || !Self::get_recent_wallpaper().unwrap_or_default().is_empty()
+        Self::current_wallpaper().is_ok() || !Self::get_recent_wallpaper().unwrap_or_default().is_empty()
     }
 
     fn get_recent_wallpaper() -> ResultType<String> {
@@ -4127,14 +4129,30 @@ impl WallPaperRemover {
     }
 
     fn need_remove() -> bool {
-        if let Ok(wallpaper) = wallpaper::get() {
+        if let Ok(wallpaper) = Self::current_wallpaper() {
             return !wallpaper.is_empty();
         }
         false
     }
 
+    fn current_wallpaper() -> ResultType<String> {
+        use winapi::um::winuser::{SystemParametersInfoW, SPI_GETDESKWALLPAPER};
+        let mut path = vec![0u16; 32_768];
+        if unsafe { SystemParametersInfoW(SPI_GETDESKWALLPAPER, path.len() as u32, path.as_mut_ptr().cast(), 0) } == 0 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        let end = path.iter().position(|unit| *unit == 0).unwrap_or(path.len());
+        Ok(String::from_utf16(&path[..end])?)
+    }
+
     fn set_wallpaper(path: Option<String>) -> ResultType<()> {
-        wallpaper::set_from_path(&path.unwrap_or_default()).map_err(|e| anyhow!(e.to_string()))
+        use winapi::um::winuser::{SystemParametersInfoW, SPI_SETDESKWALLPAPER};
+        let mut path = wide_string(path.as_deref().unwrap_or_default());
+        // A session-only change must not persist to the user's profile.
+        if unsafe { SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, path.as_mut_ptr().cast(), 0) } == 0 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        Ok(())
     }
 }
 
@@ -4193,38 +4211,41 @@ pub fn try_kill_main_window_process() -> ResultType<()> {
     // We can find the exact process which occupies the ipc, see more from https://github.com/winsiderss/systeminformer
     let app_name = crate::get_app_name().to_lowercase();
     log::info!("try kill main window process");
-    use hbb_common::sysinfo::System;
-    let mut sys = System::new();
-    sys.refresh_processes();
-    let my_uid = sys
-        .process((std::process::id() as usize).into())
-        .map(|x| x.user_id())
-        .unwrap_or_default();
-    let my_pid = std::process::id();
+    let mut sys = System::new()?;
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing()
+            .with_cmd(UpdateKind::Always)
+            .with_user(UpdateKind::Always),
+    );
+    let my_pid = Pid::from_u32(std::process::id());
+    let my_uid = sys.process(my_pid).and_then(|p| p.user_id());
     if app_name.is_empty() {
         bail!("app name is empty");
     }
-    for (_, p) in sys.processes().iter() {
-        let p_name = p.name().to_lowercase();
+    for p in sys.processes().values() {
+        let p_name = p.name().to_string_lossy().to_lowercase();
         // name equal
         if !(p_name == app_name || p_name == app_name.clone() + ".exe") {
             continue;
         }
         // arg more than 1
-        if p.cmd().len() < 1 {
+        if p.cmd().is_empty() {
             continue;
         }
         // first arg contain app name
-        if !p.cmd()[0].to_lowercase().contains(&p_name) {
+        if !p.cmd()[0].to_string_lossy().to_lowercase().contains(&p_name) {
             continue;
         }
         // only one arg or the second arg is empty uni link
-        let is_empty_uni = p.cmd().len() == 2 && crate::common::is_empty_uni_link(&p.cmd()[1]);
+        let is_empty_uni = p.cmd().len() == 2
+            && crate::common::is_empty_uni_link(&p.cmd()[1].to_string_lossy());
         if !(p.cmd().len() == 1 || is_empty_uni) {
             continue;
         }
         // skip self
-        if p.pid().as_u32() == my_pid {
+        if p.pid() == my_pid {
             continue;
         }
         // because we call it with --server, so we can check user_id, remove this if call it with user process

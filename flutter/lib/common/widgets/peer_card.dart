@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'package:bot_toast/bot_toast.dart';
@@ -45,13 +46,88 @@ class _PeerCard extends StatefulWidget {
   _PeerCardState createState() => _PeerCardState();
 }
 
+class _PeerHoverOutline extends StatefulWidget {
+  const _PeerHoverOutline({required this.radius, required this.child});
+
+  final double radius;
+  final Widget child;
+
+  @override
+  State<_PeerHoverOutline> createState() => _PeerHoverOutlineState();
+}
+
+class _PeerHoverOutlineState extends State<_PeerHoverOutline> {
+  final _progress = AuroraProgress(0);
+  bool _hovered = false;
+  bool _animate = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _animate = ViewerMotion.enabled(context);
+    if (!_animate) _progress.moveTo(_hovered ? 1 : 0, animate: false);
+  }
+
+  void _setHovered(bool hovered) {
+    _hovered = hovered;
+    _progress.moveTo(hovered ? 1 : 0, animate: _animate);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => _setHovered(true),
+      onExit: (_) => _setHovered(false),
+      child: CustomPaint(
+        foregroundPainter: _PeerOutlinePainter(
+          _progress,
+          Theme.of(context).colorScheme.primary,
+          widget.radius,
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+}
+
+class _PeerOutlinePainter extends CustomPainter {
+  _PeerOutlinePainter(this.progress, this.color, this.radius)
+      : super(repaint: progress);
+
+  final AuroraProgress progress;
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final alpha = progress.value.clamp(0.0, 1.0);
+    if (alpha == 0) return;
+    Border.all(width: 2, color: color.withValues(alpha: alpha)).paint(
+      canvas,
+      Offset.zero & size,
+      borderRadius: BorderRadius.circular(radius),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PeerOutlinePainter oldDelegate) =>
+      progress != oldDelegate.progress ||
+      color != oldDelegate.color ||
+      radius != oldDelegate.radius;
+}
+
 /// State for the connection page.
 class _PeerCardState extends State<_PeerCard>
     with AutomaticKeepAliveClientMixin {
   var _menuPos = RelativeRect.fill;
   static const _cardRadius = 24.0;
   static const _tileRadius = 12.0;
-  bool _hovered = false;
   bool _menuOpen = false;
 
   @override
@@ -97,25 +173,11 @@ class _PeerCardState extends State<_PeerCard>
   Widget _buildLandscape() {
     final peer = super.widget.peer;
     final grid = peerCardUiType.value == PeerUiType.grid;
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-          duration: ViewerMotion.interaction(context),
-          curve: ViewerMotion.curve,
-          foregroundDecoration: BoxDecoration(
-            borderRadius:
-                BorderRadius.circular(grid ? _cardRadius : _tileRadius),
-            border: Border.all(
-                width: 2,
-                color: _hovered
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.transparent),
-          ),
-          child: gestureDetector(
-              child: grid
-                  ? _buildPeerCard(context, peer)
-                  : _buildPeerTile(context, peer))),
+    return _PeerHoverOutline(
+      radius: grid ? _cardRadius : _tileRadius,
+      child: gestureDetector(
+        child: grid ? _buildPeerCard(context, peer) : _buildPeerTile(context, peer),
+      ),
     );
   }
 
@@ -150,13 +212,28 @@ class _PeerCardState extends State<_PeerCard>
             height: isPortrait ? 50 : null,
             child: Stack(
               children: [
-                getPlatformImage(peer.platform, size: isPortrait ? 38 : 30)
-                    .paddingAll(6),
+                getPlatformImage(context, peer.platform,
+                        size: isPortrait ? 30 : 24,
+                        color: Theme.of(context).colorScheme.onSecondaryContainer)
+                    .paddingAll(8),
                 if (_shouldBuildPasswordIcon(peer))
                   Positioned(
-                    top: 1,
-                    left: 1,
-                    child: Icon(Icons.key, size: 6, color: Colors.white),
+                    top: 0,
+                    right: 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Icon(
+                          Symbols.key,
+                          size: 10,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
                   ),
               ],
             )),
@@ -270,6 +347,8 @@ class _PeerCardState extends State<_PeerCard>
         ? peer.hostname
         : '${peer.username}${peer.username.isNotEmpty && peer.hostname.isNotEmpty ? '@' : ''}${peer.hostname}';
     final theme = Theme.of(context);
+    final platform = platformDisplayName(peer.platform);
+    final showNote = _showNote(peer);
     final child = Card.filled(
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -285,12 +364,27 @@ class _PeerCardState extends State<_PeerCard>
                         color: theme.colorScheme.secondaryContainer,
                         borderRadius: BorderRadius.circular(14)),
                     child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: getPlatformImage(peer.platform, size: 24))),
+                        padding: const EdgeInsets.all(6),
+                        child: getPlatformImage(context, peer.platform,
+                            size: 22,
+                            showTooltip: false,
+                            color: theme.colorScheme.onSecondaryContainer))),
                 const Spacer(),
                 getOnline(8, peer.online),
                 checkBoxOrActionMoreLandscape(peer, isTile: false),
               ]),
+              if (platform.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    platform,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               const Spacer(),
               Text(peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
                   maxLines: 1,
@@ -299,10 +393,10 @@ class _PeerCardState extends State<_PeerCard>
               Tooltip(
                   message: name,
                   child: Text(name,
-                      maxLines: 1,
+                      maxLines: showNote ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall)),
-              if (_showNote(peer))
+              if (showNote)
                 Tooltip(
                     message: peer.note,
                     child: Text(peer.note,
@@ -311,32 +405,37 @@ class _PeerCardState extends State<_PeerCard>
                         style: theme.textTheme.labelSmall)),
             ])));
 
-    final colors = peer.tags
-        .take(25)
-        .map((e) => gFFI.abModel.getCurrentAbTagColor(e))
-        .toList();
-    return Tooltip(
-      message: peer.tags.isNotEmpty
-          ? '${translate('Tags')}: ${peer.tags.join(', ')}'
-          : '',
-      child: Stack(children: [
-        child,
-        if (_shouldBuildPasswordIcon(peer))
-          Positioned(
-            top: 4,
-            left: 12,
-            child:
-                Icon(Icons.key, size: 12, color: theme.colorScheme.onSurface),
-          ),
-        if (colors.isNotEmpty)
-          Positioned(
-            top: 4,
-            right: 12,
-            child: CustomPaint(
-              painter: TagPainter(radius: 4, colors: colors),
+    final hasTags = peer.tags.isNotEmpty;
+    final showPassword = _shouldBuildPasswordIcon(peer);
+    if (!hasTags && !showPassword) return child;
+
+    final decorated = Stack(children: [
+      child,
+      if (showPassword)
+        Positioned(
+          top: 4,
+          left: 12,
+          child: Icon(Symbols.key, size: 12, color: theme.colorScheme.onSurface),
+        ),
+      if (hasTags)
+        Positioned(
+          top: 4,
+          right: 12,
+          child: CustomPaint(
+            painter: TagPainter(
+              radius: 4,
+              colors: peer.tags
+                  .take(25)
+                  .map((tag) => gFFI.abModel.getCurrentAbTagColor(tag))
+                  .toList(),
             ),
-          )
-      ]),
+          ),
+        ),
+    ]);
+    if (!hasTags) return decorated;
+    return Tooltip(
+      message: '${translate('Tags')}: ${peer.tags.join(', ')}',
+      child: decorated,
     );
   }
 
@@ -348,15 +447,15 @@ class _PeerCardState extends State<_PeerCard>
         padding: const EdgeInsets.all(12),
         child: selected
             ? Icon(
-                Icons.check_box,
-                color: MyTheme.accent,
+                Symbols.check_box,
+                color: Theme.of(context).colorScheme.primary,
               )
-            : Icon(Icons.check_box_outline_blank),
+            : Icon(Symbols.check_box_outline_blank),
       );
     } else {
       return InkWell(
           child: const Padding(
-              padding: EdgeInsets.all(12), child: Icon(Icons.more_vert)),
+              padding: EdgeInsets.all(12), child: Icon(Symbols.more_vert)),
           onTapDown: (e) {
             final x = e.globalPosition.dx;
             final y = e.globalPosition.dy;
@@ -374,10 +473,10 @@ class _PeerCardState extends State<_PeerCard>
     if (peerTabModel.multiSelectionMode) {
       final icon = selected
           ? Icon(
-              Icons.check_box,
-              color: MyTheme.accent,
+              Symbols.check_box,
+              color: Theme.of(context).colorScheme.primary,
             )
-          : Icon(Icons.check_box_outline_blank);
+          : Icon(Symbols.check_box_outline_blank);
       bool last = peerTabModel.isShiftDown && peer.id == peerTabModel.lastId;
       double right = isTile ? 4 : 0;
       if (last) {
@@ -573,7 +672,7 @@ abstract class BasePeerCard extends StatelessWidget {
                 child: Transform.scale(
                     scale: 0.8,
                     child: IconButton(
-                      icon: const Icon(Icons.edit),
+                      icon: const Icon(Symbols.edit),
                       padding: EdgeInsets.zero,
                       onPressed: () {
                         if (Navigator.canPop(context)) {
@@ -722,7 +821,7 @@ abstract class BasePeerCard extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: Transform.scale(
               scale: 0.8,
-              child: Icon(Icons.delete_forever, color: Colors.red),
+              child: Icon(Symbols.delete_forever, color: Colors.red),
             ),
           ).marginOnly(right: 4)),
         ],
@@ -802,7 +901,7 @@ abstract class BasePeerCard extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: Transform.scale(
               scale: 0.8,
-              child: Icon(Icons.star_outline),
+              child: Icon(Symbols.star_outline),
             ),
           ).marginOnly(right: 4)),
         ],
@@ -837,7 +936,7 @@ abstract class BasePeerCard extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: Transform.scale(
               scale: 0.8,
-              child: Icon(Icons.star),
+              child: Icon(Symbols.star),
             ),
           ).marginOnly(right: 4)),
         ],
@@ -1208,7 +1307,7 @@ class AddressBookPeerCard extends BasePeerCard {
             actions: [
               dialogButton(
                 "OK",
-                icon: Icon(Icons.done_rounded),
+                icon: Icon(Symbols.done),
                 onPressed: close,
               ),
             ],
@@ -1371,8 +1470,8 @@ void _rdpDialog(String id) async {
                                     onPressed: () =>
                                         secure.value = !secure.value,
                                     icon: Icon(secure.value
-                                        ? Icons.visibility_off
-                                        : Icons.visibility))),
+                                        ? Symbols.visibility_off
+                                        : Symbols.visibility))),
                             controller: passwordController,
                           ).workaroundFreezeLinuxMint()),
                     ),
@@ -1397,8 +1496,14 @@ Widget getOnline(double rightPadding, bool online) {
       waitDuration: const Duration(seconds: 1),
       child: Padding(
           padding: EdgeInsets.fromLTRB(0, 4, rightPadding, 4),
-          child: CircleAvatar(
-              radius: 3, backgroundColor: online ? Colors.green : kColorWarn)));
+          child: Builder(
+            builder: (context) => Icon(
+              Symbols.circle,
+              size: 8,
+              fill: online ? 1 : 0,
+              color: online ? Colors.green : Theme.of(context).colorScheme.outline,
+            ),
+          )));
 }
 
 Widget build_more(BuildContext context, {bool invert = false}) {
@@ -1416,7 +1521,7 @@ Widget build_more(BuildContext context, {bool invert = false}) {
               : (invert
                   ? Theme.of(context).scaffoldBackgroundColor
                   : Theme.of(context).colorScheme.background),
-          child: Icon(Icons.more_vert,
+          child: Icon(Symbols.more_vert,
               size: 18,
               color: hover.value
                   ? Theme.of(context).textTheme.titleLarge?.color

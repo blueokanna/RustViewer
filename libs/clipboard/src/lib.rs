@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex, RwLock};
+use std::{
+    fmt,
+    sync::{Arc, Mutex, RwLock},
+};
 
 #[cfg(any(
     target_os = "windows",
@@ -15,7 +18,6 @@ use hbb_common::{
     },
 };
 use nextjson::{NsonDeserialize, NsonSerialize};
-use thiserror::Error;
 
 #[cfg(any(
     target_os = "windows",
@@ -68,31 +70,45 @@ pub trait CliprdrServiceContext: Send + Sync {
     fn cancel(&mut self);
 }
 
-#[derive(Error, Debug)]
+#[derive(Debug)]
 pub enum CliprdrError {
-    #[error("invalid cliprdr name")]
     CliprdrName,
-    #[error("failed to init cliprdr")]
     CliprdrInit,
-    #[error("cliprdr out of memory")]
     CliprdrOutOfMemory,
-    #[error("cliprdr internal error")]
     ClipboardInternalError,
-    #[error("cliprdr occupied")]
     ClipboardOccupied,
-    #[error("conversion failure")]
     ConversionFailure,
-    #[error("failure to read clipboard")]
     OpenClipboard,
-    #[error("failure to read file metadata or content, path: {path}, err: {err}")]
     FileError { path: String, err: std::io::Error },
-    #[error("invalid request: {description}")]
     InvalidRequest { description: String },
-    #[error("common request: {description}")]
     CommonError { description: String },
-    #[error("unknown cliprdr error")]
     Unknown(u32),
 }
+
+impl fmt::Display for CliprdrError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::CliprdrName => f.write_str("invalid cliprdr name"),
+            Self::CliprdrInit => f.write_str("failed to init cliprdr"),
+            Self::CliprdrOutOfMemory => f.write_str("cliprdr out of memory"),
+            Self::ClipboardInternalError => f.write_str("cliprdr internal error"),
+            Self::ClipboardOccupied => f.write_str("cliprdr occupied"),
+            Self::ConversionFailure => f.write_str("conversion failure"),
+            Self::OpenClipboard => f.write_str("failure to read clipboard"),
+            Self::FileError { path, err } => {
+                write!(
+                    f,
+                    "failure to read file metadata or content, path: {path}, err: {err}"
+                )
+            }
+            Self::InvalidRequest { description } => write!(f, "invalid request: {description}"),
+            Self::CommonError { description } => write!(f, "common request: {description}"),
+            Self::Unknown(_) => f.write_str("unknown cliprdr error"),
+        }
+    }
+}
+
+impl std::error::Error for CliprdrError {}
 
 #[derive(Debug, NsonSerialize, NsonDeserialize, Clone)]
 #[njson(tag = "t", content = "c")]

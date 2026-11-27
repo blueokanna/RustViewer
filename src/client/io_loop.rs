@@ -1816,9 +1816,8 @@ impl<T: InvokeUiSession> Remote<T> {
                             let mut err: Option<String> = None;
                             let mut job_type = fs::JobType::Generic;
                             let mut printer_data = None;
-                            if let Some(job) = fs::remove_job(d.id, &mut self.write_jobs) {
-                                job.modify_time();
-                                err = job.job_error();
+                            if let Some(mut job) = fs::remove_job(d.id, &mut self.write_jobs) {
+                                err = job.finish_write().await.err().map(|e| e.to_string()).or_else(|| job.job_error());
                                 job_type = job.r#type;
                                 printer_data = match job.get_buf_data().await {
                                     Ok(d) => d,

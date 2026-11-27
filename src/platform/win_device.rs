@@ -1,7 +1,7 @@
-use hbb_common::{log, thiserror};
+use hbb_common::log;
 use std::{
     ffi::OsStr,
-    io,
+    fmt, io,
     ops::{Deref, DerefMut},
     os::windows::ffi::OsStrExt,
     ptr::null_mut,
@@ -36,15 +36,24 @@ unsafe extern "system" {
     ) -> BOOL;
 }
 
-#[derive(thiserror::Error, Debug)]
+#[derive(Debug)]
 pub enum DeviceError {
-    #[error("Failed to call {0}, {1:?}")]
     WinApiLastErr(String, io::Error),
-    #[error("Failed to call {0}, returns {1}")]
     WinApiErrCode(String, DWORD),
-    #[error("{0}")]
     Raw(String),
 }
+
+impl fmt::Display for DeviceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::WinApiLastErr(api, error) => write!(f, "Failed to call {api}, {error:?}"),
+            Self::WinApiErrCode(api, code) => write!(f, "Failed to call {api}, returns {code}"),
+            Self::Raw(error) => f.write_str(error),
+        }
+    }
+}
+
+impl std::error::Error for DeviceError {}
 
 impl DeviceError {
     #[inline]

@@ -1,0 +1,14 @@
+diff --git a/cmake/aom_configure.cmake b/cmake/aom_configure.cmake
+--- a/cmake/aom_configure.cmake
++++ b/cmake/aom_configure.cmake
+@@ -196,6 +196,10 @@ elseif(AOM_TARGET_CPU MATCHES "arm")
+       set(CMAKE_ASM_COMPILER ${CMAKE_C_COMPILER} "-c -mimplicit-it=always")
+     endif()
++  elseif(ANDROID)
++    if(NOT CMAKE_ASM_COMPILER)
++      set(CMAKE_ASM_COMPILER "${CMAKE_C_COMPILER}")
++    endif()
+   else()
+     if(NOT CMAKE_ASM_COMPILER)
+       set(CMAKE_ASM_COMPILER as)
+     endif()

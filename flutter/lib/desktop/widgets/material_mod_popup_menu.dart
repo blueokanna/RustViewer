@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 // Copyright 2014 The Flutter Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common.dart';
+import 'package:rustviewer/common/viewer_motion.dart';
 import 'package:rustviewer/desktop/widgets/menu_button.dart';
 
 // Examples can assume:
@@ -16,9 +18,6 @@ import 'package:rustviewer/desktop/widgets/menu_button.dart';
 // void setState(VoidCallback fn) { }
 // enum Menu { itemOne, itemTwo, itemThree, itemFour }
 
-// const Duration _kMenuDuration = Duration(milliseconds: 300);
-const Duration _kMenuDuration = Duration(milliseconds: 0);
-const double _kMenuCloseIntervalEnd = 2.0 / 3.0;
 const double _kMenuHorizontalPadding = 16.0;
 const double _kMenuDividerHeight = 16.0;
 //const double _kMenuMaxWidth = 5.0 * _kMenuWidthStep;
@@ -29,7 +28,6 @@ const double _kMenuVerticalPadding = 8.0;
 const double _kMenuWidthStep = 0.0;
 //const double _kMenuScreenPadding = 8.0;
 const double _kMenuScreenPadding = 0.0;
-const double _kDefaultIconSize = 24.0;
 
 /// Used to configure how the [PopupMenuButton] positions its popup menu.
 enum PopupMenuPosition {
@@ -403,7 +401,7 @@ class PopupMenuItemState<T, W extends PopupMenuItem<T>> extends State<W> {
 ///
 /// A [CheckedPopupMenuItem] is kMinInteractiveDimension pixels high, which
 /// matches the default minimum height of a [PopupMenuItem]. The horizontal
-/// layout uses [ListTile]; the checkmark is an [Icons.done] icon, shown in the
+/// layout uses [ListTile]; the checkmark is an [Symbols.done] icon, shown in the
 /// [ListTile.leading] position.
 ///
 /// {@tool snippet}
@@ -486,7 +484,7 @@ class CheckedPopupMenuItem<T> extends PopupMenuItem<T> {
   ///
   /// Defaults to false.
   ///
-  /// When true, an [Icons.done] checkmark is displayed.
+  /// When true, an [Symbols.done] checkmark is displayed.
   ///
   /// When this popup menu item is selected, the checkmark will fade in or out
   /// as appropriate to represent the implied new state.
@@ -498,7 +496,7 @@ class CheckedPopupMenuItem<T> extends PopupMenuItem<T> {
   /// the child. The text should be short enough that it won't wrap.
   ///
   /// This widget is placed in the [ListTile.title] slot of a [ListTile] whose
-  /// [ListTile.leading] slot is an [Icons.done] icon.
+  /// [ListTile.leading] slot is an [Symbols.done] icon.
   @override
   Widget? get child => super.child;
 
@@ -508,28 +506,12 @@ class CheckedPopupMenuItem<T> extends PopupMenuItem<T> {
 }
 
 class _CheckedPopupMenuItemState<T>
-    extends PopupMenuItemState<T, CheckedPopupMenuItem<T>>
-    with SingleTickerProviderStateMixin {
-  static const Duration _fadeDuration = Duration(milliseconds: 150);
-  late AnimationController _controller;
-  Animation<double> get _opacity => _controller.view;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(duration: _fadeDuration, vsync: this)
-      ..value = widget.checked ? 1.0 : 0.0
-      ..addListener(() => setState(() {/* animation changed */}));
-  }
+    extends PopupMenuItemState<T, CheckedPopupMenuItem<T>> {
+  bool? _tappedValue;
 
   @override
   void handleTap() {
-    // This fades the checkmark in or out when tapped.
-    if (widget.checked) {
-      _controller.reverse();
-    } else {
-      _controller.forward();
-    }
+    setState(() => _tappedValue = !widget.checked);
     super.handleTap();
   }
 
@@ -537,9 +519,16 @@ class _CheckedPopupMenuItemState<T>
   Widget buildChild() {
     return ListTile(
       enabled: widget.enabled,
-      leading: FadeTransition(
-        opacity: _opacity,
-        child: Icon(_controller.isDismissed ? null : Icons.done),
+      leading: AuroraSelection(
+        index: (_tappedValue ?? widget.checked) ? 1 : 0,
+        builder: (_, progress) => ValueListenableBuilder<double>(
+          valueListenable: progress,
+          child: const Icon(Symbols.done),
+          builder: (_, value, child) => Opacity(
+            opacity: value.clamp(0.0, 1.0),
+            child: child,
+          ),
+        ),
       ),
       title: widget.child,
     );
@@ -560,19 +549,10 @@ class _PopupMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double unit = 1.0 /
-        (route.items.length +
-            1.5); // 1.0 for the width and 0.5 for the last item's fade.
     final List<Widget> children = <Widget>[];
     final PopupMenuThemeData popupMenuTheme = PopupMenuTheme.of(context);
 
     for (int i = 0; i < route.items.length; i += 1) {
-      final double start = (i + 1) * unit;
-      final double end = (start + 1.5 * unit).clamp(0.0, 1.0);
-      final CurvedAnimation opacity = CurvedAnimation(
-        parent: route.animation!,
-        curve: Interval(start, end),
-      );
       Widget item = route.items[i];
       if (route.initialValue != null &&
           route.items[i].represents(route.initialValue)) {
@@ -586,19 +566,10 @@ class _PopupMenu<T> extends StatelessWidget {
           onLayout: (Size size) {
             route.itemSizes[i] = size;
           },
-          child: FadeTransition(
-            opacity: opacity,
-            child: item,
-          ),
+          child: item,
         ),
       );
     }
-
-    final CurveTween opacity =
-        CurveTween(curve: const Interval(0.0, 1.0 / 3.0));
-    final CurveTween width = CurveTween(curve: Interval(0.0, unit));
-    final CurveTween height =
-        CurveTween(curve: Interval(0.0, unit * route.items.length));
 
     final Widget child = ConstrainedBox(
       constraints: constraints ??
@@ -624,27 +595,24 @@ class _PopupMenu<T> extends StatelessWidget {
       ),
     );
 
-    return AnimatedBuilder(
-      animation: route.animation!,
-      builder: (BuildContext context, Widget? child) {
-        return FadeTransition(
-          opacity: opacity.animate(route.animation!),
-          child: Material(
-            shape: route.shape ?? popupMenuTheme.shape,
-            color: route.color ?? popupMenuTheme.color,
-            type: MaterialType.card,
-            elevation: route.elevation ?? popupMenuTheme.elevation ?? 8.0,
-            child: Align(
-              alignment: AlignmentDirectional.topEnd,
-              widthFactor: width.evaluate(route.animation!),
-              heightFactor: height.evaluate(route.animation!),
-              child: child,
-            ),
-          ),
-        );
-      },
+    final surface = Material(
+      shape: route.shape ?? popupMenuTheme.shape,
+      color: route.color ?? popupMenuTheme.color,
+      type: MaterialType.card,
+      elevation: route.elevation ?? popupMenuTheme.elevation ?? 8.0,
       child: child,
     );
+    return AuroraEntrance(builder: (context, progress) {
+      return ListenableBuilder(
+        listenable: Listenable.merge([progress, route.animation]),
+        child: surface,
+        builder: (_, child) => ViewerMotion.surface(
+          child,
+          progress.value * route.animation!.value,
+          alignment: AlignmentDirectional.topStart,
+        ),
+      );
+    });
   }
 }
 
@@ -793,6 +761,7 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
   _PopupMenuRoute({
     required this.position,
     required this.items,
+    required this.reverseTransitionDuration,
     this.menuWrapper,
     this.initialValue,
     this.elevation,
@@ -817,16 +786,10 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
   final BoxConstraints? constraints;
 
   @override
-  Animation<double> createAnimation() {
-    return CurvedAnimation(
-      parent: super.createAnimation(),
-      curve: Curves.linear,
-      reverseCurve: const Interval(0.0, _kMenuCloseIntervalEnd),
-    );
-  }
+  final Duration reverseTransitionDuration;
 
   @override
-  Duration get transitionDuration => _kMenuDuration;
+  Duration get transitionDuration => Duration.zero;
 
   @override
   bool get barrierDismissible => true;
@@ -1071,6 +1034,7 @@ Future<T?> showMenu<T>({
   return navigator.push(_PopupMenuRoute<T>(
     position: position,
     items: items,
+    reverseTransitionDuration: ViewerMotion.interaction(context),
     menuWrapper: menuWrapper,
     initialValue: initialValue,
     elevation: elevation,
@@ -1400,7 +1364,7 @@ class PopupMenuButtonState<T> extends State<PopupMenuButton<T>> {
     }
 
     return MenuButton(
-      child: widget.icon ?? Icon(Icons.adaptive.more),
+      child: widget.icon ?? Icon(Symbols.more_horiz),
       tooltip:
           widget.tooltip ?? MaterialLocalizations.of(context).showMenuTooltip,
       onPressed: widget.enabled ? showButtonMenu : null,

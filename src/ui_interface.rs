@@ -5,7 +5,7 @@ use hbb_common::{
     allow_err,
     bytes::Bytes,
     config::{self, Config, LocalConfig, PeerConfig, CONNECT_TIMEOUT, RENDEZVOUS_PORT},
-    directories_next,
+    dirs,
     futures::future::join_all,
     log,
     rendezvous_proto::*,
@@ -1011,8 +1011,8 @@ pub fn video_save_directory(root: bool) -> String {
         }
     }
 
-    if let Some(user) = directories_next::UserDirs::new() {
-        if let Some(video_dir) = user.video_dir() {
+    if let Some(home) = dirs::home_dir() {
+        if let Some(video_dir) = dirs::video_dir() {
             let dir = try_create(&video_dir.join(&appname));
             if !dir.is_empty() {
                 return dir;
@@ -1021,12 +1021,11 @@ pub fn video_save_directory(root: bool) -> String {
                 return video_dir.to_string_lossy().to_string();
             }
         }
-        if let Some(desktop_dir) = user.desktop_dir() {
+        if let Some(desktop_dir) = dirs::desktop_dir() {
             if desktop_dir.exists() {
                 return desktop_dir.to_string_lossy().to_string();
             }
         }
-        let home = user.home_dir();
         if home.exists() {
             return home.to_string_lossy().to_string();
         }

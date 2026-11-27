@@ -2,7 +2,7 @@ use crate::CodecFormat;
 use base::message_proto::{message, video_frame, EncodedVideoFrame, Message};
 #[cfg(feature = "hwcodec")]
 use hbb_common::anyhow::anyhow;
-use hbb_common::{bail, chrono, log, ResultType};
+use hbb_common::{bail, clock, log, ResultType};
 #[cfg(feature = "hwcodec")]
 use hwcodec::mux::{MuxContext, Muxer};
 use std::{
@@ -59,7 +59,9 @@ impl RecorderContext2 {
         let file = if ctx.server { "incoming" } else { "outgoing" }.to_string()
             + "_"
             + &sanitize_filename_component(&ctx.id)
-            + &chrono::Local::now().format("_%Y%m%d%H%M%S%3f_").to_string()
+            + "_"
+            + &clock::recording_stamp(clock::local_now()?)?
+            + "_"
             + &format!(
                 "{}{}_",
                 if ctx.camera { "camera" } else { "display" },

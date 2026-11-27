@@ -8,6 +8,80 @@ RustViewer 是远程桌面客户端。Rust 核心负责设备发现、认证、�
 
 本次 HTTP 与 JSON 迁移沿用 **1.0.0+68**。下文保留迁移前 **1.0.0+68** 和 **1.5.0+68** 的下载与实测数据。
 
+## 时间迁移构建 1.0.0+68
+
+| 安装包 | SHA-256 |
+| --- | --- |
+| [Windows x64 r13 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r13/rustviewer-1.0.0-portable.exe) | `cfd0fc2419228a05673b9b0366b885597acf4f4ebdf37c4b5550e9025bca1762` |
+| [Windows x64 r13 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r13/rustviewer-1.0.0-x64.msi) | `378e912b1aa6f2e40d8a2307d9a35905fb93452c7f5d2f4e341751f434afb38b` |
+| [Windows x64 r12 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r12/rustviewer-1.0.0-portable.exe) | `267c351e56e2890cee55f299ffb2070a388289a149499be7cf7a61cda6f292e5` |
+| [Windows x64 r12 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r12/rustviewer-1.0.0-x64.msi) | `0f6a024e1eb950f13995726151e5ab4e66efd8b699697050ecc343db73c59a17` |
+| [Windows x64 r8 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r8/rustviewer-1.0.0-portable.exe) | `930a8dce4741bdc35cbda4014d5b89a8d9eef82b34c00d172b6db4269125eeb7` |
+| [Windows x64 r8 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r8/rustviewer-1.0.0-x64.msi) | `5d9c3d964ad6e44a6d604d740c504388bb9cc960cc4ca4664e71953f86be56fe` |
+| [Windows x64 r7 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r7/rustviewer-1.0.0-portable.exe) | `52d9af2d1c6cb2e9e05b28e538555f80b1abcce7a43e7e7a5768db6b5d678bf6` |
+| [Windows x64 r7 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r7/rustviewer-1.0.0-x64.msi) | `658a149e07cf9386ff0190b5d5430787cfe119dce044ccace48ec5d18771fbcc` |
+| [Windows x64 r6 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r6/rustviewer-1.0.0-portable.exe) | `c5936ed13bd6c9a70e2a1ab5997ce06a4ef94b2b5c836d147c67971cb462c7cd` |
+| [Windows x64 r6 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r6/rustviewer-1.0.0-x64.msi) | `9030acf168d2258e5c71f2554f3361bd5f7f66916bf232029030ad0f314863ec` |
+| [Windows x64 r5 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r5/rustviewer-1.0.0-portable.exe) | `a318a27e591936334aede2757539a5374aea6acddec2d65e9a9c204ff894d1d6` |
+| [Windows x64 r5 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r5/rustviewer-1.0.0-x64.msi) | `d43f3e765dfa8d110d86576009e41f1ca763c5762014d364a375dcc58e9eb0d2` |
+| [Android ARM64 r5 未签名 Release APK](flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft-r5/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | `e9a4ab5473ba50ce96b271a38c38a31d888abe6b5a2c97ae2c06d3519b9d4939` |
+| [Windows x64 r4 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r4/rustviewer-1.0.0-portable.exe) | `6be525e163b7ed74ea0624e966c2a44535f4b7e23bba5dd8542095b5d193b48e` |
+| [Windows x64 r4 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r4/rustviewer-1.0.0-x64.msi) | `42966786bae85100dc49810b7ad008693086918b9aabf69cd881e5d84b769589` |
+| [Windows x64 r3 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r3/rustviewer-1.0.0-portable.exe) | `40c9aa9d8bf24023afc37435a83bedf2f7bf1124767210a5ef0a223dd775bf33` |
+| [Windows x64 r3 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r3/rustviewer-1.0.0-x64.msi) | `622f58a17946153f974c98225c6a0b5b47758ec0e308e4fc8663ab41841736d7` |
+| [Windows x64 r2 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft-r2/rustviewer-1.0.0-portable.exe) | `f360ae76661198d0010a51d3b455f1d1a2524b7252f25062b63df2dcc85e2fd6` |
+| [Windows x64 r2 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft-r2/rustviewer-1.0.0-x64.msi) | `731d651cec146bd1317a320a39c9a960467fff84e02a3b6634fdd0518a2faac9` |
+| [Android ARM64 r3 未签名 Release APK](flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft-r3/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | `4813954ebce7aa4badfaa48e6bcc8b238ac991d2812c19a2690e02b3f70dde63` |
+
+Windows r2 至 r5 的两个发行包分别与各自 Release 打包目录的 97 个文件逐项匹配。各版 MSI 解包客户端连接同机独立受控端，均通过直连、强制中继、自动回退和错误密码拒绝，中继配对分别增加 0、1、1、0。四版均通过 106 项 Flutter 测试，以及 HTTPS、代理和超时检查。r4 和 r5 的 9 个画笔图标图像和 4 份内置字体也逐项匹配。r5 复用 r4 原生 DLL，并接入 `app_links 7.2.2`。[构建来源](wiki/native-sources.md)
+
+r6 便携 EXE 和 MSI 分别与 96 个 Release 打包文件逐项匹配。MSI 解包客户端通过同样四项同机路由回归。冷启动 URI、运行中 URI 和运行中 `--connect` 均通过认证，每次调用建立一条 TCP 连接。9 个画笔图标图像和 4 份内置字体均与源素材匹配。发行包中的 Rust DLL 跑完了 107 项 Flutter 测试，并通过 HTTPS、代理和超时检查。[构建来源](wiki/native-sources.md)
+
+Android r3 和 r5 通过包元数据、字体、启动图标及 16 KiB ZIP 和 ELF 对齐检查。r3 的本地签名副本在专用 API 27 ARM64 模拟器显示连接、聊天、共享屏幕和设置四个页签。r5 冷启动和运行中深链接均完成认证，并显示 Windows 对端的聊天回复及 Android 软键盘。独立探针运行了同一 Opus 封装，覆盖 16 和 48 kHz、单声道和双声道，以及丢包补偿。Android 实际音频采集和播放待验收。[构建来源](wiki/native-sources.md)
+
+| Windows 同输入实测 | `1.0.0+68-slim` | `1.0.0+68-tzcraft-r3` |
+| --- | ---: | ---: |
+| 1,000 台设备，帧构建 P95 / 滚动后 RSS 增量 | 19.95–24.64 ms / 28.40–29.18 MiB | 22.17–22.88 ms / 25.75–29.41 MiB |
+| 本地传输 128 MiB，耗时 / 峰值工作集 | 577–597 ms / 5.21–5.95 MiB | 622–638 ms / 5.30 MiB |
+| 64 次回环 GET，总耗时 / 采样最大 RSS | 268–446 ms / 246.51–247.01 MiB | 415–554 ms / 247.23–247.95 MiB |
+
+每项每版两轮。设备列表和 HTTP 测试加载归档原生库，设备列表使用同一 Flutter Profile 快照和引擎。本地传输探针调用生产 `TransferJob`，每轮验证了 128 个目标文件的哈希。[逐轮数据及二进制哈希](wiki/windows-measurements.json)
+
+Windows r7 沿用 r6 的 Flutter 构建产物，打包重新编译的 Rust DLL 和虚拟显示 DLL。两个包都通过了 96 个文件的逐项 SHA-256 校验。MSI 解包客户端通过四种本机路由用例和三种深链接调用。r7 Rust DLL 通过了 107 项 Flutter 测试，以及 HTTPS、代理和超时检查。[构建来源](wiki/native-sources.md)
+
+Windows r8 重建了接入原生屏幕查询的 Flutter runner，并打包新的 Rust 配置编解码实现。两个发行包均与 96 个打包文件逐项匹配 SHA-256。MSI 解包客户端通过四种本机路由用例和三种深链接调用。Release 探针在一块活动显示器上验证了主窗口和子窗口的屏幕查询。[构建来源](wiki/native-sources.md)
+
+| Windows 同输入实测 | `1.0.0+68-slim` | `1.0.0+68-tzcraft-r8` |
+| --- | --- | --- |
+| 千设备列表，帧构建 P95 和滚动后 RSS | 20.60–33.66 ms，230.86–232.87 MiB | 17.90–34.60 ms，233.59–236.38 MiB |
+| 64 次回环 GET，总耗时和 RSS 采样峰值 | 71.38–72.47 ms，239.21–239.92 MiB | 66.67–67.36 ms，240.09–240.34 MiB |
+| 128 MiB 下载，总耗时和客户端 RSS 采样峰值 | 10.49–11.00 s，246.95–248.97 MiB | 11.14–11.26 s，245.79–246.80 MiB |
+| 128 MiB 上传，总耗时和客户端 RSS 采样峰值 | 13.74–15.57 s，246.05–246.90 MiB | 10.96–13.05 s，249.42–252.34 MiB |
+
+r8 对比中，每个归档 Release 核心、每项负载各跑两轮。设备列表共用同一 Flutter Profile 构建，网络和传输探针通过 Dart FFI 加载各版核心。测试期间同一宿主正在交叉编译 Linux，模拟器也在运行。[逐轮数据及二进制哈希](wiki/windows-measurements.json)
+
+| Windows 同输入实测 | `1.0.0+68-slim` | `1.0.0+68-tzcraft-r7` |
+| --- | ---: | ---: |
+| 1,000 台设备，帧构建 P95 / 滚动后 RSS 增量 | 21.60–31.76 ms / 24.33–36.57 MiB | 28.67–35.15 ms / 17.04–27.62 MiB |
+| 本地传输 128 MiB，耗时 / 峰值工作集 | 0.77–13.57 s / 5.26–5.88 MiB | 0.78–3.49 s / 5.30–6.75 MiB |
+| 回环会话下载 128 MiB，耗时 / 客户端采样最大 RSS | 10.76–10.84 s / 249.08–250.55 MiB | 10.61–10.75 s / 251.26–252.97 MiB |
+| 回环会话上传 128 MiB，耗时 / 客户端采样最大 RSS | 15.84–15.95 s / 247.91–252.54 MiB | 15.42–17.08 s / 250.77–251.32 MiB |
+| 64 次回环 GET，总耗时 / 采样最大 RSS | 125–386 ms / 246.57–248.89 MiB | 160–184 ms / 246.65–248.34 MiB |
+
+r7 设备列表对比使用同一 Flutter Profile 构建。传输复测沿用 r3 的生产代码探针，两版探针的首轮传输都明显慢于第二轮。测量期间同机运行了 MSI 打包和 Android 模拟器。[逐轮数据及二进制哈希](wiki/windows-measurements.json)
+
+回环会话使用同一 Dart FFI 驱动加载两版归档 DLL。每种传输方向各自使用同一个本地对端。四轮上传和四轮下载均通过 128 个文件的相对路径、大小、SHA-256 和秒级修改时间校验。[逐轮传输结果](wiki/windows-measurements.json)
+
+### 首版时间迁移归档
+
+| 安装包 | SHA-256 |
+| --- | --- |
+| [Windows x64 便携 EXE](flutter/build/windows/x64/1.0.0+68-tzcraft/rustviewer-1.0.0-portable.exe) | `07ee490dd8653f00a92881f98a9b77a170d26a23642a4bd9f614a19d702a1a7f` |
+| [Windows x64 MSI](flutter/build/windows/x64/1.0.0+68-tzcraft/rustviewer-1.0.0-x64.msi) | `e7b92b13a83999f0becd9138db3d07f3d56029a673bd70749f789846b1f743f8` |
+| [Android ARM64 未签名 Release APK](flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | `d284099d52315b3a909ab25aef561aad9ccf6e15716a5acf03b9d9dfd78b6e6d` |
+
+`tzcraft 0.1.2` 用于本地时间戳、构建时间、日志和录制文件名的日历转换与格式化。Windows MSI 实测通过直连、强制中继和自动回退，并拒绝错误密码。两个 Windows 包均包含实测原生库。Android 安装包沿用 `com.blue.rustviewer`、版本号 68 和版本名称 1.0.0。[依赖来源](wiki/native-sources.md) · [性能测量记录](wiki/windows-measurements.json)
+
 ## 依赖精简构建 1.0.0+68
 
 | 安装包 | SHA-256 |

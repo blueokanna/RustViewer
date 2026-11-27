@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -5,7 +6,6 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:bot_toast/bot_toast.dart';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide TabBarTheme;
 import 'package:rustviewer/common.dart';
@@ -64,7 +64,8 @@ class DesktopTabState {
   final List<TabInfo> tabs = [];
   final ScrollPosController scrollController =
       ScrollPosController(itemCount: 0);
-  final PageController pageController = PageController();
+  final pageController = AuroraPageController();
+  bool motionEnabled = true;
   int selected = 0;
 
   TabInfo get selectedTabInfo => tabs[selected];
@@ -160,21 +161,16 @@ class DesktopTabController {
         val.selected = index;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (index != val.selected || index >= val.tabs.length) return;
-          final reduceMotion = WidgetsBinding.instance.platformDispatcher
-              .accessibilityFeatures.disableAnimations;
+          final animate = val.motionEnabled;
           if (val.pageController.hasClients) {
-            if (tabType == DesktopTabType.main && !reduceMotion) {
-              val.pageController.animateToPage(index,
-                  duration: ViewerMotion.duration, curve: ViewerMotion.curve);
-            } else {
-              val.pageController.jumpToPage(index);
-            }
+            val.pageController.moveToPage(index,
+                animate: tabType == DesktopTabType.main && animate);
           }
           val.scrollController.itemCount = val.tabs.length;
           if (val.scrollController.hasClients &&
               val.scrollController.itemCount > index) {
             val.scrollController
-                .scrollToItem(index, center: false, animate: !reduceMotion);
+                .scrollToItem(index, center: false, animate: animate);
           }
         });
       }
@@ -289,20 +285,20 @@ class DesktopTab extends StatefulWidget {
     this.selectedBorderColor,
   }) : super(key: key);
 
-  static RxString tablabelGetter(String peerId) {
-    final alias = bind.mainGetPeerOptionSync(id: peerId, key: 'alias');
-    return RxString(getDesktopTabLabel(peerId, alias));
-  }
-
   @override
   State<DesktopTab> createState() {
     return _DesktopTabState();
+  }
+
+  static RxString tablabelGetter(String peerId) {
+    final alias = bind.mainGetPeerOptionSync(id: peerId, key: 'alias');
+    return RxString(getDesktopTabLabel(peerId, alias));
   }
 }
 
 // ignore: must_be_immutable
 class _DesktopTabState extends State<DesktopTab>
-    with MultiWindowListener, WindowListener {
+    with WindowListener {
   Timer? _macOSCheckRestoreTimer;
   int _macOSCheckRestoreCounter = 0;
 
@@ -338,41 +334,37 @@ class _DesktopTabState extends State<DesktopTab>
 
   _DesktopTabState() : super();
 
-  static RxString tablabelGetter(String peerId) {
-    final alias = bind.mainGetPeerOptionSync(id: peerId, key: 'alias');
-    return RxString(getDesktopTabLabel(peerId, alias));
-  }
-
   @override
   void initState() {
     super.initState();
-    DesktopMultiWindow.addListener(this);
     windowManager.addListener(this);
 
     Future.delayed(Duration(milliseconds: 500), () {
-      if (isMainWindow) {
-        windowManager.isMaximized().then((maximized) {
-          if (stateGlobal.isMaximized.value != maximized) {
-            WidgetsBinding.instance.addPostFrameCallback(
-                (_) => setState(() => stateGlobal.setMaximized(maximized)));
-          }
-        });
-      } else {
-        final wc = WindowController.fromWindowId(kWindowId!);
-        wc.isMaximized().then((maximized) {
-          debugPrint("isMaximized $maximized");
-          if (stateGlobal.isMaximized.value != maximized) {
-            WidgetsBinding.instance.addPostFrameCallback(
-                (_) => setState(() => stateGlobal.setMaximized(maximized)));
-          }
-        });
+      if (!mounted) return;
+      windowManager.isMaximized().then((maximized) {
+        if (mounted && stateGlobal.isMaximized.value != maximized) {
+          stateGlobal.setMaximized(maximized);
+        }
+      });
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tabs = state.value;
+    tabs.motionEnabled = ViewerMotion.enabled(context);
+    if (tabs.motionEnabled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || tabs != state.value || tabs.motionEnabled) return;
+      if (tabs.selected < tabs.tabs.length && tabs.pageController.hasClients) {
+        tabs.pageController.moveToPage(tabs.selected, animate: false);
       }
     });
   }
 
   @override
   void dispose() {
-    DesktopMultiWindow.removeListener(this);
     windowManager.removeListener(this);
     _macOSCheckRestoreTimer?.cancel();
     super.dispose();
@@ -443,18 +435,28 @@ class _DesktopTabState extends State<DesktopTab>
   @override
   void onWindowClose() async {
     mainWindowClose() async => await windowManager.hide();
-    notMainWindowClose(WindowController windowController) async {
+    notMainWindowClose() async {
       if (controller.length != 0) {
         debugPrint("close not empty multiwindow from taskbar");
         if (isWindows) {
-          await windowController.show();
-          await windowController.focus();
+          if (!await windowManager.isVisible() ||
+              await windowManager.isMinimized()) {
+            await windowManager.show();
+          }
+          await windowManager.focus();
           final res = await onWindowCloseButton?.call() ?? true;
           if (!res) return;
         }
         controller.clear();
+        if (isLinux) {
+          // An unmapped GTK window may stop receiving vsync. A warm-up frame
+          // still disposes the session pages before the native window closes.
+          final binding = WidgetsBinding.instance;
+          binding.scheduleWarmUpFrame();
+          await binding.endOfFrame;
+        }
       }
-      await windowController.hide();
+      await windowManager.hide();
       await viewerWindowManager
           .call(WindowType.Main, kWindowEventHide, {"id": kWindowId!});
     }
@@ -494,25 +496,24 @@ class _DesktopTabState extends State<DesktopTab>
       }
     } else {
       // it's safe to hide the subwindow
-      final controller = WindowController.fromWindowId(kWindowId!);
       if (isMacOS) {
         // onWindowClose() maybe called multiple times because of loopCloseWindow() in remote_tab_page.dart.
         // use ??=  to make sure the value is set on first call.
 
         if (await onWindowCloseButton?.call() ?? true) {
-          if (await controller.isFullScreen()) {
-            await controller.setFullscreen(false);
+          if (await windowManager.isFullScreen()) {
+            await windowManager.setFullScreen(false);
             stateGlobal.setFullscreen(false, procWnd: false);
             await macOSWindowClose(
-              () async => await controller.isFullScreen(),
-              () async => await notMainWindowClose(controller),
+              windowManager.isFullScreen,
+              notMainWindowClose,
             );
           } else {
-            await notMainWindowClose(controller);
+            await notMainWindowClose();
           }
         }
       } else {
-        await notMainWindowClose(controller);
+        await notMainWindowClose();
       }
     }
     super.onWindowClose();
@@ -559,8 +560,10 @@ class _DesktopTabState extends State<DesktopTab>
             controller: state.value.pageController,
             physics: NeverScrollableScrollPhysics(),
             children: () {
-              if (DesktopTabType.cm == tabType) {
-                // Fix when adding a new tab still showing closed tabs with the same peer id, which would happen after the DesktopTab was stateful.
+              if (tabType == DesktopTabType.main ||
+                  tabType == DesktopTabType.cm) {
+                // Give PageView the updated extent when Settings opens and
+                // discard closed connection-manager pages for reused peer IDs.
                 return state.value.tabs.map((tab) {
                   return tab.page;
                 }).toList();
@@ -616,22 +619,22 @@ class _DesktopTabState extends State<DesktopTab>
                         _lastClickTime = current;
                         if (elapsed < bind.getDoubleClickTime()) {
                           // onDoubleTap
-                          toggleMaximize(isMainWindow)
+                          toggleMaximize()
                               .then((value) => stateGlobal.setMaximized(value));
                         }
                       }
                     : (isIncomingHomePage ? () {} : null), // Keep tap recognizer for Windows touch.
-                onPanStart: (_) => startDragging(isMainWindow),
+                onPanStart: (_) => windowManager.startDragging(),
                 onPanCancel: () {
                   // We want to disable dragging of the tab area in the tab bar.
                   // Disable dragging is needed because macOS handles dragging by default.
                   if (isMacOS) {
-                    setMovable(isMainWindow, false);
+                    windowManager.setMovable(false);
                   }
                 },
                 onPanEnd: (_) {
                   if (isMacOS) {
-                    setMovable(isMainWindow, false);
+                    windowManager.setMovable(false);
                   }
                 },
                 child: Row(
@@ -782,14 +785,8 @@ class WindowActionPanelState extends State<WindowActionPanel> {
               if (widget.showMinimize && !isMacOS)
                 ActionIcon(
                   message: 'Minimize',
-                  icon: IconFont.min,
-                  onTap: () {
-                    if (widget.isMainWindow) {
-                      windowManager.minimize();
-                    } else {
-                      WindowController.fromWindowId(kWindowId!).minimize();
-                    }
-                  },
+                  icon: Symbols.remove,
+                  onTap: windowManager.minimize,
                   isClose: false,
                 ),
               if (widget.showMaximize && !isMacOS)
@@ -798,8 +795,8 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                           ? 'Restore'
                           : 'Maximize',
                       icon: stateGlobal.isMaximized.isTrue
-                          ? IconFont.restore
-                          : IconFont.max,
+                          ? Symbols.filter_none
+                          : Symbols.select_window,
                       onTap: bind.isIncomingOnly() && isInHomePage()
                           ? null
                           : _toggleMaximize,
@@ -808,20 +805,13 @@ class WindowActionPanelState extends State<WindowActionPanel> {
               if (widget.showClose && !isMacOS)
                 ActionIcon(
                   message: 'Close',
-                  icon: IconFont.close,
+                  icon: Symbols.close,
                   onTap: () async {
                     final res = await widget.onClose?.call() ?? true;
                     if (res) {
                       // hide for all window
                       // note: the main window can be restored by tray icon
-                      Future.delayed(Duration.zero, () async {
-                        if (widget.isMainWindow) {
-                          await windowManager.close();
-                        } else {
-                          await WindowController.fromWindowId(kWindowId!)
-                              .close();
-                        }
-                      });
+                      Future.delayed(Duration.zero, windowManager.close);
                     }
                   },
                   isClose: true,
@@ -833,50 +823,21 @@ class WindowActionPanelState extends State<WindowActionPanel> {
   }
 
   void _toggleMaximize() {
-    toggleMaximize(widget.isMainWindow).then((maximize) {
-      // update state for sub window, wc.unmaximize/maximize() will not invoke onWindowMaximize/Unmaximize
+    toggleMaximize().then((maximize) {
       stateGlobal.setMaximized(maximize);
     });
   }
 }
 
-void startDragging(bool isMainWindow) {
-  if (isMainWindow) {
-    windowManager.startDragging();
-  } else {
-    WindowController.fromWindowId(kWindowId!).startDragging();
-  }
-}
-
-void setMovable(bool isMainWindow, bool movable) {
-  if (isMainWindow) {
-    windowManager.setMovable(movable);
-  } else {
-    WindowController.fromWindowId(kWindowId!).setMovable(movable);
-  }
-}
-
 /// return true -> window will be maximize
 /// return false -> window will be unmaximize
-Future<bool> toggleMaximize(bool isMainWindow) async {
-  if (isMainWindow) {
-    if (await windowManager.isMaximized()) {
-      windowManager.unmaximize();
-      return false;
-    } else {
-      windowManager.maximize();
-      return true;
-    }
-  } else {
-    final wc = WindowController.fromWindowId(kWindowId!);
-    if (await wc.isMaximized()) {
-      wc.unmaximize();
-      return false;
-    } else {
-      wc.maximize();
-      return true;
-    }
+Future<bool> toggleMaximize() async {
+  if (await windowManager.isMaximized()) {
+    await windowManager.unmaximize();
+    return false;
   }
+  await windowManager.maximize();
+  return true;
 }
 
 Future<bool> closeConfirmDialog() async {
@@ -891,7 +852,7 @@ Future<bool> closeConfirmDialog() async {
 
     return CustomAlertDialog(
       title: Row(children: [
-        const Icon(Icons.warning_amber_sharp,
+        const Icon(Symbols.warning,
             color: Colors.redAccent, size: 28),
         const SizedBox(width: 10),
         Text(translate("Warning")),
@@ -1091,15 +1052,15 @@ class _TabState extends State<_Tab> with RestorationMixin {
     bool showIcon =
         widget.selectedIcon != null && widget.unselectedIcon != null;
     bool isSelected = widget.index == widget.selected;
+    final colors = Theme.of(context).colorScheme;
 
     final icon = Offstage(
         offstage: !showIcon,
         child: Icon(
           isSelected ? widget.selectedIcon : widget.unselectedIcon,
           size: _kIconSize,
-          color: isSelected
-              ? MyTheme.tabbar(context).selectedTabIconColor
-              : MyTheme.tabbar(context).unSelectedTabIconColor,
+          fill: isSelected ? 1 : 0,
+          color: isSelected ? colors.primary : colors.onSurfaceVariant,
         ).paddingOnly(right: 5));
     final labelWidget = Obx(() {
       return ConstrainedBox(
@@ -1253,7 +1214,7 @@ class _CloseButton extends StatelessWidget {
                   customBorder: const CircleBorder(),
                   onTap: () => onClose(),
                   child: Icon(
-                    Icons.close,
+                    Symbols.close,
                     size: _kIconSize,
                     color: tabSelected
                         ? MyTheme.tabbar(context).selectedIconColor
@@ -1340,7 +1301,7 @@ class AddButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ActionIcon(
         message: 'New Connection',
-        icon: IconFont.add,
+        icon: Symbols.add,
         onTap: () => viewerWindowManager.call(
             WindowType.Main, kWindowMainWindowOnTop, ""),
         isClose: false);
@@ -1374,7 +1335,7 @@ class _TabDropDownButtonState extends State<_TabDropDownButton> {
         final y = details.globalPosition.dy;
         position = RelativeRect.fromLTRB(x, y, x, y);
       },
-      icon: Icons.arrow_drop_down,
+      icon: Symbols.arrow_drop_down,
       onTap: () {
         showMenu(
           context: context,
@@ -1428,7 +1389,7 @@ class _TabDropDownButtonState extends State<_TabDropDownButton> {
                                       setState(() => btnHover.value = true),
                                   onExit: (event) =>
                                       setState(() => btnHover.value = false),
-                                  child: Icon(Icons.close,
+                                  child: Icon(Symbols.close,
                                       color:
                                           btnHover.value ? Colors.red : null)));
                         } else {
@@ -1452,8 +1413,6 @@ bool _showTabBarBottomDivider(DesktopTabType tabType) {
 }
 
 class TabbarTheme extends ThemeExtension<TabbarTheme> {
-  final Color? selectedTabIconColor;
-  final Color? unSelectedTabIconColor;
   final Color? selectedTextColor;
   final Color? unSelectedTextColor;
   final Color? selectedIconColor;
@@ -1464,9 +1423,7 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
   final Color? selectedTabBackgroundColor;
 
   const TabbarTheme(
-      {required this.selectedTabIconColor,
-      required this.unSelectedTabIconColor,
-      required this.selectedTextColor,
+      {required this.selectedTextColor,
       required this.unSelectedTextColor,
       required this.selectedIconColor,
       required this.unSelectedIconColor,
@@ -1476,8 +1433,6 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       required this.selectedTabBackgroundColor});
 
   static const light = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 162, 203, 241),
       selectedTextColor: Colors.black,
       unSelectedTextColor: Color.fromARGB(255, 112, 112, 112),
       selectedIconColor: Color.fromARGB(255, 26, 26, 26),
@@ -1488,8 +1443,6 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       selectedTabBackgroundColor: Colors.white54);
 
   static const dark = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 30, 65, 98),
       selectedTextColor: Colors.white,
       unSelectedTextColor: Color.fromARGB(255, 192, 192, 192),
       selectedIconColor: Color.fromARGB(255, 192, 192, 192),
@@ -1501,8 +1454,6 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
 
   @override
   ThemeExtension<TabbarTheme> copyWith({
-    Color? selectedTabIconColor,
-    Color? unSelectedTabIconColor,
     Color? selectedTextColor,
     Color? unSelectedTextColor,
     Color? selectedIconColor,
@@ -1513,9 +1464,6 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
     Color? selectedTabBackgroundColor,
   }) {
     return TabbarTheme(
-      selectedTabIconColor: selectedTabIconColor ?? this.selectedTabIconColor,
-      unSelectedTabIconColor:
-          unSelectedTabIconColor ?? this.unSelectedTabIconColor,
       selectedTextColor: selectedTextColor ?? this.selectedTextColor,
       unSelectedTextColor: unSelectedTextColor ?? this.unSelectedTextColor,
       selectedIconColor: selectedIconColor ?? this.selectedIconColor,
@@ -1535,10 +1483,6 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       return this;
     }
     return TabbarTheme(
-      selectedTabIconColor:
-          Color.lerp(selectedTabIconColor, other.selectedTabIconColor, t),
-      unSelectedTabIconColor:
-          Color.lerp(unSelectedTabIconColor, other.unSelectedTabIconColor, t),
       selectedTextColor:
           Color.lerp(selectedTextColor, other.selectedTextColor, t),
       unSelectedTextColor:

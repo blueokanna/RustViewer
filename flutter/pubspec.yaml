@@ -32,16 +32,13 @@ dependencies:
   path_provider: ^2.1.1
   provider: ^6.0.5
   tuple: ^2.0.0
-  wakelock_plus: ^1.1.3
+  wakelock_plus: 1.2.8 # Supports web 1.x and the macOS 10.14 deployment target.
   #firebase_analytics: ^9.1.5
-  package_info_plus: ^4.2.0
+  package_info_plus: ^8.3.1
   url_launcher: ^6.3.1
   url_launcher_ios: ^6.3.2
   toggle_switch: ^2.1.0
-  dash_chat_2:
-    git:
-      url: https://github.com/rustdesk-org/Dash-Chat-2
-      ref: bd6b5b41254e57c5bcece202ebfb234de63e6487
+  dash_chat_2: 0.0.18
   draggable_float_widget: ^0.1.0
   settings_ui: ^2.0.2
   flutter_breadcrumb: ^1.0.1
@@ -52,24 +49,11 @@ dependencies:
   image: ^4.0.17
   back_button_interceptor: ^6.0.1
   flutter_rust_bridge: 2.13.0
-  window_manager:
-    git:
-      url: https://github.com/rustdesk-org/window_manager
-      ref: cf4aef0512092fad9344a27ffe1c47ad83269dfc
-  desktop_multi_window:
-    git:
-      url: https://github.com/rustdesk-org/rustdesk_desktop_multi_window
-      ref: 8b774a66671cbb9bcb2631af6ac28f9bdd469ce3
+  window_manager: 0.5.2
+  desktop_multi_window: 0.3.1
   freezed_annotation: ^2.0.3
-  flutter_custom_cursor:
-    git:
-      url: https://github.com/rustdesk-org/flutter_custom_cursor
-      ref: db63b785c38153603e9fb84b50d3ec46f0d7e05e
   window_size:
-    git:
-      url: https://github.com/21pages/flutter-desktop-embedding.git
-      path: plugins/window_size
-      ref: 51e67ce047c72b26810b99e8473ddb44612fe356
+    path: packages/window_size
   get: ^4.6.5
   visibility_detector: ^0.4.0+2
   contextmenu: ^3.0.0
@@ -78,12 +62,7 @@ dependencies:
   debounce_throttle: ^2.0.0
   file_picker: ^5.1.0
   flutter_svg: ^2.0.5
-  uni_links:
-    git:
-      url: https://github.com/rustdesk-org/uni_links
-      path: uni_links
-      ref: f416118d843a7e9ed117c7bb7bdc2deda5a9e86f
-  uni_links_desktop: ^0.1.6 # use 0.1.6 to make flutter 3.13 works
+  app_links: 7.2.2
   path: ^1.8.1
   auto_size_text: ^3.0.0
   bot_toast: ^4.0.3
@@ -92,22 +71,12 @@ dependencies:
   flutter_launcher_icons: ^0.13.1
   flutter_keyboard_visibility: ^5.4.0
   texture_rgba_renderer:
-    git:
-      url: https://github.com/rustdesk-org/flutter_texture_rgba_renderer
-      ref: 42797e0f03141dc2b585f76c64a13974508058b4
+    path: packages/texture_rgba_renderer
   percent_indicator: ^4.2.2
   dropdown_button2: ^2.0.0
-  flutter_gpu_texture_renderer:
-    git:
-      url: https://github.com/rustdesk-org/flutter_gpu_texture_renderer
-      ref: 08a471bb8ceccdd50483c81cdfa8b81b07b14b87
   uuid: ^3.0.7
   auto_size_text_field: ^2.2.1
   flex_color_picker: ^3.3.0
-  dynamic_layouts:
-    git:
-      url: https://github.com/rustdesk-org/dynamic_layouts.git
-      ref: 24cb88413fa5181d949ddacbb30a65d5c459e7d9
   pull_down_button: ^0.9.3
   device_info_plus: ^9.1.0
   qr_flutter: ^4.1.0
@@ -152,35 +121,26 @@ flutter_icons:
 
 # The following section is specific to Flutter.
 flutter:
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
-  uses-material-design: true
+  uses-material-design: false
 
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/
     - assets/licenses/native-dependency-notices.txt
+    - assets/licenses/material-symbols.txt
 
   fonts:
-    - family: GestureIcons
+    - family: Material Symbols Rounded
       fonts:
-        - asset: assets/gestures.ttf
-    - family: Tabbar
+        - asset: assets/symbols/MaterialSymbolsRounded.ttf
+    # Flutter and its plugins refer to these families by name. Both assets
+    # provide the corresponding Material Symbols Rounded glyphs.
+    - family: MaterialIcons
       fonts:
-        - asset: assets/tabbar.ttf
-    - family: PeerSearchbar
+        - asset: assets/symbols/MaterialSymbolsFlutter.ttf
+    - family: packages/cupertino_icons/CupertinoIcons
       fonts:
-        - asset: assets/peer_searchbar.ttf
-    - family: AddressBook
-      fonts:
-        - asset: assets/address_book.ttf
-    - family: DeviceGroup
-      fonts:
-        - asset: assets/device_group.ttf
-    - family: More
-      fonts:
-        - asset: assets/more.ttf
+        - asset: assets/symbols/MaterialSymbolsCupertino.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware.

@@ -19,6 +19,10 @@ import 'package:rustviewer/desktop/screen/desktop_remote_screen.dart';
 import 'package:rustviewer/desktop/screen/desktop_terminal_screen.dart';
 import 'package:rustviewer/desktop/widgets/refresh_wrapper.dart';
 import 'package:rustviewer/models/state_model.dart';
+import 'package:rustviewer/native/desktop_window.dart';
+import 'package:rustviewer/native/win32.dart'
+    if (dart.library.html) 'package:rustviewer/web/win32.dart'
+    show windowsAnimationsDisabled;
 import 'package:rustviewer/utils/multi_window_manager.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
@@ -33,7 +37,8 @@ import 'mobile/widgets/deploy_dialog.dart';
 import 'models/platform_model.dart';
 
 /// Basic window and launch properties.
-int? kWindowId;
+late String kMainWindowId;
+String? kWindowId;
 WindowType? kWindowType;
 late List<String> kBootArgs;
 
@@ -47,16 +52,18 @@ Future<void> main(List<String> args) async {
     runMobileApp();
     return;
   }
-  // main window
+  final window = await WindowController.fromCurrentEngine();
+  await windowManager.ensureInitialized();
   if (args.isNotEmpty && args.first == 'multi_window') {
-    kWindowId = int.parse(args[1]);
-    stateGlobal.setWindowId(kWindowId!);
-    if (!isMacOS) {
-      WindowController.fromWindowId(kWindowId!).showTitleBar(false);
+    final argument = jsonDecode(window.arguments) as Map<String, dynamic>;
+    kMainWindowId = argument.remove('main_window_id') as String;
+    kWindowId = window.windowId;
+    stateGlobal.setWindowId(window.windowId);
+    await viewerWindowManager.initialize(window,
+        ordinal: argument['window_ordinal'] as int);
+    if (!isMacOS && !kUseCompatibleUiMode) {
+      await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
     }
-    final argument = args[2].isEmpty
-        ? <String, dynamic>{}
-        : jsonDecode(args[2]) as Map<String, dynamic>;
     int type = argument['type'] ?? -1;
     // to-do: No need to parse window id ?
     // Because stateGlobal.windowId is a global value.
@@ -101,18 +108,20 @@ Future<void> main(List<String> args) async {
         break;
     }
   } else if (args.isNotEmpty && args.first == '--cm') {
+    kMainWindowId = window.windowId;
     debugPrint("--cm started");
     desktopType = DesktopType.cm;
-    await windowManager.ensureInitialized();
     runConnectionManagerScreen();
   } else if (args.contains('--install')) {
+    kMainWindowId = window.windowId;
     runInstallPage();
   } else {
+    kMainWindowId = window.windowId;
     desktopType = DesktopType.main;
-    await windowManager.ensureInitialized();
-    windowManager.setPreventClose(true);
+    await viewerWindowManager.initialize(window);
+    await windowManager.setPreventClose(true);
     if (isMacOS) {
-      disableWindowMovable(kWindowId);
+      await windowManager.setMovable(false);
     }
     runMainApp(true);
   }
@@ -132,7 +141,6 @@ Future<void> initEnv(String appType) async {
 }
 
 void runMainApp(bool startService) async {
-  // register uni links
   await initEnv(kAppTypeMain);
   checkUpdate();
   // trigger connection status updater
@@ -142,6 +150,7 @@ void runMainApp(bool startService) async {
   }
   await Future.wait([gFFI.abModel.loadCache(), gFFI.groupModel.loadCache()]);
   gFFI.userModel.refreshCurrentUser();
+  final initialLink = await readInitialAppLink();
   runApp(App());
 
   bool? alwaysOnTop;
@@ -157,15 +166,14 @@ void runMainApp(bool startService) async {
     // Restore the location of the main window before window hide or show.
     await restoreWindowPosition(WindowType.Main);
     // Check the startup argument, if we successfully handle the argument, we keep the main window hidden.
-    final handledByUniLinks = await initUniLinks();
-    debugPrint("handled by uni links: $handledByUniLinks");
-    if (handledByUniLinks || handleUriLink(cmdArgs: kBootArgs)) {
+    if ((initialLink != null && handleUriLink(uri: initialLink)) ||
+        handleUriLink(cmdArgs: kBootArgs)) {
       windowManager.hide();
     } else {
       windowManager.show();
       windowManager.focus();
       // Move registration of active main window here to prevent from async visible check.
-      viewerWindowManager.registerActiveWindow(kWindowMainId);
+      viewerWindowManager.registerActiveWindow(kMainWindowId);
     }
     windowManager.setOpacity(1);
     windowManager.setTitle(getWindowName());
@@ -182,8 +190,12 @@ void runMobileApp() async {
   draggablePositions.load();
   await Future.wait([gFFI.abModel.loadCache(), gFFI.groupModel.loadCache()]);
   gFFI.userModel.refreshCurrentUser();
+  if (isWeb) webInitialLink = Uri.base.toString();
   runApp(App());
-  await initUniLinks();
+  if (!isWeb) {
+    // Keep receiving links while the user is on another tab or in a session.
+    WidgetsBinding.instance.addPostFrameCallback((_) => listenAppLinks());
+  }
 }
 
 void runMultiWindow(
@@ -193,9 +205,16 @@ void runMultiWindow(
   await initEnv(appType);
   final title = getWindowName();
   // set prevent close to true, we handle close event manually
-  WindowController.fromWindowId(kWindowId!).setPreventClose(true);
+  await windowManager.setPreventClose(true);
   if (isMacOS) {
-    disableWindowMovable(kWindowId);
+    await windowManager.setMovable(false);
+  } else if (isWindows) {
+    await windowManager.setBackgroundColor(Colors.black);
+  }
+  if (argument['screen_rect'] == null) {
+    final offset = (argument['window_ordinal'] as int) * 20.0;
+    await setSavedWindowBounds(size: Size(1280 + offset, 720 + offset));
+    await windowManager.center();
   }
   late Widget widget;
   switch (appType) {
@@ -235,10 +254,6 @@ void runMultiWindow(
     widget,
     MyTheme.currentThemeMode(),
   );
-  // we do not hide titlebar on win7 because of the frame overflow.
-  if (kUseCompatibleUiMode) {
-    WindowController.fromWindowId(kWindowId!).showTitleBar(true);
-  }
   switch (appType) {
     case kAppTypeDesktopRemote:
       // If screen rect is set, the window will be moved to the target screen and then set fullscreen.
@@ -280,7 +295,9 @@ void runMultiWindow(
       exit(0);
   }
   // show window from hidden status
-  WindowController.fromWindowId(kWindowId!).show();
+  await windowManager.show();
+  await WidgetsBinding.instance.endOfFrame;
+  await viewerWindowManager.notifyWindowReady();
 }
 
 void runConnectionManagerScreen() async {
@@ -298,8 +315,8 @@ void runConnectionManagerScreen() async {
     await showCmWindow(isStartup: true);
   }
   setResizable(false);
-  // Start the uni links handler and redirect links to Native, not for Flutter.
-  listenUniLinks(handleByFlutter: false);
+  // Forward links received by the connection manager to the main window.
+  listenAppLinks(handleByFlutter: false);
 }
 
 bool _isCmReadyToShow = false;
@@ -316,7 +333,7 @@ showCmWindow({bool isStartup = false}) async {
       windowManager.setOpacity(1)
     ]);
     // ensure initial window size to be changed
-    await windowManager.setSizeAlignment(
+    await resizeAndAlignWindow(
         kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
     _isCmReadyToShow = true;
   } else if (_isCmReadyToShow) {
@@ -324,7 +341,7 @@ showCmWindow({bool isStartup = false}) async {
       await windowManager.setOpacity(1);
       await windowManager.focus();
       await windowManager.minimize(); //needed
-      await windowManager.setSizeAlignment(
+      await resizeAndAlignWindow(
           kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
       windowOnTop(null);
     }
@@ -546,12 +563,57 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 }
 
 Widget _keepScaleBuilder(BuildContext context, Widget? child) {
-  return MediaQuery(
-    data: MediaQuery.of(context).copyWith(
-      textScaler: TextScaler.linear(1.0),
-    ),
-    child: child ?? Container(),
+  final data = MediaQuery.of(context).copyWith(
+    textScaler: TextScaler.linear(1.0),
   );
+  final content = child ?? Container();
+  if (isWindows) {
+    return _WindowsMotionSettings(data: data, child: content);
+  }
+  return MediaQuery(data: data, child: content);
+}
+
+class _WindowsMotionSettings extends StatefulWidget {
+  const _WindowsMotionSettings({required this.data, required this.child});
+
+  final MediaQueryData data;
+  final Widget child;
+
+  @override
+  State<_WindowsMotionSettings> createState() => _WindowsMotionSettingsState();
+}
+
+class _WindowsMotionSettingsState extends State<_WindowsMotionSettings> {
+  late bool _disabled;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _disabled = windowsAnimationsDisabled();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+  }
+
+  void _refresh() {
+    final disabled = windowsAnimationsDisabled();
+    if (disabled != _disabled) setState(() => _disabled = disabled);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MediaQuery(
+      data: widget.data.copyWith(
+        disableAnimations: _disabled || widget.data.disableAnimations,
+      ),
+      child: widget.child,
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 }
 
 _registerEventHandler() {

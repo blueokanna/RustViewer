@@ -1,9 +1,9 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
 
 import 'package:dash_chat_2/dash_chat_2.dart';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:draggable_float_widget/draggable_float_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,7 +14,7 @@ import 'package:rustviewer/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:rustviewer/native/desktop_window.dart';
 
 import '../consts.dart';
 import '../common.dart';
@@ -174,7 +174,8 @@ class ChatModel with ChangeNotifier {
             }
           },
           backgroundColor: Theme.of(context).colorScheme.primary,
-          child: SvgPicture.asset('assets/chat2.svg'),
+          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+          child: const Icon(Symbols.chat),
         ),
       );
     });
@@ -293,7 +294,7 @@ class ChatModel with ChangeNotifier {
       _isShowCMSidePage = !_isShowCMSidePage;
       notifyListeners();
       await windowManager.show();
-      await windowManager.setSizeAlignment(
+      await resizeAndAlignWindow(
           kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
     } else {
       final currentSelectedTab =
@@ -305,7 +306,7 @@ class ChatModel with ChangeNotifier {
       }
       requestChatInputFocus();
       await windowManager.show();
-      await windowManager.setSizeAlignment(
+      await resizeAndAlignWindow(
           kConnectionManagerWindowSizeOpenChat, Alignment.topRight);
       _isShowCMSidePage = !_isShowCMSidePage;
       notifyListeners();
@@ -386,8 +387,7 @@ class ChatModel with ChangeNotifier {
               index >= 0 && tabController.state.value.selected != index;
           // minisized: top and switch tab
           // not minisized: add count
-          if (await WindowController.fromWindowId(stateGlobal.windowId)
-              .isMinimized()) {
+          if (await windowManager.isMinimized()) {
             windowOnTop(stateGlobal.windowId);
             if (notSelected) {
               tabController.jumpTo(index);

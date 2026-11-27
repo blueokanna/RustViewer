@@ -1,3 +1,6 @@
 * text=auto
-flutter/build_android_deps.sh text eol=lf
-flutter/build_fdroid.sh text eol=lf
+*.sh text eol=lf
+res/vcpkg/**/*.sh.in text eol=lf
+res/vcpkg/**/*.patch text eol=lf
+res/vcpkg/**/*.diff text eol=lf
+res/fdroid/**/*.patch text eol=lf

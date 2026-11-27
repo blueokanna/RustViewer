@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:rustviewer/native/desktop_window.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:rustviewer/main.dart';
@@ -777,8 +777,7 @@ class RelativeMouseModel {
     }
 
     try {
-      final wc = WindowController.fromWindowId(kWindowId!);
-      final frame = await wc.getFrame();
+      final frame = await getSavedWindowBounds();
 
       if (frame.width <= 0 || frame.height <= 0) {
         if (enabled.value) {

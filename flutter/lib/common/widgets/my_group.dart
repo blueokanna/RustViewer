@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -141,7 +142,7 @@ class _MyGroupState extends State<MyGroup> {
           decoration: InputDecoration(
             filled: false,
             prefixIcon: Icon(
-              Icons.search_rounded,
+              Symbols.search,
               color: Theme.of(context).hintColor,
             ).paddingOnly(top: 2),
             hintText: translate("Search"),
@@ -295,7 +296,7 @@ class _MyGroupState extends State<MyGroup> {
                 Container(
                   width: 20,
                   height: 20,
-                  child: Icon(IconFont.deviceGroupOutline,
+                  child: Icon(Symbols.groups,
                       color: MyTheme.accent, size: 19),
                 ).marginOnly(right: 4),
                 Expanded(child: Text(name)),

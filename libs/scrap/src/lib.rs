@@ -7,6 +7,7 @@ pub use hbb_common::libc;
 extern crate winapi;
 
 pub use common::*;
+pub mod opus;
 
 #[cfg(quartz)]
 pub mod quartz;

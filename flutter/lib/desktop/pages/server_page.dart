@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 // original cm window in Sciter version.
 
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
@@ -16,7 +17,6 @@ import 'package:get/get.dart';
 import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../common.dart';
 import '../../common/widgets/chat_page.dart';
@@ -328,9 +328,9 @@ class ConnectionManagerState extends State<ConnectionManager>
         child: Row(
           children: [
             ActionIcon(
-                icon: Icons.arrow_left, iconSize: 22, onTap: sc.backward),
+                icon: Symbols.arrow_left, iconSize: 22, onTap: sc.backward),
             ActionIcon(
-                icon: Icons.arrow_right, iconSize: 22, onTap: sc.forward),
+                icon: Symbols.arrow_right, iconSize: 22, onTap: sc.forward),
           ],
         ));
   }
@@ -408,7 +408,7 @@ class _CloseButton extends StatelessWidget {
         windowManager.close();
       },
       icon: const Icon(
-        IconFont.close,
+        Symbols.close,
         size: 18,
       ),
       splashColor: Colors.transparent,
@@ -569,9 +569,9 @@ class _CmHeaderState extends State<_CmHeader>
                       .toggleCMChatPage(MessageKey(client.peerId, client.id));
                 }
               }),
-              icon: SvgPicture.asset(client.type_() == ClientType.file
-                  ? 'assets/file_transfer.svg'
-                  : 'assets/chat2.svg'),
+              icon: Icon(client.type_() == ClientType.file
+                  ? Symbols.swap_horiz
+                  : Symbols.chat),
               splashRadius: kDesktopIconButtonSplashRadius,
             ),
           )
@@ -702,7 +702,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                   ? [
                       buildPermissionIcon(
                         client.audio,
-                        Icons.volume_up_rounded,
+                        Symbols.volume_up,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -717,7 +717,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       ),
                       buildPermissionIcon(
                         client.recording,
-                        Icons.videocam_rounded,
+                        Symbols.videocam,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -734,7 +734,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                   : [
                       buildPermissionIcon(
                         client.keyboard,
-                        Icons.keyboard,
+                        Symbols.keyboard,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -749,7 +749,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       ),
                       buildPermissionIcon(
                         client.clipboard,
-                        Icons.assignment_rounded,
+                        Symbols.assignment,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -764,7 +764,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       ),
                       buildPermissionIcon(
                         client.audio,
-                        Icons.volume_up_rounded,
+                        Symbols.volume_up,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -779,7 +779,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       ),
                       buildPermissionIcon(
                         client.file,
-                        Icons.upload_file_rounded,
+                        Symbols.upload_file,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -794,7 +794,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       ),
                       buildPermissionIcon(
                         client.restart,
-                        Icons.restart_alt_rounded,
+                        Symbols.restart_alt,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -809,7 +809,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       ),
                       buildPermissionIcon(
                         client.recording,
-                        Icons.videocam_rounded,
+                        Symbols.videocam,
                         (enabled) {
                           bind.cmSwitchPermission(
                               connId: client.id,
@@ -826,7 +826,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       if (isWindows)
                         buildPermissionIcon(
                           client.blockInput,
-                          Icons.block,
+                          Symbols.block,
                           (enabled) {
                             bind.cmSwitchPermission(
                                 connId: client.id,
@@ -842,7 +842,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                       if (bind.mainSupportedPrivacyModeImpls() != '[]')
                         buildPermissionIcon(
                           client.privacyMode,
-                          Icons.visibility_off,
+                          Symbols.visibility_off,
                           (enabled) {
                             bind.cmSwitchPermission(
                                 connId: client.id,
@@ -951,7 +951,7 @@ class _CmControlPanel extends StatelessWidget {
                   );
                 },
                     icon: Icon(
-                      Icons.call_rounded,
+                      Symbols.call,
                       color: Colors.white,
                       size: 14,
                     ),
@@ -964,7 +964,7 @@ class _CmControlPanel extends StatelessWidget {
                   color: Colors.red,
                   onClick: () => closeVoiceCall(),
                   icon: Icon(
-                    Icons.call_end_rounded,
+                    Symbols.call_end,
                     color: Colors.white,
                     size: 14,
                   ),
@@ -984,7 +984,7 @@ class _CmControlPanel extends StatelessWidget {
                     color: MyTheme.accent,
                     onClick: () => handleVoiceCall(true),
                     icon: Icon(
-                      Icons.call_rounded,
+                      Symbols.call,
                       color: Colors.white,
                       size: 14,
                     ),
@@ -997,7 +997,7 @@ class _CmControlPanel extends StatelessWidget {
                   color: Colors.red,
                   onClick: () => handleVoiceCall(false),
                   icon: Icon(
-                    Icons.phone_disabled_rounded,
+                    Symbols.phone_disabled,
                     color: Colors.white,
                     size: 14,
                   ),
@@ -1013,7 +1013,7 @@ class _CmControlPanel extends StatelessWidget {
           child: buildButton(context,
               color: Colors.purple,
               onClick: () => handleSwitchBack(context),
-              icon: Icon(Icons.reply, color: Colors.white),
+              icon: Icon(Symbols.reply, color: Colors.white),
               text: "Switch Sides",
               textColor: Colors.white),
         ),
@@ -1027,7 +1027,7 @@ class _CmControlPanel extends StatelessWidget {
               windowManager.minimize();
             },
             icon: Icon(
-              Icons.security_rounded,
+              Symbols.security,
               color: Colors.white,
               size: 14,
             ),
@@ -1043,7 +1043,7 @@ class _CmControlPanel extends StatelessWidget {
                   onClick: handleDisconnect,
                   text: 'Disconnect',
                   icon: Icon(
-                    Icons.link_off_rounded,
+                    Symbols.link_off,
                     color: Colors.white,
                     size: 14,
                   ),
@@ -1091,7 +1091,7 @@ class _CmControlPanel extends StatelessWidget {
           },
               text: 'Accept and Elevate',
               icon: Icon(
-                Icons.security_rounded,
+                Symbols.security,
                 color: Colors.white,
                 size: 14,
               ),
@@ -1283,10 +1283,7 @@ class __FileTransferLogPageState extends State<_FileTransferLogPage> {
           children: [
             Transform.rotate(
               angle: item.action == CmFileAction.remoteToLocal ? 0 : pi,
-              child: SvgPicture.asset(
-                "assets/arrow.svg",
-                colorFilter: svgColor(Theme.of(context).tabBarTheme.labelColor),
-              ),
+              child: Icon(Symbols.chevron_right, color: Theme.of(context).tabBarTheme.labelColor),
             ),
             Text(item.action == CmFileAction.remoteToLocal
                 ? translate('Send')
@@ -1297,7 +1294,7 @@ class __FileTransferLogPageState extends State<_FileTransferLogPage> {
         return Column(
           children: [
             Icon(
-              Icons.delete,
+              Symbols.delete,
               color: Theme.of(context).tabBarTheme.labelColor,
             ),
             Text(translate('Delete'))
@@ -1307,7 +1304,7 @@ class __FileTransferLogPageState extends State<_FileTransferLogPage> {
         return Column(
           children: [
             Icon(
-              Icons.create_new_folder,
+              Symbols.create_new_folder,
               color: Theme.of(context).tabBarTheme.labelColor,
             ),
             Text(translate('Create Folder'))
@@ -1317,7 +1314,7 @@ class __FileTransferLogPageState extends State<_FileTransferLogPage> {
         return Column(
           children: [
             Icon(
-              Icons.drive_file_move_outlined,
+              Symbols.drive_file_move,
               color: Theme.of(context).tabBarTheme.labelColor,
             ),
             Text(translate('Rename'))
@@ -1441,12 +1438,7 @@ class __FileTransferLogPageState extends State<_FileTransferLogPage> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            SvgPicture.asset(
-                              "assets/transfer.svg",
-                              colorFilter: svgColor(
-                                  Theme.of(context).tabBarTheme.labelColor),
-                              height: 40,
-                            ).paddingOnly(bottom: 10),
+                            Icon(Symbols.swap_horiz, color: Theme.of(context).tabBarTheme.labelColor).paddingOnly(bottom: 10),
                             Text(
                               translate("No transfers in progress"),
                               textAlign: TextAlign.center,

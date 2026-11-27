@@ -1,0 +1,21 @@
+name: texture_rgba_renderer
+description: RustViewer's Flutter desktop pixel buffers and Windows D3D11 textures.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      linux:
+        pluginClass: TextureRgbaRendererPlugin
+      macos:
+        pluginClass: TextureRgbaRendererPlugin
+      windows:
+        pluginClass: TextureRgbaRendererPluginCApi

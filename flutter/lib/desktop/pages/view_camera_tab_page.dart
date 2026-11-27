@@ -1,15 +1,18 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:convert';
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:rustviewer/native/desktop_window.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common.dart';
 import 'package:rustviewer/common/shared_state.dart';
 import 'package:rustviewer/common/widgets/dialog.dart';
 import 'package:rustviewer/consts.dart';
+import 'package:rustviewer/main.dart' show kMainWindowId;
 import 'package:rustviewer/models/input_model.dart';
 import 'package:rustviewer/models/state_model.dart';
 import 'package:rustviewer/desktop/pages/view_camera_page.dart';
@@ -19,7 +22,6 @@ import 'package:rustviewer/desktop/widgets/material_mod_popup_menu.dart'
     as mod_menu;
 import 'package:rustviewer/desktop/widgets/popup_menu.dart';
 import 'package:rustviewer/utils/multi_window_manager.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:bot_toast/bot_toast.dart';
 
@@ -44,8 +46,8 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
   final tabController =
       Get.put(DesktopTabController(tabType: DesktopTabType.viewCamera));
   final contentKey = UniqueKey();
-  static const IconData selectedIcon = Icons.desktop_windows_sharp;
-  static const IconData unselectedIcon = Icons.desktop_windows_outlined;
+  static const IconData selectedIcon = Symbols.desktop_windows;
+  static const IconData unselectedIcon = Symbols.desktop_windows;
 
   String? peerId;
   bool _isScreenRectSet = false;
@@ -72,8 +74,7 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
           final ffi = viewCameraPage.ffi;
           bind.setCurSessionId(sessionId: ffi.sessionId);
         }
-        WindowController.fromWindowId(params['windowId'])
-            .setTitle(getWindowNameWithId(id));
+        windowManager.setTitle(getWindowNameWithId(id));
         UnreadChatCountState.find(id).value = 0;
       };
       tabController.add(TabInfo(
@@ -176,10 +177,11 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
                 icon,
                 Tooltip(
                   message: '$msgConn\n$msgFingerprint',
-                  child: SvgPicture.asset(
-                    'assets/${connectionType.secure.value}${connectionType.direct.value}.svg',
-                    width: themeConf.iconSize,
-                    height: themeConf.iconSize,
+                  child: connectionStatusIcon(
+                    context,
+                    secure: secure,
+                    direct: direct,
+                    size: themeConf.iconSize,
                   ).paddingOnly(right: 5),
                 ),
                 label,
@@ -226,14 +228,13 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
                 )));
     return isMacOS || kUseCompatibleUiMode
         ? tabWidget
-        : Obx(() => SubWindowDragToResizeArea(
+        : Obx(() => SessionWindowResizeArea(
               key: contentKey,
               child: tabWidget,
               // Specially configured for a better resize area and remote control.
               childPadding: kDragToResizeAreaPadding,
               resizeEdgeSize: stateGlobal.resizeEdgeSize.value,
-              enableResizeEdges: subWindowManagerEnableResizeEdges,
-              windowId: stateGlobal.windowId,
+              enableResizeEdges: windowManagerEnableResizeEdges,
             ));
   }
 
@@ -269,10 +270,10 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
           style: style,
         ),
         proc: () async {
-          await DesktopMultiWindow.invokeMethod(
+          await viewerWindowManager.invokeMethod(
               kMainWindowId,
               kWindowEventMoveTabToNewWindow,
-              '${windowId()},$key,$sessionId,ViewCamera');
+              [key, sessionId.toString(), WindowType.ViewCamera.name]);
           cancelFunc();
         },
         padding: padding,
@@ -331,14 +332,13 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
       //
       // Workaround for Windows:
       // If you click other buttons and close in msgbox within a very short period of time, the close may fail.
-      // `await WindowController.fromWindowId(windowId()).close();`.
+      // A close sent while the dialog is dismissing can be missed.
       Future<void> loopCloseWindow() async {
         int c = 0;
-        final windowController = WindowController.fromWindowId(windowId());
         while (c < 20 &&
             tabController.state.value.tabs.isEmpty &&
-            (!await windowController.isHidden())) {
-          await windowController.close();
+            await windowManager.isVisible()) {
+          await windowManager.close();
           await Future.delayed(Duration(milliseconds: 100));
           c++;
         }
@@ -350,7 +350,7 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
     _update_remote_count();
   }
 
-  int windowId() {
+  String windowId() {
     return widget.params["windowId"];
   }
 
@@ -402,7 +402,7 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
       final prePeerCount = tabController.length;
       Future.delayed(Duration.zero, () async {
         if (stateGlobal.fullscreen.isTrue) {
-          await WindowController.fromWindowId(windowId()).setFullscreen(false);
+          await windowManager.setFullScreen(false);
           stateGlobal.setFullscreen(false, procWnd: false);
         }
         await setNewConnectWindowFrame(windowId(), id!, prePeerCount,
@@ -496,10 +496,9 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
       final ffi = viewCameraPage.ffi;
       final displayRect = ffi.ffiModel.displaysRect();
       if (displayRect != null) {
-        final wc = WindowController.fromWindowId(windowId());
         Rect? frame;
         try {
-          frame = await wc.getFrame();
+          frame = await getSavedWindowBounds();
         } catch (e) {
           debugPrint(
               "Failed to get frame of window $windowId, it may be hidden");

@@ -17,6 +17,10 @@ cert.pfx
 !fastlane/metadata/android/*/images/icon.png
 *svg
 !res/rustviewer-mark.svg
+!flutter/assets/icon.svg
+!flutter/assets/icon.png
+!flutter/assets/kb_layout_iso.svg
+!flutter/assets/kb_layout_not_iso.svg
 *jpg
 **pdb
 src/bridge_generated.rs
@@ -44,6 +48,8 @@ flatpak/repo/**
 flatpak/*.flatpak
 # bridge file
 lib/generated_bridge.dart
+/flutter_ffi/dartvm.log.lock
+/flutter_ffi/dartvm_r*.log
 # vscode devcontainer
 .gitconfig
 .vscode-server/
@@ -55,5 +61,7 @@ examples/**/target/
 vcpkg_installed
 flutter/lib/generated_plugin_registrant.dart
 flutter/web/
+# Generated from the root LICENCE by the Windows MSI preprocessor.
+/res/msi/Package/License.rtf
 # libdrmtap is cloned at build time by build.py (not a submodule)
 /third_party/libdrmtap/

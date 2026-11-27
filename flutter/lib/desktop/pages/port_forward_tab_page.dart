@@ -1,6 +1,8 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'dart:convert';
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:rustviewer/native/desktop_window.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common.dart';
 import 'package:rustviewer/consts.dart';
@@ -23,16 +25,15 @@ class _PortForwardTabPageState extends State<PortForwardTabPage> {
   late final DesktopTabController tabController;
   late final bool isRDP;
 
-  static const IconData selectedIcon = Icons.forward_sharp;
-  static const IconData unselectedIcon = Icons.forward_outlined;
+  static const IconData selectedIcon = Symbols.forward;
+  static const IconData unselectedIcon = Symbols.forward;
 
   _PortForwardTabPageState(Map<String, dynamic> params) {
     isRDP = params['isRDP'];
     tabController =
         Get.put(DesktopTabController(tabType: DesktopTabType.portForward));
     tabController.onSelected = (id) {
-      WindowController.fromWindowId(windowId())
-          .setTitle(getWindowNameWithId(id));
+      windowManager.setTitle(getWindowNameWithId(id));
     };
     tabController.onRemoved = (_, id) => onRemoveId(id);
     tabController.add(TabInfo(
@@ -128,22 +129,21 @@ class _PortForwardTabPageState extends State<PortForwardTabPage> {
     return isMacOS || kUseCompatibleUiMode
         ? tabWidget
         : Obx(
-            () => SubWindowDragToResizeArea(
+            () => SessionWindowResizeArea(
               child: tabWidget,
               resizeEdgeSize: stateGlobal.resizeEdgeSize.value,
-              enableResizeEdges: subWindowManagerEnableResizeEdges,
-              windowId: stateGlobal.windowId,
+              enableResizeEdges: windowManagerEnableResizeEdges,
             ),
           );
   }
 
   void onRemoveId(String id) {
     if (tabController.state.value.tabs.isEmpty) {
-      WindowController.fromWindowId(windowId()).close();
+      windowManager.close();
     }
   }
 
-  int windowId() {
+  String windowId() {
     return widget.params["windowId"];
   }
 }

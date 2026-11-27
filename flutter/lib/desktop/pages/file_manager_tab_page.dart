@@ -1,8 +1,10 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:convert';
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:rustviewer/native/desktop_window.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common.dart';
 import 'package:rustviewer/common/widgets/dialog.dart';
@@ -27,14 +29,13 @@ class FileManagerTabPage extends StatefulWidget {
 class _FileManagerTabPageState extends State<FileManagerTabPage> {
   DesktopTabController get tabController => Get.find<DesktopTabController>();
 
-  static const IconData selectedIcon = Icons.file_copy_sharp;
-  static const IconData unselectedIcon = Icons.file_copy_outlined;
+  static const IconData selectedIcon = Symbols.file_copy;
+  static const IconData unselectedIcon = Symbols.file_copy;
 
   _FileManagerTabPageState(Map<String, dynamic> params) {
     Get.put(DesktopTabController(tabType: DesktopTabType.fileTransfer));
     tabController.onSelected = (id) {
-      WindowController.fromWindowId(windowId())
-          .setTitle(getWindowNameWithId(id));
+      windowManager.setTitle(getWindowNameWithId(id));
     };
     tabController.onRemoved = (_, id) => onRemoveId(id);
     tabController.add(TabInfo(
@@ -130,21 +131,20 @@ class _FileManagerTabPageState extends State<FileManagerTabPage> {
             ));
     return isMacOS || kUseCompatibleUiMode
         ? tabWidget
-        : SubWindowDragToResizeArea(
+        : SessionWindowResizeArea(
             child: tabWidget,
             resizeEdgeSize: stateGlobal.resizeEdgeSize.value,
-            enableResizeEdges: subWindowManagerEnableResizeEdges,
-            windowId: stateGlobal.windowId,
+            enableResizeEdges: windowManagerEnableResizeEdges,
           );
   }
 
   void onRemoveId(String id) {
     if (tabController.state.value.tabs.isEmpty) {
-      WindowController.fromWindowId(windowId()).close();
+      windowManager.close();
     }
   }
 
-  int windowId() {
+  String windowId() {
     return widget.params["windowId"];
   }
 

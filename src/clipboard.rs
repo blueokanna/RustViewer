@@ -9,6 +9,10 @@ use std::{
     time::Duration,
 };
 
+#[cfg(target_os = "linux")]
+#[path = "clipboard/listener_linux.rs"]
+mod listener_linux;
+
 pub const CLIPBOARD_NAME: &'static str = "clipboard";
 #[cfg(feature = "unix-file-copy-paste")]
 pub const FILE_CLIPBOARD_NAME: &'static str = "file-clipboard";
@@ -877,12 +881,14 @@ pub fn get_clipboards_msg(client: bool) -> Option<Message> {
     Some(msg)
 }
 
-// We need this mod to notify multiple subscribers when the clipboard changes.
-// Because only one clipboard master(listener) can trigger the clipboard change event multiple listeners are created on Linux(x11).
-// https://github.com/rustdesk-org/clipboard-master/blob/4fb62e5b62fb6350d82b571ec7ba94b3cd466695/src/master/x11.rs#L226
+// Share one system clipboard listener among active sessions.
 #[cfg(not(target_os = "android"))]
 pub mod clipboard_listener {
-    use clipboard_master::{CallbackResult, ClipboardHandler, Master, Shutdown};
+    #[cfg(target_os = "linux")]
+    use super::listener_linux::{Master, Shutdown};
+    use clipboard_master::{CallbackResult, ClipboardHandler};
+    #[cfg(not(target_os = "linux"))]
+    use clipboard_master::{Master, Shutdown};
     use hbb_common::{bail, log, ResultType};
     use std::{
         collections::HashMap,
@@ -946,14 +952,16 @@ pub mod clipboard_listener {
             };
             let (tx_start_res, rx_start_res) = channel();
             let h = start_clipboard_master_thread(handler, tx_start_res);
-            let shutdown = match rx_start_res.recv() {
-                Ok((Some(s), _)) => s,
-                Ok((None, err)) => {
-                    bail!(err);
-                }
-
-                Err(e) => {
-                    bail!("Failed to create clipboard listener: {}", e);
+            let started = rx_start_res
+                .recv()
+                .map_err(|error| format!("Failed to create clipboard listener: {error}"))
+                .and_then(|result| result);
+            let shutdown = match started {
+                Ok(shutdown) => shutdown,
+                Err(error) => {
+                    listener_lock.subscribers.lock().unwrap().remove(&name);
+                    h.join().ok();
+                    bail!(error);
                 }
             };
             listener_lock.handle = Some((shutdown, h));
@@ -1005,27 +1013,23 @@ pub mod clipboard_listener {
 
     fn start_clipboard_master_thread(
         handler: impl ClipboardHandler + Send + 'static,
-        tx_start_res: Sender<(Option<Shutdown>, String)>,
+        tx_start_res: Sender<Result<Shutdown, String>>,
     ) -> JoinHandle<()> {
         // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getmessage#:~:text=The%20window%20must%20belong%20to%20the%20current%20thread.
         let h = std::thread::spawn(move || match Master::new(handler) {
             Ok(mut master) => {
-                tx_start_res
-                    .send((Some(master.shutdown_channel()), "".to_owned()))
-                    .ok();
-                log::debug!("Clipboard listener started");
-                if let Err(err) = master.run() {
-                    log::error!("Failed to run clipboard listener: {}", err);
-                } else {
-                    log::debug!("Clipboard listener stopped");
+                if tx_start_res.send(Ok(master.shutdown_channel())).is_ok() {
+                    log::debug!("Clipboard listener started");
+                    if let Err(err) = master.run() {
+                        log::error!("Failed to run clipboard listener: {}", err);
+                    } else {
+                        log::debug!("Clipboard listener stopped");
+                    }
                 }
             }
             Err(err) => {
                 tx_start_res
-                    .send((
-                        None,
-                        format!("Failed to create clipboard listener: {}", err),
-                    ))
+                    .send(Err(format!("Failed to create clipboard listener: {err}")))
                     .ok();
             }
         });

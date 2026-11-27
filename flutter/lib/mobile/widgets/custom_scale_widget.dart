@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/models/model.dart';
 import 'package:rustviewer/common.dart';
@@ -49,7 +50,7 @@ class _MobileCustomScaleControlsState extends CustomScaleControls<MobileCustomSc
                 iconSize: 20,
                 padding: const EdgeInsets.all(4),
                 constraints: smallBtnConstraints,
-                icon: const Icon(Icons.remove),
+                icon: const Icon(Symbols.remove),
                 tooltip: translate('Decrease'),
                 onPressed: () => nudgeScale(-1),
               ),
@@ -58,7 +59,7 @@ class _MobileCustomScaleControlsState extends CustomScaleControls<MobileCustomSc
                 iconSize: 20,
                 padding: const EdgeInsets.all(4),
                 constraints: smallBtnConstraints,
-                icon: const Icon(Icons.add),
+                icon: const Icon(Symbols.add),
                 tooltip: translate('Increase'),
                 onPressed: () => nudgeScale(1),
               ),

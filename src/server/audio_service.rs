@@ -15,9 +15,7 @@
 use super::*;
 #[cfg(not(any(target_os = "linux", target_os = "android")))]
 use hbb_common::anyhow::anyhow;
-#[cfg(any(target_os = "linux", target_os = "android"))]
-use magnum_opus::Application::LowDelay;
-use magnum_opus::{Channels::*, Encoder};
+use scrap::opus::{Channels::*, Encoder};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const NAME: &'static str = "audio";
@@ -102,7 +100,6 @@ mod pa_impl {
         let mut encoder = AudioEncoder::new(Encoder::new(
             crate::platform::PA_SAMPLE_RATE,
             Stereo,
-            LowDelay,
         )?);
         #[cfg(target_os = "linux")]
         allow_err!(
@@ -297,7 +294,7 @@ mod cpal_impl {
     struct CaptureStreamOutput {
         sender: audio_capture_queue::CapturePcmSender,
         sample_rate: u32,
-        encode_channel: magnum_opus::Channels,
+        encode_channel: scrap::opus::Channels,
     }
 
     impl CaptureFrameProcessor {
@@ -610,7 +607,7 @@ mod cpal_impl {
         };
         use crate::audio_resampler::allocation_tests::assert_no_allocations;
         use crate::server::EmptyExtraFieldService;
-        use magnum_opus::Channels::{Mono, Stereo};
+        use scrap::opus::Channels::{Mono, Stereo};
 
         const INVALID_CAPTURE_RATE: u32 = 99;
         const RATE_24_KHZ: u32 = 24_000;

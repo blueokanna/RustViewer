@@ -1,7 +1,7 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <tchar.h>
-#include <uni_links_desktop/uni_links_desktop_plugin.h>
+#include <app_links/app_links_plugin_c_api.h>
 #include <windows.h>
 #include <shobjidl.h>
 
@@ -49,7 +49,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       GetCommandLineArguments();
   // Remove possible trailing whitespace from command line arguments
   for (auto& argument : command_line_arguments) {
-    argument.erase(argument.find_last_not_of(" \n\r\t"));
+    argument.erase(argument.find_last_not_of(" \n\r\t") + 1);
   }
 
   int args_len = 0;
@@ -107,7 +107,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     if (!allow_multiple_instances) {
       if (!command_line_arguments.empty()) {
         // Dispatch command line arguments
-        DispatchToUniLinksDesktop(hwnd);
+        SendAppLink(hwnd);
       } else {
         // Not called with arguments, or just open the app shortcut on desktop.
         // So we just show the main window instead.

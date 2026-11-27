@@ -12,6 +12,5 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 cc = "1.0"
 
 [dependencies]
-thiserror = "1.0.30"
 lazy_static = "1.4"
 hbb_common = { path = "../../hbb_common" }

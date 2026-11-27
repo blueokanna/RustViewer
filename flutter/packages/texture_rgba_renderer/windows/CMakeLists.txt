@@ -1,0 +1,9 @@
+cmake_minimum_required(VERSION 3.14)
+project(texture_rgba_renderer LANGUAGES CXX)
+
+add_library(texture_rgba_renderer_plugin SHARED pixel_buffer_plugin.cpp d3d11_texture.cpp)
+apply_standard_settings(texture_rgba_renderer_plugin)
+target_compile_definitions(texture_rgba_renderer_plugin PRIVATE RUSTVIEWER_TEXTURE_PLUGIN)
+target_include_directories(texture_rgba_renderer_plugin PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(texture_rgba_renderer_plugin PRIVATE flutter flutter_wrapper_plugin)
+set(texture_rgba_renderer_bundled_libraries "" PARENT_SCOPE)

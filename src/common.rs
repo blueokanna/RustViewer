@@ -934,15 +934,20 @@ pub fn hostname() -> String {
 #[inline]
 pub fn get_sysinfo() -> nextjson::Map {
     use hbb_common::sysinfo::System;
-    let mut system = System::new();
-    system.refresh_memory();
-    system.refresh_cpu();
-    let memory = system.total_memory();
+    let system = System::new()
+        .inspect_err(|err| log::warn!("System information unavailable: {err}"))
+        .ok()
+        .map(|mut system| {
+            system.refresh_memory();
+            system.refresh_cpu_frequency();
+            system
+        });
+    let memory = system.as_ref().map(System::total_memory).unwrap_or_default();
     let memory = (memory as f64 / 1024. / 1024. / 1024. * 100.).round() / 100.;
-    let cpus = system.cpus();
-    let cpu_name = cpus.first().map(|x| x.brand()).unwrap_or_default();
+    let cpu_info = system.as_ref().and_then(|system| system.cpus().first());
+    let cpu_name = cpu_info.map(|cpu| cpu.brand()).unwrap_or_default();
     let cpu_name = cpu_name.trim_end();
-    let cpu_freq = cpus.first().map(|x| x.frequency()).unwrap_or_default();
+    let cpu_freq = cpu_info.map(|cpu| cpu.frequency()).unwrap_or_default();
     let cpu_freq = (cpu_freq as f64 / 1024. * 100.).round() / 100.;
     let cpu = if cpu_freq > 0. {
         format!("{}, {}GHz, ", cpu_name, cpu_freq)
@@ -951,12 +956,13 @@ pub fn get_sysinfo() -> nextjson::Map {
     };
     let num_cpus = num_cpus::get();
     let num_pcpus = num_cpus::get_physical();
-    let mut os = system.distribution_id();
-    os = format!("{} / {}", os, system.long_os_version().unwrap_or_default());
+    let os = format!(
+        "{} / {}",
+        System::distribution_id(),
+        System::long_os_version().unwrap_or_default()
+    );
     #[cfg(windows)]
-    {
-        os = format!("{os} - {}", system.os_version().unwrap_or_default());
-    }
+    let os = format!("{os} - {}", System::os_version().unwrap_or_default());
     let hostname = hostname(); // sys.hostname() return localhost on android in my test
     let mut out = nextjson::Map::new();
     out.insert("cpu".into(), format!("{cpu}{num_cpus}/{num_pcpus} cores").into());
@@ -1846,39 +1852,54 @@ pub fn check_process(arg: &str, mut same_uid: bool) -> bool {
         log::warn!("Can not get other process's command line arguments on macos without root");
         same_uid = true;
     }
-    use hbb_common::sysinfo::System;
-    let mut sys = System::new();
-    sys.refresh_processes();
+    use hbb_common::sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+    let Ok(mut sys) =
+        System::new().inspect_err(|err| log::warn!("Process information unavailable: {err}"))
+    else {
+        return false;
+    };
+    // Linux worker threads share the executable and arguments but have their own task IDs.
+    let refresh_kind = ProcessRefreshKind::nothing()
+        .with_exe(UpdateKind::Always)
+        .with_cmd(UpdateKind::Always)
+        .with_user(UpdateKind::Always)
+        .without_tasks();
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, refresh_kind);
     let mut path = std::env::current_exe().unwrap_or_default();
     if let Ok(linked) = path.read_link() {
         path = linked;
     }
     let path = path.to_string_lossy().to_lowercase();
-    let my_uid = sys
-        .process((std::process::id() as usize).into())
-        .map(|x| x.user_id())
-        .unwrap_or_default();
-    for (_, p) in sys.processes().iter() {
-        let mut cur_path = p.exe().to_path_buf();
+    let my_pid = Pid::from_u32(std::process::id());
+    let my_uid = sys.process(my_pid).and_then(|p| p.user_id());
+    for p in sys.processes().values() {
+        let Some(exe) = p.exe() else {
+            continue;
+        };
+        let mut cur_path = exe.to_path_buf();
         if let Ok(linked) = cur_path.read_link() {
             cur_path = linked;
         }
         if cur_path.to_string_lossy().to_lowercase() != path {
             continue;
         }
-        if p.pid().to_string() == std::process::id().to_string() {
+        if p.pid() == my_pid {
             continue;
         }
         if same_uid && p.user_id() != my_uid {
             continue;
         }
         // macOS can include XPC_SERVICE_NAME after the executable in the command line.
-        let parg = if p.cmd().len() <= 1 { "" } else { &p.cmd()[1] };
+        let parg = p
+            .cmd()
+            .get(1)
+            .map(|arg| arg.to_string_lossy())
+            .unwrap_or_default();
         if arg.is_empty() {
             if !parg.starts_with("--") {
                 return true;
             }
-        } else if arg == parg {
+        } else if arg == parg.as_ref() {
             return true;
         }
     }

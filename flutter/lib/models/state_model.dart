@@ -1,8 +1,8 @@
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:rustviewer/common.dart';
 import 'package:get/get.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../consts.dart';
 import './platform_model.dart';
@@ -10,7 +10,7 @@ import './platform_model.dart';
 enum SvcStatus { notReady, connecting, ready }
 
 class StateGlobal {
-  int _windowId = -1;
+  String _windowId = '';
   final RxBool _fullscreen = false.obs;
   bool _isMinimized = false;
   final RxBool isMaximized = false.obs;
@@ -39,7 +39,7 @@ class StateGlobal {
   // Use for desktop -> remote toolbar -> resolution
   final Map<String, Map<int, String?>> _lastResolutionGroupValues = {};
 
-  int get windowId => _windowId;
+  String get windowId => _windowId;
   RxBool get fullscreen => _fullscreen;
   bool get isMinimized => _isMinimized;
   double get tabBarHeight => fullscreen.isTrue ? 0 : kDesktopRemoteTabBarHeight;
@@ -63,7 +63,7 @@ class StateGlobal {
     return _lastResolutionGroupValues[peerId]?[currentDisplay];
   }
 
-  setWindowId(int id) => _windowId = id;
+  setWindowId(String id) => _windowId = id;
   setMaximized(bool v) {
     if (!_fullscreen.isTrue) {
       if (isMaximized.value != v) {
@@ -108,10 +108,7 @@ class StateGlobal {
     print("fullscreen: $fullscreen, resizeEdgeSize: ${_resizeEdgeSize.value}");
     _windowBorderWidth.value = fullscreen.isTrue ? 0 : kWindowBorderWidth;
     if (procWnd) {
-      final wc = WindowController.fromWindowId(windowId);
-      wc.setFullscreen(_fullscreen.isTrue).then((_) {
-        // We remove the redraw (width + 1, height + 1), because this issue cannot be reproduced.
-      });
+      windowManager.setFullScreen(_fullscreen.isTrue);
     }
   }
 

@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -112,7 +113,7 @@ class _ScanPageState extends State<ScanPage> {
   Widget _buildImagePickerButton() {
     return IconButton(
       color: Colors.white,
-      icon: Icon(Icons.image_search),
+      icon: Icon(Symbols.image_search),
       iconSize: 32.0,
       onPressed: _pickImage,
     );
@@ -121,7 +122,7 @@ class _ScanPageState extends State<ScanPage> {
   Widget _buildFlashToggleButton() {
     return IconButton(
       color: Colors.yellow,
-      icon: Icon(Icons.flash_on),
+      icon: Icon(Symbols.flash_on),
       iconSize: 32.0,
       onPressed: () async {
         await controller?.toggleFlash();
@@ -132,7 +133,7 @@ class _ScanPageState extends State<ScanPage> {
   Widget _buildCameraSwitchButton() {
     return IconButton(
       color: Colors.white,
-      icon: Icon(Icons.switch_camera),
+      icon: Icon(Symbols.switch_camera),
       iconSize: 32.0,
       onPressed: () async {
         await controller?.flipCamera();

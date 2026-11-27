@@ -1,10 +1,10 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:math';
 
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dropdown_button2/dropdown_button2.dart';
-import 'package:dynamic_layouts/dynamic_layouts.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common/formatter/id_formatter.dart';
 import 'package:rustviewer/common/hbbs/hbbs.dart';
@@ -156,7 +156,7 @@ class _AddressBookState extends State<AddressBook> {
         return Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            icon(Icons.cloud_off, "Personal"),
+            icon(Symbols.cloud_off, "Personal"),
           ],
         );
       } else {
@@ -164,17 +164,17 @@ class _AddressBookState extends State<AddressBook> {
         final rule = gFFI.abModel.current.sharedProfile()?.rule;
         if (rule == ShareRule.read.value) {
           children.add(
-              icon(Icons.visibility, ShareRule.desc(ShareRule.read.value)));
+              icon(Symbols.visibility, ShareRule.desc(ShareRule.read.value)));
         } else if (rule == ShareRule.readWrite.value) {
           children
-              .add(icon(Icons.edit, ShareRule.desc(ShareRule.readWrite.value)));
+              .add(icon(Symbols.edit, ShareRule.desc(ShareRule.readWrite.value)));
         } else if (rule == ShareRule.fullControl.value) {
           children.add(icon(
-              Icons.security, ShareRule.desc(ShareRule.fullControl.value)));
+              Symbols.security, ShareRule.desc(ShareRule.fullControl.value)));
         }
         final owner = gFFI.abModel.current.sharedProfile()?.owner;
         if (owner != null) {
-          children.add(icon(Icons.person, "${translate("Owner")}: $owner"));
+          children.add(icon(Symbols.person, "${translate("Owner")}: $owner"));
         }
         return Row(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -249,7 +249,7 @@ class _AddressBookState extends State<AddressBook> {
               Expanded(
                   child:
                       buildItem(gFFI.abModel.currentName.value, button: true)),
-              Icon(Icons.arrow_drop_down),
+              Icon(Symbols.arrow_drop_down),
             ]),
           )),
       underline: Container(
@@ -318,41 +318,73 @@ class _AddressBookState extends State<AddressBook> {
 
   Widget _buildTags() {
     return Obx(() {
-      List tags;
-      if (gFFI.abModel.sortTags.value) {
-        tags = gFFI.abModel.currentAbTags.toList();
-        tags.sort();
-      } else {
-        tags = gFFI.abModel.currentAbTags.toList();
-      }
-      tags = [kUntagged, ...tags].toList();
+      final tags = gFFI.abModel.currentAbTags.toList();
+      if (gFFI.abModel.sortTags.value) tags.sort();
+      tags.insert(0, kUntagged);
       final editPermission = gFFI.abModel.current.canWrite();
       tagBuilder(String e) {
         return AddressBookTag(
-            name: e,
-            tags: gFFI.abModel.selectedTags,
-            onTap: () {
-              if (gFFI.abModel.selectedTags.contains(e)) {
-                gFFI.abModel.selectedTags.remove(e);
-              } else {
-                gFFI.abModel.selectedTags.add(e);
-              }
-            },
-            showActionMenu: editPermission);
+          name: e,
+          tags: gFFI.abModel.selectedTags,
+          onTap: () {
+            if (gFFI.abModel.selectedTags.contains(e)) {
+              gFFI.abModel.selectedTags.remove(e);
+            } else {
+              gFFI.abModel.selectedTags.add(e);
+            }
+          },
+          showActionMenu: editPermission,
+        );
       }
 
-      gridView(bool isPortrait) => DynamicGridView.builder(
-          shrinkWrap: isPortrait,
-          gridDelegate: SliverGridDelegateWithWrapping(),
-          itemCount: tags.length,
-          itemBuilder: (BuildContext context, int index) {
-            final e = tags[index];
-            return tagBuilder(e);
-          });
-      final maxHeight = max(MediaQuery.of(context).size.height / 6, 100.0);
-      return Obx(() => stateGlobal.isPortrait.isFalse
-          ? gridView(false)
-          : LimitedBox(maxHeight: maxHeight, child: gridView(true)));
+      final isPortrait = stateGlobal.isPortrait.value;
+      final grid = LayoutBuilder(
+        builder: (context, constraints) {
+          final style = DefaultTextStyle.of(context).style;
+          final painter = TextPainter(
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            locale: Localizations.maybeLocaleOf(context),
+          );
+          final rows = <List<({String name, double width})>>[[]];
+          var remaining = constraints.maxWidth;
+          try {
+            for (final tag in tags) {
+              painter.text = TextSpan(
+                text: AddressBookTag._label(tag),
+                style: style,
+              );
+              painter.layout();
+              final width = min(
+                constraints.maxWidth,
+                painter.maxIntrinsicWidth.ceilToDouble() +
+                    AddressBookTag._horizontalInsets(tag),
+              );
+              if (remaining < width) {
+                rows.add([]);
+                remaining = constraints.maxWidth;
+              }
+              rows.last.add((name: tag, width: width));
+              remaining -= width;
+            }
+          } finally {
+            painter.dispose();
+          }
+          return ListView.builder(
+            shrinkWrap: isPortrait,
+            itemCount: rows.length,
+            itemBuilder: (context, index) => Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final tag in rows[index])
+                  SizedBox(width: tag.width, child: tagBuilder(tag.name)),
+              ],
+            ),
+          );
+        },
+      );
+      final maxHeight = max(MediaQuery.sizeOf(context).height / 6, 100.0);
+      return isPortrait ? LimitedBox(maxHeight: maxHeight, child: grid) : grid;
     });
   }
 
@@ -594,8 +626,8 @@ class _AddressBookState extends State<AddressBook> {
                             suffixIcon: IconButton(
                               icon: Icon(
                                   passwordVisible
-                                      ? Icons.visibility
-                                      : Icons.visibility_off,
+                                      ? Symbols.visibility
+                                      : Symbols.visibility_off,
                                   color: MyTheme.lightTheme.primaryColor),
                               onPressed: () {
                                 setState(() {
@@ -658,7 +690,7 @@ class _AddressBookState extends State<AddressBook> {
             ),
             if (!gFFI.abModel.current.isPersonal())
               Row(children: [
-                Icon(Icons.info, color: Colors.amber).marginOnly(right: 4),
+                Icon(Symbols.info, color: Colors.amber).marginOnly(right: 4),
                 Text(
                   translate('share_warning_tip'),
                   style: TextStyle(fontSize: 12),
@@ -751,18 +783,30 @@ class _AddressBookState extends State<AddressBook> {
 }
 
 class AddressBookTag extends StatelessWidget {
+  static const _radius = 8.0;
+  static const _margin = EdgeInsets.symmetric(horizontal: 4, vertical: 4);
+  static const _padding = EdgeInsets.symmetric(horizontal: 6, vertical: 2);
+
+  static String _label(String name) =>
+      name == kUntagged ? translate(name) : name;
+
+  static double _horizontalInsets(String name) =>
+      _margin.horizontal +
+      _padding.horizontal +
+      (name == kUntagged ? 0 : _radius * 1.5);
+
   final String name;
   final RxList<dynamic> tags;
   final Function()? onTap;
   final bool showActionMenu;
 
-  const AddressBookTag(
-      {Key? key,
-      required this.name,
-      required this.tags,
-      this.onTap,
-      this.showActionMenu = true})
-      : super(key: key);
+  const AddressBookTag({
+    Key? key,
+    required this.name,
+    required this.tags,
+    this.onTap,
+    this.showActionMenu = true,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -774,7 +818,6 @@ class AddressBookTag extends StatelessWidget {
       pos = RelativeRect.fromLTRB(x, y, x, y);
     }
 
-    const double radius = 8;
     final isUnTagged = name == kUntagged;
     final showAction = showActionMenu && !isUnTagged;
     return GestureDetector(
@@ -783,37 +826,44 @@ class AddressBookTag extends StatelessWidget {
       onSecondaryTapDown: showAction ? setPosition : null,
       onSecondaryTap: showAction ? () => _showMenu(context, pos) : null,
       onLongPress: showAction ? () => _showMenu(context, pos) : null,
-      child: Obx(() => Container(
-            decoration: BoxDecoration(
-                color: tags.contains(name)
-                    ? gFFI.abModel.getCurrentAbTagColor(name)
-                    : Theme.of(context).colorScheme.background,
-                borderRadius: BorderRadius.circular(4)),
-            margin: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
-            padding: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 6.0),
-            child: IntrinsicWidth(
-              child: Row(
-                children: [
-                  if (!isUnTagged)
-                    Container(
-                      width: radius,
-                      height: radius,
-                      decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: tags.contains(name)
-                              ? Colors.white
-                              : gFFI.abModel.getCurrentAbTagColor(name)),
-                    ).marginOnly(right: radius / 2),
-                  Expanded(
-                    child: Text(isUnTagged ? translate(name) : name,
-                        style: TextStyle(
-                            overflow: TextOverflow.ellipsis,
-                            color: tags.contains(name) ? Colors.white : null)),
+      child: Obx(
+        () => Container(
+          decoration: BoxDecoration(
+            color: tags.contains(name)
+                ? gFFI.abModel.getCurrentAbTagColor(name)
+                : Theme.of(context).colorScheme.background,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          margin: _margin,
+          padding: _padding,
+          child: IntrinsicWidth(
+            child: Row(
+              children: [
+                if (!isUnTagged)
+                  Container(
+                    width: _radius,
+                    height: _radius,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: tags.contains(name)
+                          ? Colors.white
+                          : gFFI.abModel.getCurrentAbTagColor(name),
+                    ),
+                  ).marginOnly(right: _radius / 2),
+                Expanded(
+                  child: Text(
+                    _label(name),
+                    style: TextStyle(
+                      overflow: TextOverflow.ellipsis,
+                      color: tags.contains(name) ? Colors.white : null,
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          )),
+          ),
+        ),
+      ),
     );
   }
 
@@ -857,8 +907,17 @@ class AddressBookTag extends StatelessWidget {
             ColorPickerType.wheel: translate("HSV Color"),
           },
           actionButtons: ColorPickerActionButtons(
-              dialogOkButtonLabel: translate("OK"),
-              dialogCancelButtonLabel: translate("Cancel")),
+            dialogOkButtonLabel: translate("OK"),
+            dialogCancelButtonLabel: translate("Cancel"),
+            okIcon: Symbols.check,
+            closeIcon: Symbols.close,
+          ),
+          copyPasteBehavior: const ColorPickerCopyPasteBehavior(
+            copyIcon: Symbols.content_copy,
+            pasteIcon: Symbols.content_paste,
+          ),
+          selectedColorIcon: Symbols.check,
+          editIcon: Symbols.edit,
           showColorCode: true,
         );
         if (oldColor != newColor) {

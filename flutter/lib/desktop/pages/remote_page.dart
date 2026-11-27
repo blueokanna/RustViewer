@@ -2,7 +2,7 @@ import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
 
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
@@ -53,7 +53,7 @@ class RemotePage extends StatefulWidget {
 
   final String id;
   final SessionID? sessionId;
-  final int? tabWindowId;
+  final String? tabWindowId;
   final int? display;
   final List<int>? displays;
   final String? password;
@@ -84,7 +84,7 @@ class RemotePage extends StatefulWidget {
 class _RemotePageState extends State<RemotePage>
     with
         AutomaticKeepAliveClientMixin,
-        MultiWindowListener,
+        WindowListener,
         WidgetsBindingObserver,
         TickerProviderStateMixin {
   Timer? _timer;
@@ -192,7 +192,7 @@ class _RemotePageState extends State<RemotePage>
       _zoomCursor.value = bind.sessionGetToggleOptionSync(
           sessionId: sessionId, arg: kOptionZoomCursor);
     });
-    DesktopMultiWindow.addListener(this);
+    windowManager.addListener(this);
     // if (!_isCustomCursorInited) {
     //   customCursorController.registerNeedUpdateCursorCallback(
     //       (String? lastKey, String? currentKey) async {
@@ -667,7 +667,7 @@ class _RemotePageState extends State<RemotePage>
       // enterOrLeave() is already called previously in _releaseMacOSRemoteInput() for macOS.
       _ffi.inputModel.enterOrLeave(false);
     }
-    DesktopMultiWindow.removeListener(this);
+    windowManager.removeListener(this);
     _ffi.dialogManager.hideMobileActionsOverlay();
     _ffi.imageModel.disposeImage();
     _ffi.cursorModel.disposeImages();

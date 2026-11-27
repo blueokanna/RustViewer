@@ -10,7 +10,7 @@ build = "build.rs"
 
 [dependencies]
 brotli = "3.4"
-dirs = "5.0"
+dirs.workspace = true
 md5 = "0.7"
 winapi = { version = "0.3", features = ["winbase", "libloaderapi", "winuser"] }
 
@@ -24,15 +24,8 @@ windows = { version = "0.61", features = [
     "Win32_System_SystemInformation",
 ] }
 
-[package.metadata.winres]
-LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
-ProductName = "RustViewer"
-OriginalFilename = "rustviewer.exe"
-FileDescription = "RustViewer Remote Desktop"
-#ProductVersion = ""
-
 [target.'cfg(target_os="windows")'.build-dependencies]
-winres = "0.1"
+winresource.workspace = true
 winapi = { version = "0.3", features = [ "winnt", "pdh", "synchapi" ] }
 
 

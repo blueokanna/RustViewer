@@ -1,3 +1,5 @@
+#[cfg(windows)]
+use super::transport::{PipeSecurity, Server};
 use crate::ipc::{Connection, ConnectionTmpl};
 #[cfg(all(windows, not(feature = "flutter")))]
 use hbb_common::sha2::{Digest, Sha256};
@@ -8,8 +10,6 @@ use hbb_common::{
     libc,
     tokio::io::{AsyncRead, AsyncWrite},
 };
-#[cfg(windows)]
-use parity_tokio_ipc::SecurityAttributes;
 #[cfg(windows)]
 use std::io;
 #[cfg(all(windows, not(feature = "flutter")))]
@@ -36,21 +36,22 @@ pub(crate) fn should_allow_everyone_create_on_windows(postfix: &str) -> bool {
 
 #[cfg(windows)]
 #[inline]
-pub(crate) fn portable_service_listener_security_attributes() -> io::Result<SecurityAttributes> {
+pub(super) fn portable_service_listener_security_attributes() -> io::Result<PipeSecurity> {
     let user_sid = crate::platform::windows::current_process_user_sid_string().map_err(|err| {
         io::Error::new(
             io::ErrorKind::Other,
             format!("failed to resolve current process SID: {}", err),
         )
     })?;
-    debug_assert!(
-        user_sid.starts_with("S-1-")
-            && user_sid
-                .bytes()
-                .all(|byte| byte.is_ascii_digit() || byte == b'-'),
-        "current_process_user_sid_string returned a non-SDDL SID: {}",
-        user_sid
-    );
+    if !user_sid.strip_prefix("S-1-").is_some_and(|sid| {
+        sid.split('-')
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+    }) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "current process user SID is invalid",
+        ));
+    }
     // SDDL:
     // - `D:P`                => protected DACL (no inherited ACEs)
     // - `(A;;GA;;;SY)`       => allow GENERIC_ALL to LocalSystem
@@ -59,7 +60,7 @@ pub(crate) fn portable_service_listener_security_attributes() -> io::Result<Secu
     // - Security Descriptor String Format: https://learn.microsoft.com/en-us/windows/win32/secauthz/security-descriptor-string-format
     // - ACE strings in SDDL: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings
     let sddl = format!("D:P(A;;GA;;;SY)(A;;GA;;;{user_sid})");
-    SecurityAttributes::from_sddl(&sddl).map_err(|err| {
+    PipeSecurity::from_sddl(&sddl).map_err(|err| {
         io::Error::new(
             io::ErrorKind::Other,
             format!(
@@ -730,7 +731,7 @@ where
 }
 
 #[cfg(windows)]
-impl ConnectionTmpl<parity_tokio_ipc::Connection> {
+impl ConnectionTmpl<Server> {
     fn peer_pid(&self) -> Option<u32> {
         let pipe_handle = self.inner.get_ref().as_raw_handle();
         if pipe_handle.is_null() {

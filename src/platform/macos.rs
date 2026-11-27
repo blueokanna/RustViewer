@@ -13,14 +13,14 @@ use core_foundation::{
     dictionary::CFDictionaryRef,
     string::CFStringRef,
 };
-use core_graphics::{
-    display::{kCGNullWindowID, kCGWindowListOptionOnScreenOnly, CGWindowListCopyWindowInfo},
-    window::{kCGWindowName, kCGWindowOwnerPID},
+use core_graphics::window::{
+    CGWindowListCopyWindowInfo, kCGNullWindowID, kCGWindowListOptionOnScreenOnly, kCGWindowName,
+    kCGWindowOwnerPID,
 };
 use hbb_common::{
     anyhow::anyhow,
     bail, log,
-    sysinfo::{Pid, Process, ProcessRefreshKind, System},
+    sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind},
 };
 use base::message_proto::{DisplayInfo, Resolution};
 use include_dir::{include_dir, Dir};
@@ -28,7 +28,6 @@ use objc::rc::autoreleasepool;
 use objc::{class, msg_send, sel, sel_impl};
 use scrap::{libc::c_void, quartz::ffi::*};
 use std::{
-    collections::HashMap,
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -1917,9 +1916,7 @@ fn get_server_start_time_of(p: &Process, path: &Path) -> Option<i64> {
     if &cmd[1] != "--server" {
         return None;
     }
-    let Ok(cur) = std::fs::canonicalize(p.exe()) else {
-        return None;
-    };
+    let cur = std::fs::canonicalize(p.exe()?).ok()?;
     if &cur != path {
         return None;
     }
@@ -1929,7 +1926,13 @@ fn get_server_start_time_of(p: &Process, path: &Path) -> Option<i64> {
 #[inline]
 #[allow(dead_code)]
 fn get_server_start_time(sys: &mut System, path: &Path) -> Option<(i64, Pid)> {
-    sys.refresh_processes_specifics(ProcessRefreshKind::new());
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing()
+            .with_cmd(UpdateKind::Always)
+            .with_exe(UpdateKind::Always),
+    );
     for (_, p) in sys.processes() {
         if let Some(t) = get_server_start_time_of(p, path) {
             return Some((t, p.pid() as _));
@@ -1943,6 +1946,21 @@ pub fn handle_application_should_open_untitled_file() {
     let x = std::env::args().nth(1).unwrap_or_default();
     if x == "--server" || x == "--cm" || x == "--tray" {
         std::thread::spawn(move || crate::handle_url_scheme("".to_lowercase()));
+    }
+}
+
+pub(crate) fn handle_tao_application_event<T>(event: &tao::event::Event<'_, T>) {
+    match event {
+        tao::event::Event::Opened { urls } => {
+            for url in urls {
+                let url = url.to_string();
+                std::thread::spawn(move || crate::handle_url_scheme(url));
+            }
+        }
+        tao::event::Event::Reopen { .. } => {
+            std::thread::spawn(|| crate::handle_url_scheme(String::new()));
+        }
+        _ => {}
     }
 }
 
@@ -2070,25 +2088,32 @@ pub fn elevate(args: Vec<&str>, prompt: &str) -> ResultType<bool> {
     }
 }
 
-pub struct WakeLock(Option<keepawake::AwakeHandle>);
+pub struct WakeLock {
+    _system: Option<keepawake::KeepAwake>,
+    display: Option<keepawake::KeepAwake>,
+}
 
 impl WakeLock {
     pub fn new(display: bool, idle: bool, sleep: bool) -> Self {
-        WakeLock(
-            keepawake::Builder::new()
-                .display(display)
-                .idle(idle)
-                .sleep(sleep)
-                .create()
-                .ok(),
-        )
+        let system = keepawake::Builder::default().idle(idle).sleep(sleep).create()
+            .inspect_err(|err| log::warn!("Failed to acquire system power assertion: {err}"))
+            .ok();
+        let mut lock = Self { _system: system, display: None };
+        if let Err(err) = lock.set_display(display) {
+            log::warn!("Failed to acquire display power assertion: {err}");
+        }
+        lock
     }
 
     pub fn set_display(&mut self, display: bool) -> ResultType<()> {
-        self.0
-            .as_mut()
-            .map(|h| h.set_display(display))
-            .ok_or(anyhow!("no AwakeHandle"))?
+        if display != self.display.is_some() {
+            self.display = if display {
+                Some(keepawake::Builder::default().display(true).create()?)
+            } else {
+                None
+            };
+        }
+        Ok(())
     }
 }
 

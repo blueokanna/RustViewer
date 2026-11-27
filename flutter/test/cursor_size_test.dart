@@ -17,12 +17,13 @@ import 'package:provider/provider.dart';
 
 class _Canvas extends ChangeNotifier implements CanvasModel {
   _Canvas(String style)
-      : viewStyle = ViewStyle(
-            style: style,
-            width: 200,
-            height: 160,
-            displayWidth: 400,
-            displayHeight: 320);
+    : viewStyle = ViewStyle(
+        style: style,
+        width: 200,
+        height: 160,
+        displayWidth: 400,
+        displayHeight: 320,
+      );
   @override
   final ViewStyle viewStyle;
   @override
@@ -91,20 +92,43 @@ void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   final channel = Platform.isWindows
       ? SystemChannels.mouseCursor
-      : const MethodChannel('flutter_custom_cursor');
+      : const MethodChannel('com.blue.rustviewer/cursor');
   final registrations = <Map<dynamic, dynamic>>[];
+  final methods = <String>[];
   setUp(() {
     registrations.clear();
-    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
-        (call) async {
+    methods.clear();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      methods.add(call.method);
       if (!call.method.startsWith('createCustomCursor')) return null;
       final args = call.arguments as Map<dynamic, dynamic>;
       registrations.add(args);
       return args['name'];
     });
   });
-  tearDown(() =>
-      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+  tearDown(
+    () =>
+        binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+  );
+  test('remote cursor creates, activates and deletes the same entry', () async {
+    final ffi = _FFI(_Canvas(kRemoteViewStyleAdaptive));
+    final cursor = _Cursor(_data((16, 16)), ffi);
+    addTearDown(ffi.canvasModel.dispose);
+    addTearDown(cursor.dispose);
+    final remote = buildCursorOfCache(cursor, 1.0, cursor.cache);
+    final session = remote.createSession(0);
+    addTearDown(session.dispose);
+    await session.activate();
+    await deleteCustomCursor(cursor.cachedKeys.single);
+    final suffix = Platform.isWindows ? '/windows' : '';
+    expect(methods, [
+      'createCustomCursor$suffix',
+      'setCustomCursor$suffix',
+      'deleteCustomCursor$suffix',
+    ]);
+  });
   for (final scenario in [
     ((4, 64), 0.5, (2, 32)),
     ((64, 4), 0.5, (32, 2)),
@@ -113,11 +137,15 @@ void main() {
     ((4, 64), 1.0, (4, 64)),
     ((1, 512), 10.0, (2, 1024)),
   ]) {
-    test('native cursor size $scenario',
-        () => _checkSize(scenario, registrations));
+    test(
+      'native cursor size $scenario',
+      () => _checkSize(scenario, registrations),
+    );
   }
-  test('native raster boundaries rebuild buffers and distinguish cache keys',
-      () => _checkRasterTransitions(registrations));
+  test(
+    'native raster boundaries rebuild buffers and distinguish cache keys',
+    () => _checkRasterTransitions(registrations),
+  );
   test('cursor resize limits preserve the last valid raster', () async {
     for (final size in [(30, 20), (20, 30)]) {
       await _checkResizeLimits(size, registrations);
@@ -128,17 +156,21 @@ void main() {
     ([128, 0, 0, 128], 128),
     ([255, 0, 0, 255, 0, 0, 0, 0], 127),
   ]) {
-    test('Windows peer cursor alpha survives resizing $pattern',
-        () => _checkWindowsPeerAlpha(pattern, registrations));
+    test(
+      'Windows peer cursor alpha survives resizing $pattern',
+      () => _checkWindowsPeerAlpha(pattern, registrations),
+    );
   }
   for (final style in [
     kRemoteViewStyleOriginal,
     kRemoteViewStyleAdaptive,
-    kRemoteViewStyleCustom
+    kRemoteViewStyleCustom,
   ]) {
     for (final zoom in [false, true]) {
-      testWidgets('$style zoom=$zoom follows the live DPR and peer scale',
-          (tester) => _checkView(tester, (style, zoom), registrations));
+      testWidgets(
+        '$style zoom=$zoom follows the live DPR and peer scale',
+        (tester) => _checkView(tester, (style, zoom), registrations),
+      );
     }
   }
 }
@@ -150,17 +182,18 @@ CursorData _data((int, int) size, {Offset hotspot = Offset.zero}) {
   }
   image.getPixel(0, 0).setRgba(255, 0, 0, 128);
   return CursorData(
-      peerId: 'size',
-      id: '$size',
-      image: image,
-      scale: 1,
-      data: Platform.isWindows
-          ? image.getBytes(order: img.ChannelOrder.bgra)
-          : Uint8List.fromList(img.encodePng(image)),
-      hotxOrigin: hotspot.dx,
-      hotyOrigin: hotspot.dy,
-      width: size.$1,
-      height: size.$2);
+    peerId: 'size',
+    id: '$size',
+    image: image,
+    scale: 1,
+    data: Platform.isWindows
+        ? image.getBytes(order: img.ChannelOrder.bgra)
+        : Uint8List.fromList(img.encodePng(image)),
+    hotxOrigin: hotspot.dx,
+    hotyOrigin: hotspot.dy,
+    width: size.$1,
+    height: size.$2,
+  );
 }
 
 Future<void> _dispose(CursorModel cursor) async {
@@ -171,7 +204,9 @@ Future<void> _dispose(CursorModel cursor) async {
 }
 
 Future<void> _checkWindowsPeerAlpha(
-    (List<int>, int) pattern, List<Map<dynamic, dynamic>> registrations) async {
+  (List<int>, int) pattern,
+  List<Map<dynamic, dynamic>> registrations,
+) async {
   const sourceSize = 64;
   const dpr = 2.0;
   const channels = 4;
@@ -187,8 +222,12 @@ Future<void> _checkWindowsPeerAlpha(
     'hoty': '0',
     'width': '$sourceSize',
     'height': '$sourceSize',
-    'colors': jsonEncode(List.generate(sourceSize * sourceSize * channels,
-        (i) => pattern.$1[i % pattern.$1.length])),
+    'colors': jsonEncode(
+      List.generate(
+        sourceSize * sourceSize * channels,
+        (i) => pattern.$1[i % pattern.$1.length],
+      ),
+    ),
   });
   buildCursorOfCache(cursor, 1.0 / dpr, cursor.cache);
   await Future<void>.delayed(Duration.zero);
@@ -198,14 +237,18 @@ Future<void> _checkWindowsPeerAlpha(
   final bytes = args['buffer'] as Uint8List;
   if (Platform.isWindows) {
     expect(bytes.sublist(0, channels), [0, 0, pattern.$2, pattern.$2]);
+  } else if (Platform.isLinux) {
+    expect(bytes.sublist(0, channels), [255, 0, 0, pattern.$2]);
   } else {
     final pixel = img.decodePng(bytes)!.getPixel(0, 0);
     expect([pixel.r, pixel.g, pixel.b, pixel.a], [255, 0, 0, pattern.$2]);
   }
 }
 
-Future<void> _checkSize(((int, int), double, (int, int)) scenario,
-    List<Map<dynamic, dynamic>> registrations) async {
+Future<void> _checkSize(
+  ((int, int), double, (int, int)) scenario,
+  List<Map<dynamic, dynamic>> registrations,
+) async {
   final ffi = _FFI(_Canvas(kRemoteViewStyleAdaptive));
   final cursor = _Cursor(_data(scenario.$1), ffi);
   addTearDown(() => _dispose(cursor));
@@ -214,25 +257,42 @@ Future<void> _checkSize(((int, int), double, (int, int)) scenario,
   await Future<void>.delayed(Duration.zero);
   final (width, height) = scenario.$3;
   expect(
-      (cursor.cache.rasterWidth, cursor.cache.rasterHeight), (width, height));
+    (cursor.cache.rasterWidth, cursor.cache.rasterHeight),
+    (width, height),
+  );
   final args = registrations.single;
   final padded = Platform.isLinux && width != height;
   final side = width > height ? width : height;
   _expectSize(args, (padded ? side : width, padded ? side : height));
   if (padded) {
-    final bitmap = img.decodePng(args['buffer'] as Uint8List)!;
-    final artwork =
-        img.copyCrop(bitmap, x: 0, y: 0, width: width, height: height);
-    expect(artwork.getBytes(), img.decodePng(cursor.cache.data!)!.getBytes());
-    expect(bitmap.where((p) => p.x >= width || p.y >= height).map((p) => p.a),
-        everyElement(0));
+    final bitmap = img.Image.fromBytes(
+      width: side,
+      height: side,
+      bytes: (args['buffer'] as Uint8List).buffer,
+      order: img.ChannelOrder.rgba,
+    );
+    final artwork = img.copyCrop(
+      bitmap,
+      x: 0,
+      y: 0,
+      width: width,
+      height: height,
+    );
+    expect(
+      artwork.getBytes(order: img.ChannelOrder.rgba),
+      img.decodePng(cursor.cache.data!)!.getBytes(order: img.ChannelOrder.rgba),
+    );
+    expect(
+      bitmap.where((p) => p.x >= width || p.y >= height).map((p) => p.a),
+      everyElement(0),
+    );
   }
 }
 
 void _expectSize(Map<dynamic, dynamic> args, (int, int) expected) {
   expect((args['width'], args['height']), expected);
   final bytes = args['buffer'] as Uint8List;
-  if (Platform.isWindows) {
+  if (Platform.isWindows || Platform.isLinux) {
     const channels = 4;
     expect(bytes.length, expected.$1 * expected.$2 * channels);
   } else {
@@ -242,7 +302,8 @@ void _expectSize(Map<dynamic, dynamic> args, (int, int) expected) {
 }
 
 Future<void> _checkRasterTransitions(
-    List<Map<dynamic, dynamic>> registrations) async {
+  List<Map<dynamic, dynamic>> registrations,
+) async {
   const delta = 3e-8;
   const scaleAboveOne = (2.25 / 1.75) / 2.25 * 1.75;
   final ffi = _FFI(_Canvas(kRemoteViewStyleAdaptive));
@@ -261,13 +322,17 @@ Future<void> _checkRasterTransitions(
     await Future<void>.delayed(Duration.zero);
     final key = cursor.cache.updateGetKey(scale);
     _expectSize(
-        registrations.singleWhere((args) => args['name'] == key), expected);
+      registrations.singleWhere((args) => args['name'] == key),
+      expected,
+    );
   }
   expect(registrations.length, 4);
 }
 
 Future<void> _checkResizeLimits(
-    (int, int) size, List<Map<dynamic, dynamic>> registrations) async {
+  (int, int) size,
+  List<Map<dynamic, dynamic>> registrations,
+) async {
   const maxSide = 1024;
   const sourceLongEdge = 30;
   const validScale = maxSide / sourceLongEdge;
@@ -279,12 +344,18 @@ Future<void> _checkResizeLimits(
   buildCursorOfCache(cursor, validScale, cursor.cache);
   await Future<void>.delayed(Duration.zero);
   final raster = ((size.$1 * validScale).ceil(), (size.$2 * validScale).ceil());
-  final expectedHotspot =
-      (hotspot.dx * raster.$1 / size.$1, hotspot.dy * raster.$2 / size.$2);
+  final expectedHotspot = (
+    hotspot.dx * raster.$1 / size.$1,
+    hotspot.dy * raster.$2 / size.$2,
+  );
   _expectSize(
-      registrations.single, Platform.isLinux ? (maxSide, maxSide) : raster);
-  expect((registrations.single['hotX'], registrations.single['hotY']),
-      expectedHotspot);
+    registrations.single,
+    Platform.isLinux ? (maxSide, maxSide) : raster,
+  );
+  expect((
+    registrations.single['hotX'],
+    registrations.single['hotY'],
+  ), expectedHotspot);
   // Fail on a small allocation before reaching unsafe sizes without the guard.
   for (final scale in [
     (maxSide + 1) / sourceLongEdge,
@@ -303,8 +374,10 @@ Future<void> _checkResizeLimits(
   buildCursorOfCache(cursor, 1.0, cursor.cache);
   await Future<void>.delayed(Duration.zero);
   expect(cursor.cache.scale, 1.0);
-  _expectSize(registrations.last,
-      Platform.isLinux ? (sourceLongEdge, sourceLongEdge) : size);
+  _expectSize(
+    registrations.last,
+    Platform.isLinux ? (sourceLongEdge, sourceLongEdge) : size,
+  );
 }
 
 const _viewCases = [
@@ -313,8 +386,11 @@ const _viewCases = [
   (2.0, kPeerPlatformMacOS, 1.0),
 ];
 
-Future<void> _checkView(WidgetTester tester, (String, bool) mode,
-    List<Map<dynamic, dynamic>> registrations) async {
+Future<void> _checkView(
+  WidgetTester tester,
+  (String, bool) mode,
+  List<Map<dynamic, dynamic>> registrations,
+) async {
   const sourceSize = 64, customScale = 4.0;
   final canvas = _Canvas(mode.$1);
   final ffi = _FFI(canvas);
@@ -331,32 +407,36 @@ Future<void> _checkView(WidgetTester tester, (String, bool) mode,
     canvas.scale = mode.$1 == kRemoteViewStyleCustom
         ? customScale / dpr
         : mode.$1 == kRemoteViewStyleOriginal
-            ? 1.0 / dpr
-            : canvas.viewStyle.scale;
+        ? 1.0 / dpr
+        : canvas.viewStyle.scale;
     tester.view.devicePixelRatio = dpr;
-    await tester.pumpWidget(MediaQuery(
-      data: MediaQueryData(devicePixelRatio: dpr),
-      child: MultiProvider(
-        providers: [
-          ChangeNotifierProvider<ImageModel>(create: (_) => _Image()),
-          ChangeNotifierProvider<CanvasModel>.value(value: canvas),
-          ChangeNotifierProvider<CursorModel>.value(value: cursor),
-        ],
-        child: ImagePaint(
-          ffi: ffi,
-          id: 'size',
-          zoomCursor: mode.$2.obs,
-          cursorOverImage: true.obs,
-          keyboardEnabled: true.obs,
-          remoteCursorMoved: false.obs,
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(devicePixelRatio: dpr),
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ImageModel>(create: (_) => _Image()),
+            ChangeNotifierProvider<CanvasModel>.value(value: canvas),
+            ChangeNotifierProvider<CursorModel>.value(value: cursor),
+          ],
+          child: ImagePaint(
+            ffi: ffi,
+            id: 'size',
+            zoomCursor: mode.$2.obs,
+            cursorOverImage: true.obs,
+            keyboardEnabled: true.obs,
+            remoteCursorMoved: false.obs,
+          ),
         ),
       ),
-    ));
-    final video = tester.widget<CustomPaint>(find.byType(CustomPaint)).painter
-        as ImagePainter;
+    );
+    final video =
+        tester.widget<CustomPaint>(find.byType(CustomPaint)).painter
+            as ImagePainter;
     final scale = video.scale * (mode.$2 ? 1.0 : 1.0 / (canvas.scale * dpr));
     final size = sourceSize * (peer == kPeerPlatformMacOS ? peerScale : 1.0);
-    final w = peer == kPeerPlatformMacOS &&
+    final w =
+        peer == kPeerPlatformMacOS &&
             !mode.$2 &&
             mode.$1 != kRemoteViewStyleOriginal
         ? (sourceSize * (Platform.isWindows ? dpr : 1.0)).ceil()

@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -285,7 +286,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
         appBar: AppBar(
           leading: Row(children: [
             IconButton(
-                icon: Icon(Icons.close),
+                icon: Icon(Symbols.close),
                 onPressed: () => clientClose(gFFI.sessionId, gFFI)),
           ]),
           centerTitle: true,
@@ -303,7 +304,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
             fontSize: 15,
             iconSize: 18,
             labels: [translate("Local"), translate("Remote")],
-            icons: [Icons.phone_android_sharp, Icons.screen_share],
+            icons: [Symbols.phone_android, Symbols.screen_share],
             onToggle: (index) {
               final current = showLocal ? 0 : 1;
               if (index != current) {
@@ -314,13 +315,13 @@ class _FileManagerPageState extends State<FileManagerPage> {
           actions: [
             PopupMenuButton<String>(
                 tooltip: "",
-                icon: Icon(Icons.more_vert),
+                icon: Icon(Symbols.more_vert),
                 itemBuilder: (context) {
                   return [
                     PopupMenuItem(
                       child: Row(
                         children: [
-                          Icon(Icons.refresh,
+                          Icon(Symbols.refresh,
                               color: Theme.of(context).iconTheme.color),
                           SizedBox(width: 5),
                           Text(translate("Refresh File"))
@@ -334,7 +335,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
                         value: "import",
                         child: Row(
                           children: [
-                            Icon(Icons.add_to_drive,
+                            Icon(Symbols.add_to_drive,
                                 color: Theme.of(context).iconTheme.color),
                             SizedBox(width: 5),
                             Text(translate("Add"))
@@ -347,7 +348,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
                         value: "import_folder",
                         child: Row(
                           children: [
-                            Icon(Icons.create_new_folder_outlined,
+                            Icon(Symbols.create_new_folder,
                                 color: Theme.of(context).iconTheme.color),
                             SizedBox(width: 5),
                             Text(translate("Import Folder"))
@@ -360,7 +361,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
                         value: "export_logs",
                         child: Row(
                           children: [
-                            Icon(Icons.article_outlined,
+                            Icon(Symbols.article,
                                 color: Theme.of(context).iconTheme.color),
                             SizedBox(width: 5),
                             Text(translate("Export Logs"))
@@ -371,7 +372,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
                       enabled: currentDir.path != "/",
                       child: Row(
                         children: [
-                          Icon(Icons.check,
+                          Icon(Symbols.check,
                               color: Theme.of(context).iconTheme.color),
                           SizedBox(width: 5),
                           Text(translate("Multi Select"))
@@ -383,7 +384,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
                       enabled: currentDir.path != "/",
                       child: Row(
                         children: [
-                          Icon(Icons.folder_outlined,
+                          Icon(Symbols.folder,
                               color: Theme.of(context).iconTheme.color),
                           SizedBox(width: 5),
                           Text(translate("Create Folder"))
@@ -397,8 +398,8 @@ class _FileManagerPageState extends State<FileManagerPage> {
                         children: [
                           Icon(
                               currentOptions.showHidden
-                                  ? Icons.check_box_outlined
-                                  : Icons.check_box_outline_blank,
+                                  ? Symbols.check_box
+                                  : Symbols.check_box_outline_blank,
                               color: Theme.of(context).iconTheme.color),
                           SizedBox(width: 5),
                           Text(translate("Show Hidden Files"))
@@ -505,7 +506,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
             selectedItems.items.isEmpty ||
             selectMode.value.eq(showLocal)) {
           return BottomSheetBody(
-              leading: Icon(Icons.check),
+              leading: Icon(Symbols.check),
               title: translate("Selected"),
               text: selectedItemsLen + localLabel,
               onCanceled: () {
@@ -521,23 +522,23 @@ class _FileManagerPageState extends State<FileManagerPage> {
                       selectedItems!.items.single.isFile)
                     IconButton(
                       tooltip: translate("Save as"),
-                      icon: Icon(Icons.save_alt),
+                      icon: Icon(Symbols.save_alt),
                       onPressed: () =>
                           _exportFile(selectedItems!.items.single),
                     )
                   else
                     IconButton(
                       tooltip: translate("Export"),
-                      icon: Icon(Icons.drive_folder_upload),
+                      icon: Icon(Symbols.drive_folder_upload),
                       onPressed: () => _exportItems(selectedItems!),
                     ),
                 ],
                 IconButton(
-                  icon: Icon(Icons.compare_arrows),
+                  icon: Icon(Symbols.compare_arrows),
                   onPressed: () => setState(() => showLocal = !showLocal),
                 ),
                 IconButton(
-                  icon: Icon(Icons.delete_forever),
+                  icon: Icon(Symbols.delete_forever),
                   onPressed: selectedItems != null
                       ? () async {
                           if (selectedItems.items.isNotEmpty) {
@@ -552,7 +553,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
               ]);
         } else {
           return BottomSheetBody(
-              leading: Icon(Icons.input),
+              leading: Icon(Symbols.input),
               title: translate("Paste here?"),
               text: selectedItemsLen + localLabel,
               onCanceled: () {
@@ -562,11 +563,11 @@ class _FileManagerPageState extends State<FileManagerPage> {
               },
               actions: [
                 IconButton(
-                  icon: Icon(Icons.compare_arrows),
+                  icon: Icon(Symbols.compare_arrows),
                   onPressed: () => setState(() => showLocal = !showLocal),
                 ),
                 IconButton(
-                  icon: Icon(Icons.paste),
+                  icon: Icon(Symbols.content_paste),
                   onPressed: () {
                     selectMode.value = SelectMode.none;
                     final otherSide = showLocal
@@ -606,14 +607,14 @@ class _FileManagerPageState extends State<FileManagerPage> {
           );
         case JobState.done:
           return BottomSheetBody(
-            leading: Icon(Icons.check),
+            leading: Icon(Symbols.check),
             title: "${translate("Successful")}!",
             text: activeJob.display(),
             onCanceled: () => jobTable.clear(),
           );
         case JobState.error:
           return BottomSheetBody(
-            leading: Icon(Icons.error),
+            leading: Icon(Symbols.error),
             title: "${translate("Error")}!",
             text: "",
             onCanceled: () => jobTable.clear(),
@@ -705,21 +706,14 @@ class _FileManagerViewState extends State<FileManagerView> {
             }();
             return Card(
               child: ListTile(
-                leading: entries[index].isDrive
-                    ? Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Image(
-                            image: iconHardDrive,
-                            fit: BoxFit.scaleDown,
-                            color: Theme.of(context)
-                                .iconTheme
-                                .color
-                                ?.withOpacity(0.7)))
-                    : Icon(
-                        entries[index].isFile
-                            ? Icons.feed_outlined
-                            : Icons.folder,
-                        size: 40),
+                leading: Icon(
+                  entries[index].isDrive
+                      ? Symbols.hard_drive
+                      : entries[index].isFile
+                          ? Symbols.description
+                          : Symbols.folder,
+                  size: 28,
+                ),
                 title: Text(entries[index].name),
                 selected: selected,
                 subtitle: entries[index].isDrive
@@ -744,7 +738,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                             })
                         : PopupMenuButton<String>(
                             tooltip: "",
-                            icon: Icon(Icons.more_vert),
+                            icon: Icon(Symbols.more_vert),
                             itemBuilder: (context) {
                               return [
                                 PopupMenuItem(
@@ -852,23 +846,23 @@ class _FileManagerViewState extends State<FileManagerView> {
                 }
                 controller.openDirectory(path);
               }),
-              divider: Icon(Icons.chevron_right),
+              divider: Icon(Symbols.chevron_right),
               overflow: ScrollableOverflow(controller: _breadCrumbScroller),
             );
           })),
           Row(
             children: [
               IconButton(
-                icon: Icon(Icons.arrow_back),
+                icon: Icon(Symbols.arrow_back),
                 onPressed: controller.goBack,
               ),
               IconButton(
-                icon: Icon(Icons.arrow_upward),
+                icon: Icon(Symbols.arrow_upward),
                 onPressed: controller.goToParentDirectory,
               ),
               PopupMenuButton<SortBy>(
                   tooltip: "",
-                  icon: Icon(Icons.sort),
+                  icon: Icon(Symbols.sort),
                   itemBuilder: (context) {
                     return SortBy.values
                         .map((e) => PopupMenuItem(
@@ -921,7 +915,7 @@ class _FileManagerViewState extends State<FileManagerView> {
     final breadCrumbList = [
       BreadCrumbItem(
           content: IconButton(
-        icon: Icon(Icons.home_filled),
+        icon: Icon(Symbols.home_filled),
         onPressed: onHome,
       ))
     ];
@@ -983,7 +977,7 @@ class BottomSheetBody extends StatelessWidget {
                   ),
                   Row(children: () {
                     _actions.add(IconButton(
-                      icon: Icon(Icons.cancel_outlined),
+                      icon: Icon(Symbols.cancel),
                       onPressed: onCanceled,
                     ));
                     return _actions;

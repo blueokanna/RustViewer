@@ -122,8 +122,10 @@ pub struct Display(dxgi::Display);
 
 impl Display {
     pub fn primary() -> io::Result<Display> {
-        // not implemented yet
-        Err(NotFound.into())
+        Self::all()?
+            .into_iter()
+            .find(Self::is_primary)
+            .ok_or_else(|| NotFound.into())
     }
 
     pub fn all() -> io::Result<Vec<Display>> {

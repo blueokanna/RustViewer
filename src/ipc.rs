@@ -1,4 +1,5 @@
 mod wire;
+mod transport;
 #[path = "ipc/auth.rs"]
 mod ipc_auth;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -77,9 +78,11 @@ use ipc_fs::{
 // Gated with the module that uses it, so a `drm`-less build does not carry an unused import.
 #[cfg(all(target_os = "linux", feature = "drm"))]
 use ipc_fs::remove_ipc_entry_via_secure_parent_fd;
-use parity_tokio_ipc::{
-    Connection as Conn, ConnectionClient as ConnClient, Endpoint, Incoming, SecurityAttributes,
-};
+pub(crate) use transport::Client as ConnClient;
+use transport::Server as Conn;
+pub use transport::Incoming;
+#[cfg(windows)]
+use transport::PipeSecurity;
 use nextjson::{NsonDeserialize, NsonSerialize};
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::cell::Cell;
@@ -745,36 +748,27 @@ pub async fn new_listener(postfix: &str) -> ResultType<Incoming> {
     ) {
         scrub_secure_ipc_parent_dir(&path, postfix)?;
     }
-    let mut endpoint = Endpoint::new(path.clone());
-    let security_attrs = {
-        #[cfg(windows)]
-        {
-            if postfix == "_portable_service" {
-                portable_service_listener_security_attributes()
-            } else if should_allow_everyone_create_on_windows(postfix) {
-                SecurityAttributes::allow_everyone_create()
-            } else {
-                Ok(SecurityAttributes::empty())
+    #[cfg(windows)]
+    let listener = {
+        let security = if postfix == "_portable_service" {
+            Some(portable_service_listener_security_attributes()?)
+        } else if should_allow_everyone_create_on_windows(postfix) {
+            // World SID, with the existing GENERIC_READ and GENERIC_WRITE mask.
+            match PipeSecurity::from_sddl("D:(A;;GRGW;;;WD)") {
+                Ok(security) => Some(security),
+                Err(err) => {
+                    log::error!("Failed to set ipc{} security: {}", postfix, err);
+                    None
+                }
             }
-        }
-        #[cfg(not(windows))]
-        {
-            SecurityAttributes::allow_everyone_create()
-        }
+        } else {
+            None
+        };
+        Incoming::bind(&path, security)
     };
-    match security_attrs {
-        Ok(attr) => endpoint.set_security_attributes(attr),
-        Err(err) => {
-            log::error!("Failed to set ipc{} security: {}", postfix, err);
-            #[cfg(windows)]
-            if postfix == "_portable_service" {
-                // Fail closed for `_portable_service` when SDDL construction fails.
-                // This endpoint is security-critical and must not start with default ACLs.
-                return Err(err.into());
-            }
-        }
-    };
-    match endpoint.incoming() {
+    #[cfg(unix)]
+    let listener = Incoming::bind(&path);
+    match listener {
         Ok(incoming) => {
             if postfix == crate::POSTFIX_SERVICE {
                 log::info!("Started protected ipc service server: postfix={}", postfix);
@@ -1420,7 +1414,7 @@ where
 
 #[inline]
 async fn connect_with_path(ms_timeout: u64, path: &str) -> ResultType<ConnectionTmpl<ConnClient>> {
-    let client = timeout(ms_timeout, Endpoint::connect(path)).await??;
+    let client = timeout(ms_timeout, transport::connect(path)).await??;
     Ok(ConnectionTmpl::new(client))
 }
 
@@ -1460,11 +1454,16 @@ fn select_server_uid_for_user_main_ipc(
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 fn running_server_uids_for_current_exe() -> ResultType<Vec<u32>> {
+    use hbb_common::sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
     let current_exe = std::env::current_exe()?;
     let current_exe_path = std::fs::canonicalize(&current_exe)?;
-    let current_pid = hbb_common::sysinfo::Pid::from_u32(std::process::id());
-    let mut sys = hbb_common::sysinfo::System::new();
-    sys.refresh_processes();
+    let current_pid = Pid::from_u32(std::process::id());
+    let mut sys = System::new()?;
+    let refresh_kind = ProcessRefreshKind::nothing()
+        .with_exe(UpdateKind::Always)
+        .with_cmd(UpdateKind::Always)
+        .with_user(UpdateKind::Always);
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, refresh_kind);
     let mut server_uids = Vec::new();
     for process in sys.processes().values() {
         if process.pid() == current_pid {
@@ -1473,7 +1472,10 @@ fn running_server_uids_for_current_exe() -> ResultType<Vec<u32>> {
         if process.cmd().get(1).map_or(true, |arg| arg != "--server") {
             continue;
         }
-        let Ok(process_path) = std::fs::canonicalize(process.exe()) else {
+        let Some(exe) = process.exe() else {
+            continue;
+        };
+        let Ok(process_path) = std::fs::canonicalize(exe) else {
             continue;
         };
         if process_path != current_exe_path {
@@ -2221,7 +2223,7 @@ pub async fn get_terminal_session_count() -> ResultType<usize> {
     let mut last_err: Option<anyhow::Error> = None;
     for candidate_uid in candidate_uids {
         let socket_path = Config::ipc_path_for_uid(candidate_uid, "");
-        let connect_result = timeout(timeout_ms, Endpoint::connect(&socket_path))
+        let connect_result = timeout(timeout_ms, transport::connect(&socket_path))
             .await
             .map_err(|err| {
                 anyhow::anyhow!(

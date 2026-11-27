@@ -245,12 +245,8 @@ impl LockModesHandler {
         //     CGEventSourceStateID::CombinedSessionState,
         //     rdev::kVK_CapsLock,
         // );
-        let local_caps_enabled = unsafe {
-            let _lock = VIRTUAL_INPUT_MTX.lock();
-            VIRTUAL_INPUT_STATE
-                .as_ref()
-                .map_or(false, |input| input.capslock_down)
-        };
+        let local_caps_enabled = VIRTUAL_INPUT_STATE
+            .with_borrow(|state| state.as_ref().is_some_and(|input| input.capslock_down));
         if event_caps_enabled && !local_caps_enabled {
             press_capslock();
         } else if !event_caps_enabled && local_caps_enabled {
@@ -644,9 +640,12 @@ impl VirtualInputState {
 }
 
 #[cfg(target_os = "macos")]
-static mut VIRTUAL_INPUT_MTX: Mutex<()> = Mutex::new(());
-#[cfg(target_os = "macos")]
-static mut VIRTUAL_INPUT_STATE: Option<VirtualInputState> = None;
+thread_local! {
+    // Key handling, timed key releases and resets all run on the main queue.
+    static VIRTUAL_INPUT_STATE: std::cell::RefCell<Option<VirtualInputState>> = const {
+        std::cell::RefCell::new(None)
+    };
+}
 
 // First call set_uinput() will create keyboard and mouse clients.
 // The clients are ipc connections that must live shorter than tokio runtime.
@@ -1425,10 +1424,7 @@ pub fn handle_key(evt: &KeyEvent) {
 #[cfg(target_os = "macos")]
 #[inline]
 fn reset_input() {
-    unsafe {
-        let _lock = VIRTUAL_INPUT_MTX.lock();
-        VIRTUAL_INPUT_STATE = VirtualInputState::new();
-    }
+    VIRTUAL_INPUT_STATE.set(VirtualInputState::new());
 }
 
 #[cfg(target_os = "macos")]
@@ -1473,42 +1469,39 @@ fn sim_rdev_rawkey_virtual(code: u32, keydown: bool) {
 #[inline]
 #[cfg(target_os = "macos")]
 fn simulate_(event_type: &EventType) {
-    unsafe {
-        let _lock = VIRTUAL_INPUT_MTX.lock();
-        if let Some(input) = VIRTUAL_INPUT_STATE.as_ref() {
-            let _ = input.simulate(&event_type);
+    VIRTUAL_INPUT_STATE.with_borrow(|state| {
+        if let Some(input) = state {
+            let _ = input.simulate(event_type);
         }
-    }
+    });
 }
 
 #[inline]
 #[cfg(target_os = "macos")]
 fn press_capslock() {
     let caps_key = RdevKey::RawKey(rdev::RawKey::MacVirtualKeycode(rdev::kVK_CapsLock));
-    unsafe {
-        let _lock = VIRTUAL_INPUT_MTX.lock();
-        if let Some(input) = VIRTUAL_INPUT_STATE.as_mut() {
+    VIRTUAL_INPUT_STATE.with_borrow_mut(|state| {
+        if let Some(input) = state {
             if input.simulate(&EventType::KeyPress(caps_key)).is_ok() {
                 input.capslock_down = true;
                 key_sleep();
             }
         }
-    }
+    });
 }
 
 #[cfg(target_os = "macos")]
 #[inline]
 fn release_capslock() {
     let caps_key = RdevKey::RawKey(rdev::RawKey::MacVirtualKeycode(rdev::kVK_CapsLock));
-    unsafe {
-        let _lock = VIRTUAL_INPUT_MTX.lock();
-        if let Some(input) = VIRTUAL_INPUT_STATE.as_mut() {
+    VIRTUAL_INPUT_STATE.with_borrow_mut(|state| {
+        if let Some(input) = state {
             if input.simulate(&EventType::KeyRelease(caps_key)).is_ok() {
                 input.capslock_down = false;
                 key_sleep();
             }
         }
-    }
+    });
 }
 
 #[cfg(not(target_os = "macos"))]

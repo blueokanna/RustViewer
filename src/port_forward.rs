@@ -592,7 +592,6 @@ async fn run_forward(forward: Framed<TcpStream, BytesCodec>, stream: Stream) -> 
 #[cfg(test)]
 mod login_tests {
     use super::*;
-    use async_trait::async_trait;
     use hbb_common::{
         tcp::FramedStream,
         tokio::time::{sleep, Duration},
@@ -607,7 +606,6 @@ mod login_tests {
         pause: Duration,
     }
 
-    #[async_trait]
     impl Interface for Ui {
         fn send(&self, _data: Data) {}
         fn msgbox(&self, _msgtype: &str, _title: &str, _text: &str, _link: &str) {}

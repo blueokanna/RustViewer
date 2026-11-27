@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'package:auto_size_text/auto_size_text.dart';
@@ -98,7 +99,7 @@ class DraggableChatWindow extends StatelessWidget {
                     chatModel.hideChatWindowOverlay();
                   },
                   icon: const Icon(
-                    Icons.keyboard_arrow_down,
+                    Symbols.keyboard_arrow_down,
                     color: Colors.white,
                   )),
               IconButton(
@@ -107,7 +108,7 @@ class DraggableChatWindow extends StatelessWidget {
                     chatModel.hideChatIconOverlay();
                   },
                   icon: const Icon(
-                    Icons.close,
+                    Symbols.close,
                     color: Colors.white,
                   ))
             ],
@@ -132,7 +133,7 @@ class DraggableChatWindow extends StatelessWidget {
               child: Obx(() => Opacity(
                   opacity: chatModel.isWindowFocus.value ? 1.0 : 0.4,
                   child: Row(children: [
-                    Icon(Icons.chat_bubble_outline,
+                    Icon(Symbols.chat_bubble_outline,
                         size: 20, color: Theme.of(context).colorScheme.primary),
                     SizedBox(width: 6),
                     Text(translate("Chat"))
@@ -141,7 +142,7 @@ class DraggableChatWindow extends StatelessWidget {
               padding: EdgeInsets.all(2),
               child: ActionIcon(
                 message: 'Close',
-                icon: IconFont.close,
+                icon: Symbols.close,
                 onTap: chatModel.hideChatWindowOverlay,
                 isClose: true,
                 boxSize: 32,
@@ -214,19 +215,19 @@ class DraggableMobileActions extends StatelessWidget {
                             color: Colors.white,
                             onPressed: onBackPressed,
                             splashRadius: kDesktopIconButtonSplashRadius,
-                            icon: const Icon(Icons.arrow_back),
+                            icon: const Icon(Symbols.arrow_back),
                             iconSize: 24 * scale),
                         IconButton(
                             color: Colors.white,
                             onPressed: onHomePressed,
                             splashRadius: kDesktopIconButtonSplashRadius,
-                            icon: const Icon(Icons.home),
+                            icon: const Icon(Symbols.home),
                             iconSize: 24 * scale),
                         IconButton(
                             color: Colors.white,
                             onPressed: onRecentPressed,
                             splashRadius: kDesktopIconButtonSplashRadius,
-                            icon: const Icon(Icons.more_horiz),
+                            icon: const Icon(Symbols.more_horiz),
                             iconSize: 24 * scale),
                         const VerticalDivider(
                           width: 0,
@@ -238,7 +239,7 @@ class DraggableMobileActions extends StatelessWidget {
                             color: Colors.white,
                             onPressed: onHidePressed,
                             splashRadius: kDesktopIconButtonSplashRadius,
-                            icon: const Icon(Icons.keyboard_arrow_down),
+                            icon: const Icon(Symbols.keyboard_arrow_down),
                             iconSize: 24 * scale),
                       ],
                     ),

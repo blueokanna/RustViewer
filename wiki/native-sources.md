@@ -1,6 +1,745 @@
 # Native dependency sources · 原生依赖来源
 
-`1.0.0+68-slim` locks 41 packages from the 21 `rustdesk-org` Git repositories below. The manifest column identifies the dependency declaration or workspace patch. The lockfile contains the full commit IDs and package dependency edges. [Cargo.lock](../Cargo.lock)
+## Interface symbols · 界面图标
+
+RustViewer uses Google Material Symbols Rounded 2.978 for its Flutter interface, Android status notification and Android floating menu. The Flutter font retains the fill, grade, optical-size and weight axes. Framework and plugin controls that reference `MaterialIcons` or `CupertinoIcons` receive Rounded glyphs through fonts mapped to those controls' codepoints. Platform and OIDC provider names accompany the symbols. The launcher and tray retain the RustViewer paintbrush mark, and the keyboard layout picker shows the physical key arrangements. [Font source and license](../flutter/assets/licenses/material-symbols.txt) · [Android floating menu](../flutter/android/app/src/main/res/drawable/floating_window.xml)
+
+RustViewer 的 Flutter 界面、Android 状态通知和浮动菜单使用 Google Material Symbols Rounded 2.978。Flutter 字体保留填充、级别、光学尺寸和字重四个轴。引用 `MaterialIcons` 或 `CupertinoIcons` 的框架和插件控件通过码位映射获得 Rounded 字形。平台和 OIDC 服务使用名称配合图标辨识。启动器和托盘保留 RustViewer 画笔标志，键盘布局选择器显示实际按键布置。[字体来源和许可](../flutter/assets/licenses/material-symbols.txt) · [Android 浮动菜单](../flutter/android/app/src/main/res/drawable/floating_window.xml)
+
+### Release verification · 发行验收
+
+The Windows x64 release was checked at 520 and 850 logical pixels. The narrow home view displayed platform names, the remote ID hint and the wrapped connection status. The dark settings view opened from Home and returned to Home after the account dialog closed. Google, GitHub and Microsoft each appeared on one line in the account dialog using a local provider-list fixture. Flutter passed 108 tests, including the provider button layout. The Windows release kernel referenced 156 primary Rounded codepoints and 14 mapped framework codepoints. An outline comparison verified all 170 against the upstream font.
+
+Windows x64 发行版以 520 和 850 逻辑像素宽度实拍。窄版首页显示了平台名称、远程 ID 提示和换行后的连接状态。深色模式可从首页进入设置，关闭账户弹窗后返回首页。登录服务列表来自本地测试接口，Google、GitHub 和 Microsoft 均单行显示。Flutter 通过 108 项测试，其中包括登录服务按钮的布局测试。Windows 发行内核引用 156 个主 Rounded 码位和 14 个框架映射码位，170 个字形的轮廓都与上游字体一致。
+
+Windows archives are under `flutter/build/windows/x64/1.0.0+68-material-symbols-rounded`. The portable image and administrative MSI extraction each matched all 38 staged files by SHA-256. The MSI client authenticated over the direct, forced relay and fallback paths. A wrong password was rejected. Relay pairing increments for those four trials were `0`, `1`, `1` and `0`. Inputs are recorded in `rv-material-symbols-package-003c859fd66e4e4088aec20a2c66cdc7/inputs.json` and session logs in `rv-100-routes-69bd1080a0154090a089c81fb5708199` in the local validation directory.
+
+Windows 归档位于 `flutter/build/windows/x64/1.0.0+68-material-symbols-rounded`。便携包和 MSI 管理解包的 38 个文件均与暂存区 SHA-256 一致。MSI 客户端通过直连、强制中继和自动回退认证，拒绝错误密码，四轮的中继配对增量分别为 `0`、`1`、`1`、`0`。本机验收目录中的 `rv-material-symbols-package-003c859fd66e4e4088aec20a2c66cdc7/inputs.json` 记录输入，`rv-100-routes-69bd1080a0154090a089c81fb5708199` 保留会话日志。
+
+The MSI client reused the native window when a duplicate connection was opened from the foreground RustViewer main window, restoring the window from its minimized state. A second peer opened as a tab. Fullscreen covered the monitor and restored the original bounds. Moving the second tab to its own window used the existing authenticated connection. A reopened window restored the `1306×764` dimensions with a 56-pixel cascade offset. A fixed four-color VP8 fixture yielded one toolbar and one tab menu. Earlier duplicate images came from a peer capturing the desktop that displayed its own session. See `rv-r12-tabs-ir90bo8t/fullscreen.png` and `rv-r12-tabs-oh__d22k/verification.json` and `split-menu.png`.
+
+从前台 RustViewer 主窗口发起重复连接时，MSI 客户端复用会话窗口并将其从最小化状态恢复到前台。第二个对端以标签页打开。进入全屏后覆盖显示器，退出时恢复原窗口位置和尺寸。将第二个标签移到独立窗口时沿用已认证的连接。重开会话恢复了 `1306×764` 的窗口尺寸，并应用 56 像素级联偏移。使用固定四色 VP8 画面复拍时，工具栏和标签菜单均只显示一次。早期截图中的重复画面来自对端捕获了显示同一会话的桌面。证据见 `rv-r12-tabs-ir90bo8t/fullscreen.png`、`rv-r12-tabs-oh__d22k/verification.json` 和同目录的 `split-menu.png`。
+
+Separate file-transfer and camera sessions authenticated in the same MSI client. The file-transfer view rendered a folder and a 42-byte file, including size and local modification time. The camera view decoded the four-color fixture. A desktop chat session sent a message and rendered the reply. These checks used a local peer fixture. Evidence is in `rv-r12-tabs-i1iis27p` and `rv-r12-tabs-fmkauu3h`.
+
+同一 MSI 客户端的文件传输和摄像头会话分别通过认证。文件传输界面显示了测试文件夹、42 字节文件及其大小和本地修改时间，摄像头窗口解码并显示了四色测试画面。桌面聊天发送消息并显示了对端回复。这些检查使用本地测试对端，证据位于 `rv-r12-tabs-i1iis27p` 和 `rv-r12-tabs-fmkauu3h`。
+
+The desktop chat capture shows the disabled send icon with an empty input and the active icon after typing. Explorer displayed the original RustViewer paintbrush and the native Open and Stop service menu items. The menu and icon captures are in `rv-material-tray-epaz318w`.
+
+桌面聊天截图显示了空输入时禁用的发送图标，以及输入内容后启用的图标。Windows 托盘显示 RustViewer 原创画笔和“打开”“停止服务”两项原生菜单。托盘证据位于 `rv-material-tray-epaz318w`。
+
+The Windows Release core built with registry `tray-icon 0.22.0` registered the RustViewer icon with Explorer and opened the native context menu on right click. The menu showed Open and Stop service. The previous Git dependency passed the same check. The registry probe paired the new default-feature core with the archived Expressive runner. Evidence is in `rv-material-tray-2pwmr2qq` and `rv-material-tray-t6iplgzx`.
+
+使用注册表 `tray-icon 0.22.0` 的 Windows Release 核心向 Explorer 注册了 RustViewer 图标，右击打开原生菜单，显示“打开”和“停止服务”。此前的 Git 依赖也通过同项检查。本轮将新默认特性核心与归档的 Expressive runner 搭配验证。证据位于 `rv-material-tray-2pwmr2qq` 和 `rv-material-tray-t6iplgzx`。
+
+The tray's `image 0.25.10` dependency enables ICO and PNG. Both feature sets decoded the bundled 1024×1024 icon, Windows and Linux 256×256 ICO fallback, and macOS 60×60 PNG fallback to byte-identical RGBA pixels. From the PTY registry baseline, the locked production graph drops from 585 to 539 packages on Windows, 748 to 703 on Linux, 619 to 578 on macOS x64 and 615 to 577 on macOS ARM64. The Android and iOS graphs match the baseline. The lockfile SHA-256 is `f32aefdae51bfcb01f8cbae76c19811b48cf9086cb37c1497378bde7abcb90c8`. Evidence is in `rv-tray-image-bauz_ylh/production-verification.json`. [Manifest](../Cargo.toml) · [Tray icon loading](../src/tray.rs)
+
+托盘的 `image 0.25.10` 依赖启用 ICO 和 PNG。两组特性解码随包 1024×1024 图标、Windows 和 Linux 的 256×256 ICO 后备图、macOS 的 60×60 PNG 后备图，所得 RGBA 像素逐字节相同。相对 PTY 注册表版基线，锁定生产图的包数在 Windows 从 585 降至 539，Linux 从 748 降至 703，macOS x64 从 619 降至 578，macOS ARM64 从 615 降至 577。Android 和 iOS 依赖图与基线一致。锁文件 SHA-256 为 `f32aefdae51bfcb01f8cbae76c19811b48cf9086cb37c1497378bde7abcb90c8`。证据位于 `rv-tray-image-bauz_ylh/production-verification.json`。[清单](../Cargo.toml) · [托盘图标加载](../src/tray.rs)
+
+The ICO decoder enables BMP on all four desktop targets. On both macOS targets, `arboard` independently enables TIFF for clipboard images. [Clipboard manifest entry](../Cargo.toml)
+
+四个桌面目标的 ICO 解码器均会启用 BMP。两个 macOS 目标的 `arboard` 单独为剪贴板图像启用 TIFF。[剪贴板依赖声明](../Cargo.toml)
+
+With that lock, the Windows x64 Release core built in 8m 19s with SHA-256 `7ae71cbb0b1aae65a8a21f37ec27d5c669721ea35b576b80207edc0067a4ca4c`. `image 0.25.10`, `tao 0.35.0` and `tray-icon 0.22.0` passed the locked, offline `cargo check` for macOS ARM64. Native macOS menu-bar testing still requires a macOS host. Build logs are `rv-tray-image-windows-release.log` and `rv-tray-image-macos-check.log`.
+
+使用该锁构建 Windows x64 Release 核心用时 8 分 19 秒，SHA-256 为 `7ae71cbb0b1aae65a8a21f37ec27d5c669721ea35b576b80207edc0067a4ca4c`。`image 0.25.10`、`tao 0.35.0` 和 `tray-icon 0.22.0` 通过了 macOS ARM64 的锁定离线 `cargo check`。macOS 菜单栏的原生运行验收仍需 macOS 主机。构建日志位于 `rv-tray-image-windows-release.log` 和 `rv-tray-image-macos-check.log`。
+
+The Windows tray-image Release archive is under `flutter/build/windows/x64/1.0.0+68-material-expressive-tray-image`. Both distributions matched the 38 CMake installation files by SHA-256. Across the PTY registry and tray-image MSI payloads, the only checksum change was `librustviewer.dll`. The MSI SHA-256 is `8c32354773faac5033d984f32bb4d0a790a273537bc96b279f5808ea18608190`. The portable EXE SHA-256 is `9c188c908a11f9033905e0adea6336e99854116fda46697790077d05b57e254c`. The package input manifest is `rv-tray-image-windows-package-d82c25ad2d1c4a3a9a181bee184945a4/inputs.json`.
+
+Windows 托盘图像精简版的 Release 归档位于 `flutter/build/windows/x64/1.0.0+68-material-expressive-tray-image`。两个发行包均与 CMake 安装清单中的 38 个文件逐项通过 SHA-256 核对。对比 PTY 注册表版和托盘图像精简版的 MSI 解包文件，只有 `librustviewer.dll` 的校验值发生变化。MSI 的 SHA-256 为 `8c32354773faac5033d984f32bb4d0a790a273537bc96b279f5808ea18608190`。便携 EXE 的 SHA-256 为 `9c188c908a11f9033905e0adea6336e99854116fda46697790077d05b57e254c`。打包输入见 `rv-tray-image-windows-package-d82c25ad2d1c4a3a9a181bee184945a4/inputs.json`。
+
+Compared with the PTY registry Release archive, the Windows core shrank by 1,753,088 bytes, the MSI by 565,248 bytes and the portable EXE by 609,792 bytes. Explorer displayed the paintbrush from the MSI and from a copy of the MSI image with the bundled PNG removed. Both showed the native `Open` and `Stop service` items. The same MSI passed legacy plaintext and encrypted configuration checks, the four connection cases with relay pairing deltas `0`, `1`, `1` and `0`, and the authenticated loopback PTY check for UTF-8, 103×35 and shell exit code 23. Evidence is in `rv-material-tray-yci5ezai`, `rv-material-tray-t_vv7vki`, `rv-expressive-legacy-config-rvew5qlu`, `rv-100-routes-521abee7f5784a0cbd46aa8757eb94d2` and `rv-windows-terminal-session-_v6keh15/verification.json`.
+
+与 PTY 注册表版 Release 归档相比，Windows 核心缩小 1,753,088 字节、MSI 缩小 565,248 字节、便携 EXE 缩小 609,792 字节。Explorer 在 MSI 解包映像和移除随包 PNG 的测试副本上都显示了画笔，并提供原生 `Open` 和 `Stop service` 菜单。该 MSI 还通过了旧明文及加密配置检查、四条连接路径及认证回环终端测试。四条路径的中继配对增量依次为 `0`、`1`、`1`、`0`，终端验证了 UTF-8、103×35 和 shell 退出码 23。证据位于 `rv-material-tray-yci5ezai`、`rv-material-tray-t_vv7vki`、`rv-expressive-legacy-config-rvew5qlu`、`rv-100-routes-521abee7f5784a0cbd46aa8757eb94d2` 和 `rv-windows-terminal-session-_v6keh15/verification.json`。
+
+The Linux X11 and Weston probes both exited before D-Bus registration. Startup logging identified the duplicate-process check in `guest-h8gk8ys5/serial.log`. `sysinfo 0.40.4` includes Linux tasks in `ProcessRefreshKind::nothing()` by default. Threads belonging to the current process can have the same executable and arguments as the main thread and different task IDs. The process check now excludes tasks, and the next tray probe starts a second instance to verify duplicate suppression after the original registers. [Process check](../src/common.rs) · [Tray entry point](../src/core_main.rs)
+
+Linux X11 和 Weston 的托盘探针都在 D-Bus 注册前退出。`guest-h8gk8ys5/serial.log` 中的启动日志定位到重复进程检查。`sysinfo 0.40.4` 的 `ProcessRefreshKind::nothing()` 默认包含 Linux 线程。当前进程的工作线程可以与主线程具有相同的可执行文件和参数，同时具有不同的任务 ID。进程检查现已排除线程，下一轮托盘探针会在首个实例注册后启动第二个实例，验证重复实例仍被拦截。[进程检查](../src/common.rs) · [托盘入口](../src/core_main.rs)
+
+The rebuilt Linux x64 Release core passed the tray tests in X11 and Weston. Each session reported one D-Bus registration and the native `Open` and `Stop service` actions. The 1024×1024 tray image matched the bundled paintbrush pixel for pixel. A second `--tray` process exited with code 0 while the first remained active. The tested core hash is `be5841944673d26ce77f781e145858071402870fea028e763364748573a67c35`. It was compiled before the `async-trait` manifest change. Evidence is in `rv-linux-flutter-release/guest-r6q3gpf0/serial.log`.
+
+重建的 Linux x64 Release 核心在 X11 和 Weston 均通过托盘测试。两种会话分别只注册一次 D-Bus 项，并提供原生 `Open` 和 `Stop service` 菜单。1024×1024 托盘图像与内置画笔逐像素一致。第二个 `--tray` 进程以状态 0 退出，首个进程保持运行。本轮核心 SHA-256 为 `be5841944673d26ce77f781e145858071402870fea028e763364748573a67c35`，编译早于 `async-trait` 清单变更。证据见 `rv-linux-flutter-release/guest-r6q3gpf0/serial.log`。
+
+The tray uses two application menu items, so its manifest no longer enables keyboard simulation for predefined GTK editing actions. The Linux whiteboard requests an undecorated overlay, so winit no longer builds Adwaita window decorations. The lockfile removes seven packages, including `libxdo 0.6.0`, `sctk-adwaita 0.10.1` and the older `tiny-skia 0.11.4`. Linux remote input still uses the existing `libxdo-sys` integration. [Manifest](../Cargo.toml) · [Tray](../src/tray.rs) · [Whiteboard](../src/whiteboard/linux.rs)
+
+托盘使用两个应用自定义菜单项，清单已关闭 GTK 预置编辑操作所用的按键模拟。Linux 白板使用无边框覆盖窗口，winit 已关闭 Adwaita 窗口装饰。锁文件移除七个包，包括 `libxdo 0.6.0`、`sctk-adwaita 0.10.1` 和旧版 `tiny-skia 0.11.4`。Linux 远程输入继续使用现有 `libxdo-sys` 接入。[清单](../Cargo.toml) · [托盘](../src/tray.rs) · [白板](../src/whiteboard/linux.rs)
+
+The trimmed lockfile SHA-256 is `db7d1fb5d052b33bf095f04b3b546e4f0b095b2a6831d7d099f74e50cea38cb0`. The Windows x64 locked offline library suite with `flutter,hwcodec,vram` passed 337 tests and skipped four. The successful run set the vcpkg paths after loading the Visual Studio environment. Evidence is in `rv-desktop-feature-trim-windows-retry.log`.
+
+精简后锁文件的 SHA-256 为 `db7d1fb5d052b33bf095f04b3b546e4f0b095b2a6831d7d099f74e50cea38cb0`。Windows x64 使用 `flutter,hwcodec,vram` 运行锁定离线库测试，通过 337 项、跳过 4 项。通过的续测在加载 Visual Studio 环境后设置了 vcpkg 路径。证据见 `rv-desktop-feature-trim-windows-retry.log`。
+
+The same lockfile resolved the production dependency trees offline for Windows and Linux x64, both macOS architectures, iOS ARM64 and all three Android release ABIs. The seven removed packages are absent from each tree. The Linux graph retains `libxdo-sys 0.11.0`, `tiny-skia 0.12.0` and `winit 0.30.13`. The trees are in `rv-desktop-feature-trim-graphs`.
+
+同一锁文件离线解析了 Windows 和 Linux x64、两种 macOS 架构、iOS ARM64 和三个 Android 发行 ABI 的生产依赖树。八棵树均已移除这七个包，Linux 仍解析 `libxdo-sys 0.11.0`、`tiny-skia 0.12.0` 和 `winit 0.30.13`。各平台依赖树位于 `rv-desktop-feature-trim-graphs`。
+
+The locked Linux x64 Release core with `linux-pkg-config,flutter` has SHA-256 `d7c3bcfb589adceea49ba3b1dcfad781f9c95884ac698c188c4609864d06193d`. The first guest run registered the tray on both X11 and Weston and passed the X11 whiteboard probe. Its asset directory lacked the Flutter tray PNG, which stopped the tray comparison. The repeat paired the new core with the previously verified Linux AOT and its matching assets. Each display session registered one tray item, reported the `Open` and `Stop service` menu, matched the 1024×1024 paintbrush pixel for pixel and kept the first process running when the duplicate exited with status 0. The X11 whiteboard again presented a 1600×900 borderless ARGB window with an empty input region, drew the green cursor received over IPC and exited with status 0. Evidence is in `rv-linux-flutter-release/guest-yxh6j35q/serial.log` and `rv-linux-flutter-release/guest-t56eiouc/serial.log`.
+
+使用 `linux-pkg-config,flutter` 特性的锁定 Linux x64 Release 核心 SHA-256 为 `d7c3bcfb589adceea49ba3b1dcfad781f9c95884ac698c188c4609864d06193d`。首轮在 X11 和 Weston 均完成托盘注册，并通过 X11 白板检查。该轮资源目录缺少 Flutter 托盘 PNG，图标比对随即中止。续测将新核心与此前通过验证的 Linux AOT 及配套资源组合。两个会话均只注册一个托盘项，提供 `Open` 和 `Stop service` 菜单，1024×1024 图标与画笔逐像素一致。第二实例以状态 0 退出时，首个实例继续运行。X11 白板再次显示 1600×900 无边框 ARGB 窗口，输入区域为空，经 IPC 收到并绘制绿色光标，随后以状态 0 退出。证据位于 `rv-linux-flutter-release/guest-yxh6j35q/serial.log` 和 `rv-linux-flutter-release/guest-t56eiouc/serial.log`。
+
+The Windows `1.0.0+68-material-expressive-desktop-trim` archive contains an MSI and portable EXE. Both match all 38 CMake installation files by SHA-256. The runner and portable packer report RustViewer `1.0.0+68` and retain the upstream copyright. The MSI license dialog uses the root AGPLv3 text. The MSI test preserved legacy plaintext and encrypted IDs, nested TOML and credentials. A separate run of the MSI client passed direct connection, forced relay, automatic relay fallback and wrong-password rejection with relay pairing deltas of `0, 1, 1, 0`. The MSI SHA-256 is `0c8dafcbd7098dde19e03fd79b1a67bc8a49f0b93b4d932ab97f7003ebe9a444` and the portable EXE SHA-256 is `3182e169c17974b3a70086571b927701945c5fad78c16c1f1672b9463064cb2d`. Evidence is in `rv-desktop-trim-windows-package-87df4952cc404fe7b366a19696715fa5/inputs.json`, `rv-expressive-legacy-config-axorq_31/verification.json` and `rv-100-routes-d4af2919f9a1498f882a76ac67228eec`.
+
+Windows `1.0.0+68-material-expressive-desktop-trim` 归档含 MSI 和便携 EXE。两个包内的 38 个文件均与 CMake 安装清单逐项通过 SHA-256 比对。Runner 和便携打包器的产品名为 RustViewer，版本为 `1.0.0+68`，保留上游版权。MSI 许可对话框使用项目根目录的 AGPLv3 正文。MSI 验收保留了旧明文和加密配置中的 ID、嵌套 TOML 和凭据。另一次 MSI 客户端测试通过直连、强制中继、自动回退及错密拒绝，中继配对增量为 `0、1、1、0`。MSI SHA-256 为 `0c8dafcbd7098dde19e03fd79b1a67bc8a49f0b93b4d932ab97f7003ebe9a444`，便携 EXE SHA-256 为 `3182e169c17974b3a70086571b927701945c5fad78c16c1f1672b9463064cb2d`。证据位于 `rv-desktop-trim-windows-package-87df4952cc404fe7b366a19696715fa5/inputs.json`、`rv-expressive-legacy-config-axorq_31/verification.json` 和 `rv-100-routes-d4af2919f9a1498f882a76ac67228eec`。
+
+The three locally built Android release APKs are under `flutter/build/app/outputs/flutter-apk/1.0.0+68-material-symbols-rounded`. Each is unsigned and contains only its designated ABI. The package is `com.blue.rustviewer`, version `1.0.0` with code `68`, min SDK 24 and target SDK 36. All APKs passed 16 KiB ZIP alignment checks and both 64-bit ABIs passed ELF segment alignment checks. Each Android kernel referenced 160 primary Rounded codepoints and 14 mapped framework codepoints. All 174 outlines matched upstream. `rv-material-symbols/android-abi-release-81959e67c59a404d9f12f2774d8433df/verification.json` records the packaged library and font hashes.
+
+本机构建的三个 Android 发行 APK 位于 `flutter/build/app/outputs/flutter-apk/1.0.0+68-material-symbols-rounded`。每个 APK 均未签名且仅含指定 ABI。包名为 `com.blue.rustviewer`，版本为 `1.0.0`，版本号为 `68`，最低 SDK 为 24，目标 SDK 为 36。三个 APK 通过 16 KiB ZIP 对齐检查，两个 64 位 ABI 也通过 ELF 段对齐检查。每个 Android 发行内核引用 160 个主 Rounded 码位和 14 个框架映射码位，174 个字形的轮廓均与上游一致。`rv-material-symbols/android-abi-release-81959e67c59a404d9f12f2774d8433df/verification.json` 保存打包后的库和字体哈希。
+
+The floating handle now consumes touch-down, move and release events so that the `ImageView` receives the full drag. Cancelling a drag docks the handle on the nearest edge. The three rebuilt unsigned APKs are under `flutter/build/app/outputs/flutter-apk/1.0.0+68-material-symbols-rounded-floating-touch`. The package, version, SDK, ABI, signature, ZIP and ELF checks passed with matching native core and icon font hashes across the two archives. See `rv-material-symbols/android-abi-release-a221d1faec324116b1040423fb150089/verification.json`. [Floating window service](../flutter/android/app/src/main/kotlin/com/blue/rustviewer/FloatingWindowService.kt)
+
+悬浮窗控件现在消费按下、移动和释放事件，使 `ImageView` 收到完整拖动手势。取消拖动时，控件停靠到最近的边缘。三个重建的未签名 APK 位于 `flutter/build/app/outputs/flutter-apk/1.0.0+68-material-symbols-rounded-floating-touch`。包名、版本、SDK、ABI、签名状态及 ZIP 和 ELF 检查均通过。两个归档的原生核心与图标字体哈希按 ABI 一致。证据见 `rv-material-symbols/android-abi-release-a221d1faec324116b1040423fb150089/verification.json`。[悬浮窗服务](../flutter/android/app/src/main/kotlin/com/blue/rustviewer/FloatingWindowService.kt)
+
+The API 33 x86_64 emulator went offline before the package service was available, so that run did not install the APK. The API 27 ARM64 run in `rv-android-rounded-f12t0ac8` verified the installed test-signed APK by hash. The follow-up in `rv-android-rounded-29mv3vop` also verified the hash and confirmed that the activity resumed. A System UI ANR interrupted both runs before notification and docking behavior could be verified.
+
+API 33 x86_64 模拟器在包服务就绪前离线，该轮未安装 APK。`rv-android-rounded-f12t0ac8` 中的 API 27 ARM64 测试通过哈希确认了已安装的测试签名 APK。续测 `rv-android-rounded-29mv3vop` 也核对了安装哈希并确认 Activity 恢复。两轮均遇到系统界面无响应，截图未能确认通知和悬浮窗停靠行为。
+
+The follow-up API 27 ARM64 probe in `rv-android-rounded-56kd0won` reached the package service and pushed the test-signed floating-touch APK. `pm install -r --abi arm64-v8a` exceeded the 360-second timeout. Runtime verification of the updated floating handle is pending.
+
+后续 API 27 ARM64 探针 `rv-android-rounded-56kd0won` 等待包服务就绪，并推送了测试签名的悬浮窗修正版 APK。`pm install -r --abi arm64-v8a` 超过 360 秒超时，修正版悬浮窗的运行验收仍待完成。
+
+### Expressive motion · Expressive 动效
+
+The Windows x64 `1.0.0+68-material-expressive` archive pairs the Expressive Flutter interface with the `flutter,hwcodec,vram` Rust core. Each of the 38 portable and MSI administrative extraction files matched the Release staging directory by SHA-256. The four-color VP8 fixture confirmed all four collapsed toolbar docking edges, fullscreen and restoration, session closure and peer notification. In a separate interaction run, it confirmed eight expand and collapse cycles, reversal during expansion, arrow-key navigation and Escape in the display menu, custom zoom slider adjustment, the trackpad dialog, dragging the expanded toolbar and resizing the session window. Evidence is in `rv-expressive-toolbar-yefltacg`, `rv-expressive-toolbar-zrlqglxy` and `rv-r11-package-8233b10526d84bd18ad0c54e030a9e63/inputs.json`.
+
+Windows x64 `1.0.0+68-material-expressive` 归档搭配 Expressive Flutter 界面和启用 `flutter,hwcodec,vram` 的 Rust 核心。便携包和 MSI 管理解包中的 38 个文件均与 Release 暂存目录的 SHA-256 一致。四色 VP8 测试确认了工具栏收起后的四边停靠、全屏和恢复、会话关闭及对端通知。单独的交互测试确认了八次展开与收起、展开中反向、显示菜单方向键和 Esc、自定义缩放滑块调节、触控板弹窗、展开态拖动和窄窗调整。证据位于 `rv-expressive-toolbar-yefltacg`、`rv-expressive-toolbar-zrlqglxy` 和 `rv-r11-package-8233b10526d84bd18ad0c54e030a9e63/inputs.json`。
+
+The MSI administrative image passed direct connection, forced relay, automatic relay fallback and wrong-password rejection. Relay pairing increments were 0, 1, 1 and 0. The old plaintext and encrypted configuration fixtures retained their IDs and nested TOML, rejected a wrong password and accepted the stored credential. The encrypted file remained byte-identical when read. The route and configuration logs are in `rv-100-routes-5bba46b7f7b34635b95a40157078ab9b` and `rv-expressive-legacy-config-dm9zb1fq`.
+
+MSI 管理解包客户端通过直连、强制中继、自动回退和错密拒绝，中继配对增量分别为 0、1、1 和 0。旧明文及旧加密配置保留了设备 ID 和嵌套 TOML，均拒绝错密并接受保存的凭据。读取旧加密配置时文件字节一致。连接及配置日志位于 `rv-100-routes-5bba46b7f7b34635b95a40157078ab9b` 和 `rv-expressive-legacy-config-dm9zb1fq`。
+
+The Windows x64 archive `flutter/build/windows/x64/1.0.0+68-material-expressive-current` includes the `dirs 6.0.0` migration and the peer card changes. Each of the 38 portable and MSI administrative extraction files matched Release staging by SHA-256. The extracted MSI preserved both legacy configuration formats, accepted the stored credentials and rejected incorrect credentials. The current user profile's TOML hashes also matched before and after testing. Direct, forced relay, automatic fallback and wrong-password cases produced relay pairing deltas of 0, 1, 1 and 0. The core, portable EXE and MSI SHA-256 values are `df50294461db009edaed6266e545922aa039406dae7aed076d2f22f8662df6bd`, `b58e97b9d2b6d7cbf030d66135ad5916ae0e7a8752338b25a56a3a883fc508bf` and `4fa4010d92d2ad0a38ab41d5971e7e47c142a398e635a8bf217bb30646abdca5`. Evidence is in `rv-expressive-current-package-41a1899d869c476abed349dab98ad5e3/inputs.json`, `rv-expressive-legacy-config-zku8dbjd/verification.json` and `rv-100-routes-2a7887526cce46ec9a6ca522ec50933c`.
+
+Windows x64 归档 `flutter/build/windows/x64/1.0.0+68-material-expressive-current` 包含 `dirs 6.0.0` 迁移和设备卡修订。便携包和 MSI 管理解包中的 38 个文件均与 Release 暂存目录的 SHA-256 一致。MSI 解包客户端保留两种旧配置，接受原凭据并拒绝错密，测试前后当前用户配置的 TOML 哈希一致。直连、强制中继、自动回退和错密四组的中继配对增量为 0、1、1 和 0。核心、便携 EXE 和 MSI 的 SHA-256 依次为 `df50294461db009edaed6266e545922aa039406dae7aed076d2f22f8662df6bd`、`b58e97b9d2b6d7cbf030d66135ad5916ae0e7a8752338b25a56a3a883fc508bf` 和 `4fa4010d92d2ad0a38ab41d5971e7e47c142a398e635a8bf217bb30646abdca5`。证据位于 `rv-expressive-current-package-41a1899d869c476abed349dab98ad5e3/inputs.json`、`rv-expressive-legacy-config-zku8dbjd/verification.json` 和 `rv-100-routes-2a7887526cce46ec9a6ca522ec50933c`。
+
+The Windows x64 archive `flutter/build/windows/x64/1.0.0+68-material-expressive-tray` uses the standard Flutter entry point and the locked Release core with `flutter,hwcodec,vram`. The portable and MSI administrative images each match all 38 Release files by SHA-256. The extracted runner preserved plaintext and encrypted legacy configurations, accepted stored credentials, rejected incorrect credentials, and left the current profile's TOML hashes unchanged during the configuration probe. The core, portable EXE and MSI SHA-256 values are `bf9afb354005c16719ec827cefd5e9e9f48e3723c85ef135492e28d4f5bc0c03`, `4121b5cef994997e04bc0abe1cb76e9fe9cb1c52e0cec636c842e3929f471632` and `92b11f049e2b8bd844ae3f81ac0de80d1251f286d77f2daadc0337219903757b`. Evidence is in `rv-expressive-tray-package-1ace9f4527a3430fa75d03eb6ca3bad7/inputs.json` and `rv-expressive-legacy-config-8mfofn2c/verification.json`.
+
+Windows x64 归档 `flutter/build/windows/x64/1.0.0+68-material-expressive-tray` 使用标准 Flutter 入口和启用 `flutter,hwcodec,vram` 的锁定 Release 核心。便携包和 MSI 管理解包各有 38 个文件与 Release 暂存的 SHA-256 一致。解包客户端保留了旧明文及加密配置，接受保存的凭据并拒绝错密，配置探针前后当前配置的 TOML 哈希一致。核心、便携 EXE 和 MSI 的 SHA-256 分别为 `bf9afb354005c16719ec827cefd5e9e9f48e3723c85ef135492e28d4f5bc0c03`、`4121b5cef994997e04bc0abe1cb76e9fe9cb1c52e0cec636c842e3929f471632` 和 `92b11f049e2b8bd844ae3f81ac0de80d1251f286d77f2daadc0337219903757b`。证据位于 `rv-expressive-tray-package-1ace9f4527a3430fa75d03eb6ca3bad7/inputs.json` 和 `rv-expressive-legacy-config-8mfofn2c/verification.json`。
+
+The new MSI administrative image passed direct connection, forced relay, automatic relay fallback and wrong-password rejection with relay pairing deltas of 0, 1, 1 and 0. The authorized sessions authenticated and the wrong-password case ended without an authorized session. Evidence is in `rv-100-routes-a222a7cb8afe4112a271b4935302eccb`.
+
+新 MSI 解包客户端通过直连、强制中继、自动回退和错密拒绝，中继配对增量依次为 0、1、1 和 0。前三组完成认证，错密组未建立授权会话。证据位于 `rv-100-routes-a222a7cb8afe4112a271b4935302eccb`。
+
+The full-feature Release package also registered the paintbrush icon with Explorer. Its native context menu displayed Open and Stop service on right click. Screenshots and the menu reading are in `rv-material-tray-63ld1zbb`.
+
+完整特性 Release 包也成功向 Explorer 注册了画笔图标。右击后，原生菜单显示“打开”和“停止服务”。截图及菜单读数位于 `rv-material-tray-63ld1zbb`。
+
+The archived Windows core and the slim baseline ran the same grid, HTTP and transfer inputs twice each in the `old1`, `new1`, `new2`, `old2` order. The grid used a shared baseline Flutter snapshot to measure the core change. The 64 HTTP requests took 121–584 ms on Expressive and 452–468 ms on slim. All eight transfers matched the 128 relative paths, sizes, SHA-256 values and modification times. The per-run durations and RSS measurements are in [Windows measurements](windows-measurements.json).
+
+Windows 归档核心与 slim 基线按 `old1`、`new1`、`new2`、`old2` 顺序各跑两轮相同的设备列表、HTTP 和传输输入。设备列表共享基线 Flutter 快照以测量核心变化。64 次 HTTP 请求在 Expressive 上耗时 121–584 ms，在 slim 上耗时 452–468 ms。八轮传输的 128 个相对路径、文件大小、SHA-256 和修改时间均匹配。逐轮耗时和 RSS 见 [Windows 测量记录](windows-measurements.json)。
+
+With each build running its own Profile UI on the same engine, the 1,000-device grid build P95 was 28.98–34.03 ms on Expressive and 25.71–27.87 ms on slim. After moving hover updates to the painter, the same eight-scroll fixture measured 31.42–33.53 ms and 27.07–28.64 ms respectively. The regression remained across both comparisons. The viewport width was 408 logical pixels, and other guest workloads were active on the host. Both comparisons include the per-run RSS, timings and snapshot hashes. [Windows measurements](windows-measurements.json)
+
+两套构建在同一引擎上各自运行 Profile 界面时，1,000 台设备列表的构建帧 P95 在 Expressive 上为 28.98–34.03 ms，在 slim 上为 25.71–27.87 ms。将悬停更新移入绘制后，同样八次滚动的测量值分别为 31.42–33.53 ms 和 27.07–28.64 ms，两次比较均观察到回归。逻辑视口宽 408 像素，宿主机同期有其他来宾负载。两次比较均保留逐轮 RSS、耗时及快照哈希。[Windows 测量记录](windows-measurements.json)
+
+After removing duplicate platform tooltips and empty tag layers from grid cards, build P95 in the paired repeat was 23.94–28.60 ms on Expressive and 23.62–27.81 ms on slim. The ranges overlapped. RSS with the grid loaded was 226–229 MB and 215–222 MB respectively. The test kept the platform name visible and retained tag tooltips for cards with tags. [Windows measurements](windows-measurements.json)
+
+设备卡去掉重复的平台提示和空标签层后，配对复测的构建帧 P95 在 Expressive 上为 23.94–28.60 ms，在 slim 上为 23.62–27.81 ms，两组区间重叠。列表加载后的 RSS 分别为 226–229 MB 和 215–222 MB。平台名称继续显示，有标签的卡片仍提供标签提示。[Windows 测量记录](windows-measurements.json)
+
+Flutter's Windows Profile probe recorded build, raster and total frame times with reduced motion off. Total P95 was 6.26 ms across 543 frames during repeated toolbar toggles, 10.02 ms across 39 frames during reversal, and 6.88 ms across 146 frames during display menu interaction. One frame exceeded 16.67 ms. The four-edge run logged zero `ui::AXTree` errors. The interaction run logged 98 accessibility tree update errors. `rv-expressive-toolbar-zrlqglxy/frames.csv` and `timing.json` contain the samples and aggregate measurements.
+
+Windows Flutter Profile 探针在系统动画开启时记录了构建、栅格化和总帧耗时。工具栏反复切换的 543 帧总耗时 P95 为 6.26 ms，反向操作的 39 帧为 10.02 ms，显示菜单操作的 146 帧为 6.88 ms。一帧超过 16.67 ms。四边停靠测试无 `ui::AXTree` 错误，连续交互测试记录了 98 条无障碍树更新错误。原始样本和汇总位于 `rv-expressive-toolbar-zrlqglxy/frames.csv` 和 `timing.json`。
+
+With Windows client area animation disabled, two Profile runs verified toolbar collapse, reopening, display menu navigation and Escape. All 89 and 91 sampled frames respectively reported reduced motion. Build, raster and total P95 were 2.020, 2.705 and 5.930 ms on the first run, and 4.814, 4.188 and 10.801 ms on the repeat. Zero and two frames respectively exceeded 16.67 ms. The repeat verified authentication, `Peer close`, process exit and restoration of the Windows animation setting. The runs logged four and six `ui::AXTree` errors respectively. Screenshots, frame timings and logs are in `rv-expressive-toolbar-m0yk4ldf` and `rv-expressive-toolbar-ektbkbro`.
+
+关闭 Windows 客户区动画后，两轮 Profile 测试均验证了工具栏收起、重新展开、显示菜单导航和 Esc。两轮采样的 89 帧和 91 帧均报告减动效。首轮的构建、栅格化和总帧 P95 分别为 2.020、2.705 和 5.930 ms，复测分别为 4.814、4.188 和 10.801 ms。超过 16.67 ms 的帧数分别为零和二。复测确认了认证、对端收到 `Peer close`、进程退出及恢复 Windows 动画设置。两轮分别记录四条和六条 `ui::AXTree` 错误。截图、帧时和日志位于 `rv-expressive-toolbar-m0yk4ldf` 和 `rv-expressive-toolbar-ektbkbro`。
+
+The slim and Expressive Release packages used the same Flutter engine for a paired accessibility log check. Each ran 12 cycles of opening the display menu, pressing Down and dismissing it with Escape. Slim logged 61 additional `ui::AXTree` errors during the interaction and Expressive logged 62. Both authenticated and delivered `Peer close`. The logs and menu screenshots are in `rv-expressive-toolbar-88dvab79` and `rv-expressive-toolbar-uugy6cs9`. Screen reader behavior was outside this run.
+
+slim 和 Expressive 发行包使用同一 Flutter 引擎进行了无障碍日志对照。两版各执行 12 轮打开显示菜单、按向下键及按 Esc 关闭。交互期间 slim 新增 61 条 `ui::AXTree` 错误，Expressive 新增 62 条。两版均认证成功并送达 `Peer close`。日志和菜单截图位于 `rv-expressive-toolbar-88dvab79` 和 `rv-expressive-toolbar-uugy6cs9`。读屏行为仍待单独实测。
+
+Windows Active Accessibility (MSAA) exposed the toolbar's Display settings button for both the latest Expressive MSI and slim. In both packages the visible display menu's options were absent from the MSAA snapshots after opening the menu and pressing Down. The keyboard and Escape still operated the menu. Each package logged 61 additional AXTree errors over 12 cycles and delivered `Peer close`. The UI Automation query exposed `FLUTTERVIEW` only. The Flutter engine reports the first Expressive error from the accessibility bridge's second tree update, where Chromium's AXTree rejects a node with no parent in the resulting tree. The event that creates that update remains unconfirmed. Evidence is in `rv-expressive-toolbar-ueqygqst` and `rv-expressive-toolbar-nrgk34bo`.
+
+Windows MSAA 在最新 Expressive MSI 和 slim 中都读到了工具栏的显示设置按钮。打开菜单和按下方向键后，屏幕上的菜单选项均未出现在两版的 MSAA 快照中。方向键和 Esc 仍可操作菜单。两版各在 12 轮中新增 61 条 AXTree 错误，均送达 `Peer close`。UI Automation 查询仅显示 `FLUTTERVIEW`。Expressive 首条错误出现在 Flutter 无障碍桥接的第二次树更新，Chromium AXTree 拒绝了更新后无父节点的节点。产生该更新的具体事件仍待定位。证据位于 `rv-expressive-toolbar-ueqygqst` 和 `rv-expressive-toolbar-nrgk34bo`。
+
+The isolated Flutter app exposed both options in a stock `SubmenuButton` and a stock `PopupMenuButton` through MSAA with zero AXTree errors, using the same Release engine. A RustViewer build that moved the submenu trigger's tooltip label into an explicit semantics container still omitted the display options in MSAA and logged 51 errors. The label change was reverted. Evidence is in `rv-msaa-menubar-db1d88b558894bfe93d9567cb7b9d06b` and `rv-expressive-toolbar-6y2s1kbn`.
+
+独立 Flutter 应用使用同一 Release 引擎，其原生 `SubmenuButton` 和 `PopupMenuButton` 均向 MSAA 暴露了两个选项，AXTree 错误为零。RustViewer 将子菜单触发按钮的 Tooltip 标签移入显式语义容器后，MSAA 仍缺少显示设置选项，并记录 51 条错误。该标签改动已撤回。证据位于 `rv-msaa-menubar-db1d88b558894bfe93d9567cb7b9d06b` 和 `rv-expressive-toolbar-6y2s1kbn`。
+
+The same-engine sample also exposed both options from a `SubmenuButton` inside a horizontal scroll view with zero AXTree errors. Clicking the release toolbar immediately without the tooltip dwell produced 62 errors and still omitted the menu items from MSAA. A separate Release probe recorded Flutter's semantics tree with labels such as `Adjust window`, `Scale original`, and `Image quality` present during the open menu. The first rejected AXTree node was an unnamed node under the overlay's semantics parent, before the menu labels appeared. The app authenticated, delivered `Peer close` and exited. Evidence is in `rv-expressive-toolbar-pgnhhuue` and `rv-expressive-toolbar-svvs0yml`.
+
+同引擎样例把 `SubmenuButton` 放进水平滚动区域后也能通过 MSAA 读到两个选项，AXTree 错误为零。直接点击发行版工具栏且跳过 Tooltip 悬停等待，仍记录 62 条错误，MSAA 快照依旧缺少菜单选项。另一次 Release 探针确认，菜单打开时 Flutter 语义树含 `Adjust window`、`Scale original` 和 `Image quality` 等标签。AXTree 首先拒绝了 Overlay 语义父节点下一个无标签的节点，早于菜单标签出现。应用完成认证、送达 `Peer close` 并退出。证据位于 `rv-expressive-toolbar-pgnhhuue` 和 `rv-expressive-toolbar-svvs0yml`。
+
+Adding an explicit semantics boundary around the toolbar menu bar still left the menu options absent from MSAA and yielded 61 AXTree errors. The build delivered `Peer close` and exited. The boundary change was reverted. Evidence is in `rv-expressive-toolbar-7e7ao_2i`.
+
+为工具栏菜单栏加上显式语义边界后，MSAA 仍缺少菜单选项并记录 61 条 AXTree 错误。该构建送达 `Peer close` 并退出。语义边界改动已撤回。证据位于 `rv-expressive-toolbar-7e7ao_2i`。
+
+With the RustViewer runner and a secondary Flutter engine created by `desktop_multi_window`, all three standard menu controls exposed both options to MSAA and the engine logged zero AXTree errors. The probe moved the child window above its parent and confirmed each input hit its native window. Evidence is in `rv-msaa-subwindow-ae44c2bc0fff494b836a5ccfc07d53dc/build/input-rerun`.
+
+使用 RustViewer runner 和 `desktop_multi_window` 创建的 Flutter 子引擎时，三种标准菜单控件均通过 MSAA 暴露两项选项，AXTree 错误为零。探针把子窗口置顶，并确认每次输入均命中子窗口。证据位于 `rv-msaa-subwindow-ae44c2bc0fff494b836a5ccfc07d53dc/build/input-rerun`。
+
+Removing the session toolbar's nested Flutter overlay left the display options absent from MSAA. The first open and close cycle logged 10 AXTree errors, starting with the same rejected node 109, and the menu stayed visible after Escape. The nested overlay was restored. Evidence is in `rv-expressive-toolbar-w_o8t_df`.
+
+移除会话工具栏的内层 Flutter Overlay 后，MSAA 依旧缺少显示菜单选项。首轮开关共记录 10 条 AXTree 错误，首条仍拒绝节点 109，按 Esc 后菜单依旧可见。已恢复内层 Overlay。证据位于 `rv-expressive-toolbar-w_o8t_df`。
+
+The Release probe recorded the `SemanticsUpdateBuilder` input for an authenticated session. The first menu-opening update contains nodes 109 and 110, with 110 listed under 109 and neither reachable from the traversal root. The next update attaches the display options below that branch. The engine logged 53 errors during the menu probe. The session delivered `Peer close` and exited with code 0. The recorded update stream and MSAA snapshots are in `rv-expressive-toolbar-u7y0wf0n`.
+
+Release 探针记录了已认证会话传给 `SemanticsUpdateBuilder` 的更新。打开菜单时，首帧提交的节点 109 和 110 无法从遍历树根节点到达，其中 110 是 109 的子节点。下一帧将显示菜单各项挂到该分支下。菜单探针期间，引擎记录 53 条错误。会话送达 `Peer close` 并以状态码 0 退出。更新流和 MSAA 快照位于 `rv-expressive-toolbar-u7y0wf0n`。
+
+The expanded Release probe reproduced the first rejection at node 109 and logged 62 AXTree errors during 12 open, Down and Escape cycles. The first rejected update reports `traversalParent: -1` for both 109 and 110. At that point neither its physical parent 13 nor its menu anchor branch links to 109 in hit-test or traversal order. The tooltip in the preceding update is linked from its traversal parent. Three widget controls with nested overlays, scrolling and tooltip hover reached the menu entries from the traversal root after settling. Evidence is in `rv-expressive-toolbar-xcf2ritt` and `rv-toolbar-semantics-layout-test.log`.
+
+扩展 Release 探针再次在节点 109 遇到首条拒绝。12 轮打开、按方向键向下和按 Esc 共记录 62 条 AXTree 错误。首条被拒更新中，节点 109、110 的 `traversalParent` 均为 `-1`，物理父节点 13 及菜单锚点分支在命中与遍历顺序中均未链接到 109。上一条更新中的 Tooltip 则成功链接到其遍历父节点。三个覆盖嵌套 Overlay、滚动和 Tooltip 悬停的 widget 对照，在稳定后均可从遍历根到达菜单选项。证据位于 `rv-expressive-toolbar-xcf2ritt` 和 `rv-toolbar-semantics-layout-test.log`。
+
+The root Overlay experiment preserved Down, Escape and normal session exit. MSAA still exposed only the Display settings button, and the run logged 61 AXTree errors. The first rejected branch had a window-sized node and a 12 × 24 child. The experiment was reverted. Evidence is in `rv-expressive-toolbar-kamwhd33`.
+
+根 Overlay 对照保留了方向键、Esc 和正常会话退出。MSAA 仍只暴露显示设置按钮，并记录 61 条 AXTree 错误。首个被拒分支包含一个与窗口同大的节点及其 12 × 24 的子节点。已撤回该实验改动。证据位于 `rv-expressive-toolbar-kamwhd33`。
+
+The next Release capture recorded the portal identifiers on the physical semantics tree. The tooltip portal's child was linked to the Display settings anchor. The first menu portal child had a different identifier with no corresponding parent identifier among the published nodes. MSAA still omitted the display options and the engine logged 61 AXTree errors. Evidence is in `rv-expressive-toolbar-m1tyivsh`.
+
+后续 Release 探针记录了物理语义树中的 Portal 标识。Tooltip 的子节点挂到了显示设置按钮下。首个菜单 Portal 子节点使用另一个标识，在已发布的节点中没有对应的父标识。MSAA 仍缺少显示菜单选项，引擎记录了 61 条 AXTree 错误。证据位于 `rv-expressive-toolbar-m1tyivsh`。
+
+Separate semantics anchors for the toolbar tooltip and submenu exposed the display options to MSAA. Portal tracing identified the remaining disconnected branch as the edge-scroll slider's value indicator, created while the slider was offstage. With the slider mounted only in edge-scroll mode, all nodes in 82 recorded updates were reachable from the traversal root. Twelve open, Down and Escape cycles produced zero AXTree errors. MSAA exposed the scale and image quality controls, and the authenticated session delivered `Peer close` and exited with code 0. The probe is in `rv-expressive-toolbar-te672ofv`. [Toolbar implementation](../flutter/lib/desktop/widgets/remote_toolbar.dart)
+
+工具栏 Tooltip 与子菜单使用独立的语义锚点后，MSAA 能读取显示菜单选项。Portal 跟踪定位到剩余孤立分支来自边缘滚动滑块隐藏时创建的数值提示。滑块改为只在边缘滚动模式下构建后，82 次记录更新中的节点均可从遍历树根到达，12 轮打开、按向下键和按 Esc 的 AXTree 错误为零。MSAA 能读取缩放和画质控件，已认证会话送达 `Peer close` 并以状态码 0 退出。探针位于 `rv-expressive-toolbar-te672ofv`。[工具栏实现](../flutter/lib/desktop/widgets/remote_toolbar.dart)
+
+The first nested-menu probes injected an ambiguous Windows scan code, which Flutter received as Numpad 2. With the extended arrow scan codes, five Down presses reached Image quality, Right moved focus into its options, and Enter changed the selected option from Balanced to Good image quality. MSAA confirmed the new checked state when the submenu reopened. Escape dismissed the menu, the engine reported zero AXTree errors, and the authenticated peer received `Peer close`. Focus and accessibility evidence is in `rv-expressive-toolbar-628b2a0h`.
+
+前两轮嵌套菜单探针注入的 Windows 扫描码被 Flutter 识别为数字键盘的 `2`。使用扩展方向键扫描码后，按五次向下键到达画质菜单，按向右键将焦点移入选项，按 Enter 将选中项从“均衡”改为“画质优先”。重新打开子菜单时，MSAA 确认了新的选中状态。Esc 关闭菜单，引擎记录的 AXTree 错误为零，已认证的对端收到 `Peer close`。焦点和辅助功能证据位于 `rv-expressive-toolbar-628b2a0h`。
+
+On a window narrower than the remote image, selecting ScrollEdge mounted one MSAA slider and exposed its current value. Adjusting the slider changed the value from `100px` to `113px`. Selecting ScrollAuto removed the slider from MSAA, and Escape closed the display menu. The engine recorded zero AXTree errors and the authenticated peer received `Peer close`. Screenshots and MSAA values are in `rv-expressive-toolbar-d0_964gf`.
+
+在窗口宽度小于远端画面时，选择边缘滚动后，MSAA 显示一个滑块及其当前值。调整滑块后，读数从 `100px` 变为 `113px`。切回自动滚动后，滑块从 MSAA 树中消失，Esc 关闭显示菜单。引擎记录的 AXTree 错误为零，已认证的对端收到 `Peer close`。截图和 MSAA 读数位于 `rv-expressive-toolbar-d0_964gf`。
+
+The `1.0.0+68-material-expressive-a11y` Windows x64 archive packages the standard Release AOT with the toolbar changes and a locked offline `flutter,hwcodec,vram` core. The portable payload and MSI administrative image each matched all 38 CMake installation files by SHA-256. The core hash is `fcacac15bdca74a0eeac80db5c5846d3f64feaad414c9eccccba1fe2d79b1f61` and the AOT hash is `2a70930939b02de6021182c89ba99935dbee05c81adbc9f68826912bc3ae7a36`. The portable EXE and MSI hashes are `3d1d87e3fcfe4a357f0d3f5a0823f04d460ff8435e4636208460db283e784b85` and `59a22d5eb8055f340bcd58b15a56367d0ce1f9ff2586791d3170f90a365a03b5`. Packaging inputs are in `rv-expressive-a11y-package-fa15d3671a97417aa67194ef3d64ce9f/inputs.json`.
+
+Windows x64 的 `1.0.0+68-material-expressive-a11y` 归档采用含工具栏修订的标准 Release AOT，配合锁定离线构建的 `flutter,hwcodec,vram` 核心。便携包和 MSI 管理解包中的 38 个文件均逐项匹配 CMake 安装清单的 SHA-256。核心和 AOT 的哈希分别为 `fcacac15bdca74a0eeac80db5c5846d3f64feaad414c9eccccba1fe2d79b1f61` 和 `2a70930939b02de6021182c89ba99935dbee05c81adbc9f68826912bc3ae7a36`。便携 EXE 和 MSI 的哈希分别为 `3d1d87e3fcfe4a357f0d3f5a0823f04d460ff8435e4636208460db283e784b85` 和 `59a22d5eb8055f340bcd58b15a56367d0ce1f9ff2586791d3170f90a365a03b5`。打包输入见 `rv-expressive-a11y-package-fa15d3671a97417aa67194ef3d64ce9f/inputs.json`。
+
+The extracted MSI preserved both plaintext and encrypted legacy configuration, including the ID and nested TOML options. It accepted the stored credentials and rejected incorrect credentials. The direct, forced relay, automatic fallback and wrong-password tests recorded relay pairing deltas of `0, 1, 1, 0`. Evidence is in `rv-expressive-legacy-config-j9xsk_7z/verification.json` and `rv-100-routes-e40ac0b0539547f6982f1cf33d1b688d`.
+
+MSI 解包客户端保留了旧版明文和加密配置，包括 ID 和嵌套 TOML 选项，并接受原凭据、拒绝错误凭据。直连、强制中继、自动回退和错密四组的中继配对增量依次为 `0、1、1、0`。证据见 `rv-expressive-legacy-config-j9xsk_7z/verification.json` 和 `rv-100-routes-e40ac0b0539547f6982f1cf33d1b688d`。
+
+The same MSI image passed the edge-scroll slider check in an authenticated session. MSAA reported the value change from `100px` to `113px` and the slider disappeared after choosing automatic scrolling. Esc closed the menu, the engine logged zero AXTree errors, and the peer received `Peer close`. Evidence is in `rv-expressive-toolbar-54b6rxs7`.
+
+同一 MSI 解包客户端在已认证的会话中通过边缘滚动滑块检查。MSAA 读数由 `100px` 变为 `113px`，切回自动滚动后滑块消失。Esc 关闭了菜单，引擎记录的 AXTree 错误为零，对端收到 `Peer close`。证据见 `rv-expressive-toolbar-54b6rxs7`。
+
+The MSI keyboard probe reached Image quality after five Down presses, used Right to enter the submenu, and changed the selection from `Balanced` to `Good image quality` with Enter. MSAA confirmed the selection and the engine logged zero AXTree errors. The earlier run that queried MSAA after every key lost focus to the canvas after the fourth item. The successful run sent the first four keys consecutively before resuming MSAA inspection. Evidence is in `rv-expressive-toolbar-4fndj3ae` and `rv-expressive-toolbar-nsmv35kr`.
+
+MSI 键盘探针按五次 Down 到达画质菜单，按 Right 进入子菜单，再用 Enter 将选择从 `Balanced` 改为 `Good image quality`。MSAA 确认了勾选状态，引擎记录的 AXTree 错误为零。此前逐键查询 MSAA 的一轮在第四项后焦点回到画布。通过的一轮连续发送前四个按键，随后恢复 MSAA 检查。证据见 `rv-expressive-toolbar-4fndj3ae` 和 `rv-expressive-toolbar-nsmv35kr`。
+
+On Windows 10 build 19045, the Narrator shortcut did not start the screen reader in the test desktop. Starting `Narrator.exe` directly returned `WinError 740`, which requires elevation. Narrator interaction and speech output remain unverified. Evidence is in `rv-expressive-toolbar-5brocs7w` and `rv-expressive-toolbar-u2ettlmn`.
+
+在 Windows 10 build 19045 上，Narrator 快捷键未在测试桌面启动屏幕阅读器。直接启动 `Narrator.exe` 返回要求提升权限的 `WinError 740`。Narrator 交互和语音输出均未验证。证据见 `rv-expressive-toolbar-5brocs7w` 和 `rv-expressive-toolbar-u2ettlmn`。
+
+The three Android `1.0.0+68-material-expressive` APKs include the updated Flutter interface and floating-touch fix. All three passed package, version, SDK, ABI, unsigned and 16 KiB ZIP checks. The 64-bit ELF load segments were aligned to at least 16 KiB. The verification report is `rv-material-symbols/android-abi-release-7155aab5361d44bc8cc06cb44ab4b258/verification.json`. The previous ARM64 API 27 retry in `rv-android-rounded-l16kgrot` lost its settings service after the package service reported ready.
+
+三个 Android `1.0.0+68-material-expressive` APK 包含更新后的 Flutter 界面和悬浮窗触摸修复。三个包均通过包名、版本、SDK、ABI、未签名状态及 16 KiB ZIP 对齐检查。两个 64 位 ABI 的 ELF 加载段至少按 16 KiB 对齐。校验报告位于 `rv-material-symbols/android-abi-release-7155aab5361d44bc8cc06cb44ab4b258/verification.json`。此前的 ARM64 API 27 重试 `rv-android-rounded-l16kgrot` 在包管理服务就绪后失去了设置服务。
+
+The API 27 ARM64 emulator installed and launched the test-signed Expressive APK. The installed SHA-256 matched the signed input. The probe captured Connection and Settings and reached the empty Chat tab. The first run stopped because its Chat check expected the tab name in the app bar, which displays RustViewer. Evidence is in `rv-android-rounded-dcglq3g1`.
+
+API 27 ARM64 模拟器已安装并启动测试签名的 Expressive APK，安装后的 SHA-256 与签名输入匹配。探针截图确认了连接和设置页面，并到达空会话列表的聊天页。首轮探针因使用应用栏标题判断聊天页而停止，该应用栏显示 RustViewer。证据位于 `rv-android-rounded-dcglq3g1`。
+
+The second API 27 ARM64 run matched the installed APK SHA-256 and captured Connection, Settings, the selected Chat tab and the screen sharing permission entry. The OCR probe read the local warning dialog's `OK` action as `0K`, leaving the test at the warning with no active projection. Screenshots are in `rv-android-rounded-35z87f_s`.
+
+第二轮 API 27 ARM64 测试核对了安装后的 APK SHA-256，并截图确认连接页、设置页、已选中的聊天页及屏幕共享权限入口。OCR 探针把应用警告对话框的 `OK` 识别成了 `0K`，测试停在警告处，尚未启动屏幕投影。截图位于 `rv-android-rounded-35z87f_s`。
+
+The API 27 ARM64 repeat recognized both OCR spellings and confirmed an active media projection. The installed test APK matched SHA-256 `3296eb896481549d0e07b754e10695e2e6af5152f9e199b3eb503a759af3a3a1`. Android registered the RustViewer foreground notification with `ic_status_rustviewer`. ADB timed out while injecting Home before the launcher dock check. Screenshots and the notification dump are in `rv-android-rounded-okjrw0b0`.
+
+API 27 ARM64 复测接受两种 OCR 识别结果，并确认媒体投影已启动。已安装测试 APK 的 SHA-256 为 `3296eb896481549d0e07b754e10695e2e6af5152f9e199b3eb503a759af3a3a1`，与测试包一致。Android 注册了使用 `ic_status_rustviewer` 的 RustViewer 前台通知。ADB 注入 Home 键时超时，本轮停在桌面浮窗检查之前。截图和通知记录位于 `rv-android-rounded-okjrw0b0`。
+
+On the next API 27 ARM64 run, starting the Home activity allowed the launcher check to proceed. The same installed APK hash matched. The probe captured the left and right dock states and the final screenshot showed the handle docked left again after the return swipe. The screenshot sampled after the swipe missed the wider handle shown during dragging. The notification dump includes `ic_status_rustviewer`. Evidence is in `rv-android-rounded-7xv9z03d`.
+
+下一轮 API 27 ARM64 测试启动 Home Activity 后完成了桌面检查，并核对了同一安装包哈希。探针拍到浮窗左、右停靠，向左滑回后的最后一张截图也显示浮窗回到左侧。返回手势的采样错过了拖动中较宽的控件。通知记录包括 `ic_status_rustviewer`。证据位于 `rv-android-rounded-7xv9z03d`。
+
+The updated Android Release cores and Expressive UI are archived under `flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-current`. The three single-ABI APKs passed package ID `com.blue.rustviewer`, version `1.0.0+68`, minimum API 24, target API 36, unsigned status and 16 KiB ZIP alignment. The 64-bit core and C++ runtime load segments are 16 KiB aligned. The ARMv7 core and C++ runtime load segments are 4 KiB aligned. Their native libraries match the staged stripped inputs. The build and content checks are in `rv-material-symbols/android-abi-release-3a319d6a5f3d46f5b369d26fcade28f2/verification.json`.
+
+更新后的 Android Release 核心和 Expressive 界面归档于 `flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-current`。三个单 ABI 包均通过应用 ID `com.blue.rustviewer`、版本 `1.0.0+68`、最低 API 24、目标 API 36、未签名状态和 16 KiB ZIP 对齐检查。64 位核心和 C++ 运行库的 ELF 加载段按 16 KiB 对齐，ARMv7 的这两个库按 4 KiB 对齐。包内原生库与暂存的剥离版本逐项匹配。构建及内容记录位于 `rv-material-symbols/android-abi-release-3a319d6a5f3d46f5b369d26fcade28f2/verification.json`。
+
+The current ARM64 Release APK, signed for the API 27 emulator, matched the installed SHA-256 `b894c55da5f5f39f94785078c81de1604fdffd957947525c50206625dc54e0ff`. The probe confirmed the resumed activity, active media projection, Connection, Settings and the selected Chat tab. It captured the dock on both sides, the expanded handle at `(197, 553)–(315, 642)` during the return drag, and the handle docked left again. The notification dump resolves the foreground icon to `drawable/ic_status_rustviewer`. Screenshots and bounds samples are in `rv-android-rounded-3ooggsd0`.
+
+当前 ARM64 Release APK 经测试签名后在 API 27 模拟器上安装，安装文件的 SHA-256 与 `b894c55da5f5f39f94785078c81de1604fdffd957947525c50206625dc54e0ff` 一致。探针确认了 Activity 恢复、媒体投影、连接页、设置页及聊天标签选中，并拍到左右停靠、回拖时位于 `(197, 553)–(315, 642)` 的展开手柄和回到左侧的状态。通知记录将前台图标解析为 `drawable/ic_status_rustviewer`。截图和坐标样本位于 `rv-android-rounded-3ooggsd0`。
+
+The two-pattern projection and chat follow-up installed the same APK and verified its SHA-256 and resumed activity. ADB screen capture timed out before projection setup completed, and the chat probe timed out querying the package path before opening a session. The install and activity records are in `rv-android-r5-api27-e0qzwu89`.
+
+双标记投屏及收发聊天的续测安装了同一 APK，并验证了文件哈希和 Activity 恢复。投屏设置期间，ADB 截屏超时。聊天探针在建立会话前查询安装路径时也超时。安装与 Activity 记录位于 `rv-android-r5-api27-e0qzwu89`。
+
+The next API 27 run again verified the installed APK SHA-256 and recorded the resumed Release activity with PID 2757. The host-side probe stopped before projection because its command for waiting on previous desktop jobs returned exit code 1. The install and activity evidence is in `rv-android-r5-api27-u209sbsx`. The retry uses a clone of that emulator disk and waits for the current Windows release checks before starting the interactive steps.
+
+下一轮 API 27 测试再次核对了安装后的 APK SHA-256，并记录 Release Activity 已恢复，进程 ID 为 2757。主机探针在投屏前因等待旧桌面任务的命令返回状态 1 而中止。安装和 Activity 证据位于 `rv-android-r5-api27-u209sbsx`。重试克隆该轮模拟器磁盘，等本轮 Windows 发行验收结束后再执行交互步骤。
+
+The subsequent API 27 run verified the installed APK, resumed the Release activity and authenticated a warm `rustviewer://connect` link against the local Windows peer. The projection probe selected the identically named Share screen heading in Settings and stayed on that page. The last chat sample showed the Android full-screen prompt covering the controls. The two probes now select Share screen in the bottom navigation and dismiss the system prompt before opening text chat. Evidence is in `rv-android-r5-api27-7e86xy57` and `rv-android-r5-chat-ocr-nnb82iuy`.
+
+后续 API 27 测试核对了安装包，确认 Release Activity 恢复，并通过热启动 `rustviewer://connect` 链接与本地 Windows 对端完成认证。投屏探针点到设置页内同名的 Share screen 标题，仍停在设置页。聊天最后一张截图显示 Android 全屏提示盖住了控件。两项探针已分别改为选择底部导航中的 Share screen，以及先关闭系统提示再打开文字聊天。证据位于 `rv-android-r5-api27-7e86xy57` 和 `rv-android-r5-chat-ocr-nnb82iuy`。
+
+The projection follow-up reads decoded frames through the Windows Release core from the MSI administrative image, so it can run on a locked Windows desktop. A local VP8 fixture first checked the decoder probe. It identified both `540×960` marker layouts in three decoded frames and independently reported VP8. This fixture validates the probe. Android capture is checked in the emulator run. The fixture result is in `rv-decoded-marker-selfcheck-u4gziomv/decoded.log`.
+
+投屏续测通过 MSI 管理解包中的 Windows Release 核心读取解码帧，可在 Windows 桌面锁屏时运行。先用本地 VP8 测试对端校验探针，探针在三帧中识别出两种 `540×960` 标记布局，并独立报告 VP8。Android 实际采集由模拟器测试验证。探针自检结果位于 `rv-decoded-marker-selfcheck-u4gziomv/decoded.log`。
+
+The chat-only run again verified the installed release APK and warm URI authentication against the Windows service. Its final screenshot showed the chat panel behind the API 27 system ANR dialog. The run ended before confirming the incoming text or sending a message. The follow-up handles the system dialog in both chat waits and uses a local VP8 fixture to exercise the composer without desktop capture. Evidence is in `rv-android-r5-api27-0c0qsz63` and `rv-android-r5-chat-ocr-351x5ma6`.
+
+仅聊天续测再次核对了安装的发行 APK，并与 Windows 服务完成热 URI 认证。最后截图显示 API 27 系统无响应弹窗挡住聊天面板。本轮结束前未确认来信正文，也未发出消息。续测在两处聊天等待逻辑中处理系统弹窗，并用本地 VP8 测试对端验证输入框和消息收发，避免引入桌面采集。证据位于 `rv-android-r5-api27-0c0qsz63` 和 `rv-android-r5-chat-ocr-351x5ma6`。
+
+The local VP8 chat run in `rv-android-r5-api27-ia0yap05` verified the installed APK and the resumed Release activity. The chat subprocess then timed out while repeating the package-path query, before starting its peer. The next probe reads the current run's verified install and activity records and continues in the same emulator session. The failed chat probe is in `rv-android-r5-chat-ocr-y68mhbiw`.
+
+本地 VP8 聊天续测 `rv-android-r5-api27-ia0yap05` 核对了安装的 APK，并确认 Release Activity 已恢复。聊天子进程随后重复查询包路径时超时，测试对端尚未启动。下一轮探针读取同轮的安装及 Activity 验证记录，继续使用同一模拟器会话。失败证据位于 `rv-android-r5-chat-ocr-y68mhbiw`。
+
+The projection follow-up verified the installed APK and resumed the ARM64 Release Activity. It reached the app's capture warning, where OCR identified the foreground confirmation as `0K` while also reading `I Agree` from the covered dialog. The probe now selects the foreground confirmation paired with `Cancel` before handling the underlying consent. The stopped run has no MediaProjection grant or decoded frames. Evidence is in `rv-android-r5-api27-w4osychc`, including `stacked-capture-warning.png`.
+
+投屏续测核对了已安装 APK，并确认 ARM64 发行版 Activity 恢复。测试进入应用的采集警告弹窗后，OCR 将前台的 `OK` 读为 `0K`，同时读到了底层弹窗的 `I Agree`。探针现优先选择与 `Cancel` 同行的前台确认按钮，再处理底层授权。本轮停止时未取得 MediaProjection 授权，也未解码画面。证据位于 `rv-android-r5-api27-w4osychc`，其中包括 `stacked-capture-warning.png`。
+
+The next API 27 capture run verified the same installed APK and resumed the Release Activity as PID 2990. The foreground warning cleared and exposed the `I Agree` and `Decline` buttons. The emulator's ADB shell timed out while submitting the `I Agree` tap, before MediaProjection or marker decoding could be verified. The follow-up sends taps through the dedicated emulator console. Evidence is in `rv-android-r5-api27-luagiouo`.
+
+下一轮 API 27 投屏复核了同一安装包，Release Activity 恢复时的 PID 为 2990。前台警告关闭后显示了 `I Agree` 和 `Decline`。ADB shell 在提交 `I Agree` 点击时超时，尚未核验 MediaProjection 或标记帧解码。续测改用专用模拟器控制台发送触点。证据位于 `rv-android-r5-api27-luagiouo`。
+
+The API 27 chat retry verified the same installed APK and the resumed Activity at PID 2830. The chat harness stopped before connecting because the fixture launcher lacked a `sys` import. The corrected launcher successfully bound a local VP8 endpoint in a separate smoke test. Evidence is in `rv-android-r5-api27-xxa1wr21`, `rv-android-r5-chat-ocr-u6tw1j16` and `rv-android-r5-chat-ocr-2o3lhpw5`.
+
+API 27 聊天续测复核了同一安装包和 PID 为 2830 的前台 Activity。聊天测试脚本缺少 `sys` 导入，连接尚未发起。修正后的启动器通过了独立冒烟测试，成功绑定本地 VP8 对端。证据位于 `rv-android-r5-api27-xxa1wr21`、`rv-android-r5-chat-ocr-u6tw1j16` 和 `rv-android-r5-chat-ocr-2o3lhpw5`。
+
+The next API 27 ARM64 run verified the installed APK hash again and observed `MainActivity` resumed at PID 2901. The video marker fixture was ready. The emulator console accepted the taps on the app's consent controls and the system's `Start now` button. The next ADB screenshot timed out before the harness could verify the projection owner, decode the markers or verify chat. The follow-up checks the projection owner before requesting another screenshot and tries the emulator console for screenshots. Evidence is in `rv-android-r5-api27-_8j5wh8z`.
+
+下一轮 API 27 ARM64 复核了安装包哈希，确认 `MainActivity` 已在 PID 2901 恢复至前台，视频标记夹具就绪。模拟器控制台接受了应用同意按钮和系统 `START NOW` 的触点。下一次 ADB 截图超时，尚未核对投屏所有者、标记解码或聊天。续测在再次截图前先查询投屏所有者，并尝试用模拟器控制台截图。证据位于 `rv-android-r5-api27-_8j5wh8z`。
+
+| Artifact · 产物 | SHA-256 |
+| --- | --- |
+| Windows x64 portable | `3a8979308f184cb7c1d292367b8e50fca88f669c7ed41167dd3c20224f3751d1` |
+| Windows x64 MSI | `1626064b8cf6bb4f36e8e1ff8612dc01ed271f286944c3ea1094c110e8677f87` |
+| Android ARM64 · Rounded | `8e10cc19d64451db3977b23a423bf4a97e4382b03bcbeb5e38b66becb524307b` |
+| Android ARMv7 · Rounded | `de05a7b7c7a24d55ab8aa0b26aad02773209e286510ac560a4a9f683cd0e1aa3` |
+| Android x64 · Rounded | `32aa82bbc2a5f2d5a5db96b83b9cee60ee124eeb58f2dbee00a6d8e8269f4b3a` |
+| Android ARM64 · floating touch | `c12e02aba8c0689423b9d42db8c220a9192f87fba1198842e6eef285db070f90` |
+| Android ARMv7 · floating touch | `bb843743df5a750741154cb7d5da528f219011d3a05f5e36346e5661ea05460f` |
+| Android x64 · floating touch | `98264200d7522b633ca23d8a596acca181fdfe25a1bcb6163e714b4b46001751` |
+| Windows x64 portable · Expressive | `44cb19d522d39282d74380198a4997e4ec224a981b35aa732522b5457ef9ca93` |
+| Windows x64 MSI · Expressive | `911aa2d474fc50ffbb08dd17b6db8f6e676bbd0f35b41bf0f9c3a520fd237` |
+| Android ARM64 · Expressive | `250d4d3f3e4edfda96b9db720cdf25d5b261dbacef290a63161c714d695505e5` |
+| Android ARMv7 · Expressive | `5c65e6e01c53afac894aaa63ef6a216d9f3306c7f42c81e6379b755e0b77a511` |
+| Android x64 · Expressive | `a9f851eb2b967e55d26af641768ddee515a631a129563ad1103521e176a0d8b5` |
+| Android ARM64 · current Expressive | `1671d8c25294a807e6511fcccdea28da6c3430c62709d56ad3b7768c93004e5b` |
+| Android ARMv7 · current Expressive | `e742544988ad3f03745999e8599d65ce1c0569b3fdb1bad27f762913fe651828` |
+| Android x64 · current Expressive | `b465b65ab164ba6f5cfe9c4e5d632e9eb6c94429888ac83b5ae4d34a890d7466` |
+
+## Calendar and dependency migration · 时间和依赖迁移
+
+The two Windows resource build scripts use `winresource 0.1.34` with its TOML feature disabled. The portable Release packer preserved the written `1.0.0+68` version, numeric `1.0.0.68` version, product strings and upstream AGPLv3 credit. Its manifest and icon group matched the previous packer byte for byte. All 38 embedded files matched the archived Release MSI by SHA-256. `toml 0.5.11` remains in the Linux dependency graph through GLib. [Portable build script](../libs/portable/build.rs) · [Cargo.lock](../Cargo.lock)
+
+两份 Windows 资源构建脚本使用关闭 TOML 特性的 `winresource 0.1.34`。便携 Release 打包器保留了版本字符串 `1.0.0+68`、数值版本 `1.0.0.68`、产品信息和上游 AGPLv3 署名。清单和图标组与上一版逐字节一致，内嵌的 38 个文件的 SHA-256 均与归档 Release MSI 一致。Linux 的 GLib 依赖图仍含 `toml 0.5.11`。[便携构建脚本](../libs/portable/build.rs) · [Cargo.lock](../Cargo.lock)
+
+Proxy, clipboard, audio and Windows virtual-display errors now use standard-library `Display`, `Error` and `From` implementations. The Windows locked offline run passed 337 RustViewer tests, 133 `hbb_common` tests and two clipboard tests, with five tests ignored. The virtual-display library compiled with zero unit tests. The Linux x64 locked offline check passed with `linux-pkg-config,flutter`. Evidence is in `rv-derive-cleanup-windows.log` and `rv-ubuntu-cross-noble/workspace-flutter-check.log`. [Cargo.lock](../Cargo.lock)
+
+代理、剪贴板、音频和 Windows 虚拟显示的错误类型改用标准库 `Display`、`Error` 和 `From`。Windows 锁定离线测试通过了 RustViewer 337 项、`hbb_common` 133 项和剪贴板 2 项，共跳过 5 项。虚拟显示库编译通过，共有 0 项单测。Linux x64 使用 `linux-pkg-config,flutter` 通过锁定离线检查。证据位于 `rv-derive-cleanup-windows.log` 和 `rv-ubuntu-cross-noble/workspace-flutter-check.log`。[Cargo.lock](../Cargo.lock)
+
+`hbb_common` removed its direct `async-recursion` dependency and boxes the recursive proxy and WebSocket retry calls where they occur. The Windows locked offline rerun passed 337 RustViewer tests, 133 `hbb_common` tests and two clipboard tests, with five ignored. The Linux x64 locked offline `linux-pkg-config,flutter` check finished in 1 minute 52 seconds. Linux still resolves `async-recursion` through zbus. Logs are `rv-recursion-cleanup-windows.log` and `rv-ubuntu-cross-noble/workspace-flutter-check.log`. [Proxy](../libs/hbb_common/src/proxy.rs) · [WebSocket](../libs/hbb_common/src/websocket.rs)
+
+`hbb_common` 移除了直接的 `async-recursion` 依赖，在代理和 WebSocket 重试的递归调用处装箱。Windows 锁定离线复跑通过 RustViewer 337 项、`hbb_common` 133 项及剪贴板 2 项，共跳过 5 项。Linux x64 的 `linux-pkg-config,flutter` 锁定离线检查耗时 1 分 52 秒。Linux 仍通过 zbus 解析 `async-recursion`。日志位于 `rv-recursion-cleanup-windows.log` 和 `rv-ubuntu-cross-noble/workspace-flutter-check.log`。[代理](../libs/hbb_common/src/proxy.rs) · [WebSocket](../libs/hbb_common/src/websocket.rs)
+
+The RustViewer client interface now uses native futures with explicit `Send` bounds for authentication and session delay handling. The root manifest no longer needs `async-trait`, which is still resolved through dependencies. Windows passed 58 port-forwarding tests and the full RustViewer library suite passed 337 tests with four ignored. The locked offline Linux x64 `linux-pkg-config,flutter` check passed with lockfile SHA-256 `9b3fb9c0313e4331fadf3d1dfb3a42ce0f4dd322f0ad99bd88e367b82d9c8668`. Logs are in `rv-native-futures-windows.log`, `rv-native-futures-windows-all.log`, and `rv-ubuntu-cross-noble/workspace-flutter-check.log`. [Client interface](../src/client.rs) · [Cargo lockfile](../Cargo.lock)
+
+RustViewer 客户端接口的认证和会话延迟处理现在使用显式要求 `Send` 的原生 `Future`。根清单已移除直接的 `async-trait`，传递依赖仍会解析该库。Windows 的 58 项端口转发测试通过，RustViewer 库完整测试通过 337 项、跳过 4 项。Linux x64 的 `linux-pkg-config,flutter` 锁定离线检查通过，锁文件 SHA-256 为 `9b3fb9c0313e4331fadf3d1dfb3a42ce0f4dd322f0ad99bd88e367b82d9c8668`。日志见 `rv-native-futures-windows.log`、`rv-native-futures-windows-all.log` 和 `rv-ubuntu-cross-noble/workspace-flutter-check.log`。[客户端接口](../src/client.rs) · [Cargo 锁文件](../Cargo.lock)
+
+The updated Windows x64 Release core built offline with `flutter,hwcodec,vram` and the same lockfile hash. Its SHA-256 is `d887acd0e4ca5070682517b8a8c2bc2b8ba88451a202d53d2c54b5dbf3fb66ed`. The build log is in `rv-native-futures-windows-release.log`.
+
+更新后的 Windows x64 核心以 `flutter,hwcodec,vram` 离线完成 Release 构建，锁文件哈希一致。核心 SHA-256 为 `d887acd0e4ca5070682517b8a8c2bc2b8ba88451a202d53d2c54b5dbf3fb66ed`。构建日志见 `rv-native-futures-windows-release.log`。
+
+The `1.0.0+68-material-expressive-native-futures` archive pairs this core with standard Release AOT SHA-256 `2a70930939b02de6021182c89ba99935dbee05c81adbc9f68826912bc3ae7a36`. Both the portable payload and the MSI administrative image matched all 38 CMake installation files by SHA-256. The portable EXE hash is `808e6285547938a046122ac89450c176bc5310bdb03e4652036ad569747d8ac5` and the MSI hash is `ba37383e46b87fa49a1c0cb84ae3346636f76312b40bbcf86c7fba9faaf74f75`. The MSI image passed plaintext and encrypted legacy configuration migration, preserving IDs and nested TOML options, accepting stored credentials and rejecting incorrect passwords. Evidence is in `rv-native-futures-windows-package-2c10d1cb8aed4b00b935cf11fdd3fd46/inputs.json` and `rv-expressive-legacy-config-6t4bn9ou/verification.json`.
+
+`1.0.0+68-material-expressive-native-futures` 归档将该核心与标准 Release AOT 打包，AOT SHA-256 为 `2a70930939b02de6021182c89ba99935dbee05c81adbc9f68826912bc3ae7a36`。便携包和 MSI 管理解包中的 38 个文件均逐项匹配 CMake 安装清单的 SHA-256。便携 EXE 的哈希为 `808e6285547938a046122ac89450c176bc5310bdb03e4652036ad569747d8ac5`，MSI 的哈希为 `ba37383e46b87fa49a1c0cb84ae3346636f76312b40bbcf86c7fba9faaf74f75`。MSI 解包客户端通过旧版明文和加密配置迁移，保留 ID 和嵌套 TOML 选项，接受原凭据并拒绝错误密码。证据见 `rv-native-futures-windows-package-2c10d1cb8aed4b00b935cf11fdd3fd46/inputs.json` 和 `rv-expressive-legacy-config-6t4bn9ou/verification.json`。
+
+The same MSI image passed direct, forced relay, automatic fallback and wrong-password checks. Relay pairing counts increased by `0, 1, 1, 0`, respectively. Evidence is in `rv-100-routes-26f5000b22cd46fc851a641c484596f7`.
+
+同一 MSI 解包客户端通过直连、强制中继、自动回退和错密拒绝检查。中继配对数依次增加 `0、1、1、0`。证据见 `rv-100-routes-26f5000b22cd46fc851a641c484596f7`。
+
+The MSI image also passed both authenticated toolbar probes. Five Down presses and Right reached the quality options, Enter selected `Good image quality`, and MSAA confirmed the new selection. The edge-scroll value changed from `100px` to `113px` and the slider left the MSAA tree after switching to automatic scrolling. Both probes recorded zero AXTree update errors and received `Peer close`. Evidence is in `rv-expressive-toolbar-3e9fd4qg` and `rv-expressive-toolbar-2ynkx9__`.
+
+同一 MSI 解包客户端还通过两项已认证会话的工具栏测试。按五次 Down 和一次 Right 进入画质选项，按 Enter 选择 `Good image quality`，MSAA 确认了新选项。边缘滚动值从 `100px` 调到 `113px`，切回自动滚动后滑块从 MSAA 树移除。两轮 AXTree 更新错误均为零，对端均收到 `Peer close`。证据见 `rv-expressive-toolbar-3e9fd4qg` 和 `rv-expressive-toolbar-2ynkx9__`。
+
+Both slow-key follow-ups authenticated while the Windows desktop was locked. The foreground sampler recorded the lock screen's `Windows.UI.Core.CoreWindow`, and the window visibility guard stopped both attempts before any menu keys were sent. These runs provide no result for the earlier focus loss. Evidence is in `rv-expressive-toolbar-9trpmod0` and `rv-expressive-toolbar-py8pt848`.
+
+两轮慢速键盘续测都在 Windows 桌面锁屏期间完成了认证。前台采样记录了锁屏窗口 `Windows.UI.Core.CoreWindow`，窗口可见性检查在发送任何菜单键之前终止了两轮测试。此前的焦点丢失仍待复现。证据见 `rv-expressive-toolbar-9trpmod0` 和 `rv-expressive-toolbar-py8pt848`。
+
+The unlocked desktop follow-up in `rv-expressive-toolbar-pe9cw4b7` passed with the same MSI image and the MSAA collector launched without a console. The remote window stayed in the foreground throughout the probe. Five spaced Down presses focused `Adjust window`, `Scale original`, `Scale adaptive`, `Scale custom` and `Image quality`. Right focused `Good image quality` and Enter selected it in place of `Balanced`. The client logged zero AXTree update errors and the peer received `Peer close`.
+
+解锁后续测使用同一 MSI 解包客户端，并以无控制台方式启动 MSAA 采集器。远程窗口在测试全程保持前台。间隔按五次 Down，焦点依次经过 `Adjust window`、`Scale original`、`Scale adaptive`、`Scale custom` 和 `Image quality`。Right 将焦点移到 `Good image quality`，Enter 将其选中，原先的选项为 `Balanced`。客户端记录的 AXTree 更新错误为零，对端收到 `Peer close`。证据见 `rv-expressive-toolbar-pe9cw4b7`。
+
+The Narrator follow-up opened the authenticated remote window on the unlocked desktop. The Windows+Ctrl+Enter shortcut did not start Narrator, so screen-reader navigation remains pending. Evidence is in `rv-expressive-toolbar-6k8iwh0d`.
+
+讲述人续测在解锁的桌面打开了已认证的远程窗口。Windows+Ctrl+Enter 快捷键未启动讲述人，屏幕阅读器导航仍待验收。证据位于 `rv-expressive-toolbar-6k8iwh0d`。
+
+The locked offline Android ARM64 check passed with `flutter,hwcodec` after restoring 12 AOM 3.14.1 public headers from the SHA-512-verified source archive into the isolated Windows cross-build staging directory. All 12 headers also matched the cached vcpkg host package byte for byte. The log is in `rv-native-futures-android-arm64-check.log`.
+
+Android ARM64 的 `flutter,hwcodec` 锁定离线编译检查通过。续跑从经 SHA-512 核验的 AOM 3.14.1 源码归档中，将 12 个公开头文件恢复到隔离的 Windows 交叉编译暂存目录。全部头文件也与缓存的 vcpkg 主机包逐字节一致。日志见 `rv-native-futures-android-arm64-check.log`。
+
+The IPC, codec benchmark and screen recording examples now use the existing locked Clap 4.5.53, removing `docopt` and its `strsim 0.10.0` from the workspace lockfile. The Windows offline build left `Cargo.lock` byte-for-byte unchanged. The CLI probe verified help, invalid arguments and mutual exclusion of IPC modes, then sent messages using both postfix spellings. The screen recorder now finds the Windows primary display through the shared DXGI/GDI enumeration. `ffprobe` decoded the example's default VP9 and explicit VP8 recordings, and the benchmark ran at default quality and at `0.8` with I444. Evidence is in `rv-example-cli-ry8q0cvk` and `rv-example-cli-runtime-7vyk8w9l`. [IPC](../examples/ipc.rs) · [Benchmark](../libs/scrap/examples/benchmark.rs) · [Recorder](../libs/scrap/examples/record-screen.rs)
+
+IPC、编解码基准和屏幕录制示例改用工作区锁定的 Clap 4.5.53，锁文件去掉了 `docopt` 及其 `strsim 0.10.0`。Windows 离线构建前后 `Cargo.lock` 逐字节一致。命令行探针核对了帮助、错误输入和 IPC 模式互斥，并用两种后缀参数写法完成通信。录屏示例通过共用的 DXGI／GDI 枚举定位 Windows 主显示器。`ffprobe` 解码了默认 VP9 和显式 VP8 录制，基准示例通过默认质量和 `0.8` 加 I444 的运行检查。证据位于 `rv-example-cli-ry8q0cvk` 和 `rv-example-cli-runtime-7vyk8w9l`。[IPC](../examples/ipc.rs) · [基准](../libs/scrap/examples/benchmark.rs) · [录屏](../libs/scrap/examples/record-screen.rs)
+
+The linked `inline,hwcodec,vram` Windows Release EXE reports file and product version `1.0.0` with fixed numeric version `1.0.0.0`, product name RustViewer, and upstream AGPLv3 credit. The linked manifest matches `res/manifest.xml` after XML normalization, and the group and all nine icon images match the compiled resource bytes. The EXE SHA-256 is `c19d3d544e55540f49760fccd2c06691ff1fa755f044c9a8b915575c934faab6`. Resource hashes are in `rv-winresource-51b55d6101da4b9b95654f63edb1e181/inline-verification.json`.
+
+启用 `inline,hwcodec,vram` 的 Windows Release EXE 已完成链接。文件和产品版本字符串为 `1.0.0`，固定数值版本为 `1.0.0.0`，保留 RustViewer 产品名和上游 AGPLv3 署名。链接后的清单经 XML 规范化后与 `res/manifest.xml` 一致，图标组及九张图标与编译资源逐字节一致。EXE 的 SHA-256 为 `c19d3d544e55540f49760fccd2c06691ff1fa755f044c9a8b915575c934faab6`。资源哈希位于 `rv-winresource-51b55d6101da4b9b95654f63edb1e181/inline-verification.json`。
+
+The Linux wallpaper implementation retains the desktop paths and commands from reujab's `wallpaper.rs 3.2.0` (Unlicense). The Ubuntu guest verified clearing and exact restoration of light and dark GNOME settings with apostrophes, quotation marks and non-ASCII characters using `gsettings` and an isolated keyfile backend. A simulated `xfconf-query` verified clearing two independent XFCE settings, restoring both values and rolling back when the second clear failed. The guest log is `rv-linux-flutter-release/guest-uqz041i7/serial.log`. [Local implementation](../src/platform/linux/wallpaper.rs) · [Upstream command reference](https://crates.io/crates/wallpaper/3.2.0)
+
+Linux 壁纸实现沿用 reujab 的 `wallpaper.rs 3.2.0`（Unlicense）所记录的桌面配置路径和命令。Ubuntu 来宾机使用真实 `gsettings` 和隔离的 keyfile 后端，验证了 GNOME 明暗壁纸设置的清除和精确恢复，覆盖单引号、双引号和非 ASCII 字符。模拟的 `xfconf-query` 验证了 XFCE 两份独立设置的清除与恢复，以及第二项清除失败时的回滚。日志位于 `rv-linux-flutter-release/guest-uqz041i7/serial.log`。[本地实现](../src/platform/linux/wallpaper.rs) · [上游命令来源](https://crates.io/crates/wallpaper/3.2.0)
+
+The Windows `inline` Release check compiled the root Cargo resource. Its binary resource contains the Cargo package version `1.0.0.0`, the RustViewer product strings, the copyright symbol and upstream AGPLv3 credit, the root manifest byte for byte, and the icon group. The distributed Flutter runner and portable packer carry `1.0.0+68`. [Root resource script](../build.rs) · [Flutter runner resource](../flutter/windows/runner/Runner.rc)
+
+Windows `inline` Release 检查编译了根 Cargo 资源。二进制资源包含 Cargo 包版本 `1.0.0.0`、RustViewer 产品字段、版权符号及上游 AGPLv3 署名，内置清单与根清单逐字节一致，并包含图标组。发行用 Flutter runner 和便携打包器使用 `1.0.0+68`。[根资源构建脚本](../build.rs) · [Flutter runner 资源](../flutter/windows/runner/Runner.rc)
+
+The HTTP CONNECT tunnel now parses the response with Courierust and keeps bytes read after the proxy headers for the tunneled connection. The two locked `hbb_common` proxy tests cover buffered tunnel data, HTTP 407 and the response line limit. `httparse` remains in the workspace lockfile as a transitive dependency. [Proxy implementation and tests](../libs/hbb_common/src/proxy.rs)
+
+HTTP CONNECT 隧道已使用 Courierust 解析响应，保留与代理响应头一起读到的隧道数据。`hbb_common` 的两项锁定依赖代理测试通过，覆盖缓冲区中的隧道数据、HTTP 407 和响应行限额。工作区仍有传递依赖引入 `httparse`。[代理实现与测试](../libs/hbb_common/src/proxy.rs)
+
+`1.0.0+68-tzcraft` used 37 Cargo packages from 17 `rustdesk-org` repositories. Windows r4 uses upstream Tao. The switch reduced the r4 lockfile from 1,098 to 1,076 packages and the RustDesk Git subset from 36 packages in 16 repositories to 34 in 15. Windows r4 used six Flutter Git packages from the same organization. The `app_links` migration reduced that count to five, and the native cursor replacement reduced it to four. The `hbb_common` submodule and other local derived source remain in use. [Cargo.lock](../Cargo.lock) · [Flutter lockfile](../flutter/pubspec.lock) · [Submodule configuration](../.gitmodules)
+
+`1.0.0+68-tzcraft` 使用来自 17 个 `rustdesk-org` 仓库的 37 个 Cargo 包。Windows r4 已使用上游 Tao。r4 锁文件从 1,098 个包减至 1,076 个，其中 RustDesk Git 依赖从 16 个仓库的 36 个包减至 15 个仓库的 34 个包。Windows r4 使用了 6 个同组织 Flutter Git 包，迁移到 `app_links` 后降至 5 个，替换原生光标插件后降至 4 个。`hbb_common` 子模块及其他本地派生源码仍在使用。
+
+After Windows r7, the Linux uinput migration reduced the workspace to 33 packages from 14 RustDesk Git repositories. `input-linux` configures the virtual keyboard, including Num Lock, Caps Lock and Scroll Lock LEDs and `MSC_SCAN`, and reads key and LED state from that device's event node. Upstream `evdev` supplies the Linux key constants and relative mouse interface. [Keyboard adapter](../src/server/uinput/keyboard.rs) · [Cargo.lock](../Cargo.lock)
+
+Windows r7 归档后，Linux uinput 迁移将工作区的 RustDesk Git 依赖降至 14 个仓库的 33 个包。`input-linux` 配置虚拟键盘、数字锁定灯、大写锁定灯、滚动锁定灯和 `MSC_SCAN`，并从该设备的事件节点读取按键与 LED 状态。上游 `evdev` 提供 Linux 按键常量和相对鼠标接口。[键盘适配器](../src/server/uinput/keyboard.rs) · [Cargo.lock](../Cargo.lock)
+
+The Linux virtual mouse now also uses `input-linux` for device setup and event writes. A Release probe on Ubuntu 24.04 x64 verified 11 event frames through the kernel input node, including absolute and relative motion, all three buttons and both vertical wheel directions. It also checked axis limits and device recreation with new limits. [Mouse adapter](../src/server/uinput/mouse.rs)
+
+Linux 虚拟鼠标也改用 `input-linux` 创建设备和写入事件。Ubuntu 24.04 x64 上的 Release 探针通过内核输入节点验证了 11 帧事件，覆盖绝对和相对移动、三个按键和两个垂直滚轮方向，并检查了坐标范围及按新范围重建设备。[鼠标适配器](../src/server/uinput/mouse.rs)
+
+An isolated Release probe ran the production keyboard adapter on Ubuntu 24.04 x64 with kernel 6.8.0-147. The kernel exposed the same 545 key capabilities as the removed fork, all three lock LEDs and `MSC_SCAN`. The probe verified press and release state for Left Shift and Right Control and on/off state for each LED. The probe exercised `/dev/uinput` and `/dev/input/event*`. Full desktop sessions remain pending.
+
+独立 Release 探针在 Ubuntu 24.04 x64、内核 6.8.0-147 上运行了生产键盘适配器。内核报告的 545 个键码与原分支一致，并提供三个锁定灯和 `MSC_SCAN`。探针通过 `/dev/uinput` 和 `/dev/input/event*` 核验了左 Shift、右 Ctrl 的按下和释放状态，以及三个锁定灯的亮灭状态。桌面完整会话仍待验证。
+
+The post-uinput lockfile has SHA-256 `8c5ab493b49646acbd27bd2dda31120bf04f5aff9bba90010aef8ad88bbf8c22`. The Windows MSVC check passed for the RustViewer and virtual-display libraries with that lockfile. The X11 keyboard still uses the TFC fork. Upstream TFC 0.7.0 remaps one spare keycode and restores it when the context drops. The fork rotates through available keycodes and supports explicit restoration while the context stays open. [X11 adapter](../libs/enigo/src/linux/nix_impl.rs)
+
+Linux uinput 迁移后的锁文件 SHA-256 为 `8c5ab493b49646acbd27bd2dda31120bf04f5aff9bba90010aef8ad88bbf8c22`。Windows MSVC 锁定检查覆盖了 RustViewer 和虚拟显示两个库。X11 键盘仍使用 TFC 分支。上游 TFC 0.7.0 只重映射一个备用键码，并在上下文销毁时恢复。分支会轮换可用键码，也支持在上下文仍打开时主动恢复映射。[X11 适配器](../libs/enigo/src/linux/nix_impl.rs)
+
+On the same lockfile, RustViewer passed an offline `cargo check` for `x86_64-unknown-linux-gnu` in 30.98 seconds with `linux-pkg-config`. A repeat explicitly naming `linux-pkg-config,flutter` passed in 1.43 seconds. The default features already enable `flutter`. The Windows host used an Ubuntu 24.04 target sysroot, target `pkgconf`, Zig C and C++ compilers, and LLVM `ar`. After the virtual-mouse change, the current lockfile passed the explicit check in 1 minute 25 seconds and linked the Release core in 11 minutes 32 seconds. The resulting `liblibrustviewer.so` has SHA-256 `1826f4ad50f0492393525e0c9ea511c5e8762c30bba090454838ae7edc92cffb`. [Cargo.lock](../Cargo.lock)
+
+同一锁文件通过了 `x86_64-unknown-linux-gnu` 的离线 `cargo check`。首次指定 `linux-pkg-config` 耗时 30.98 秒，复跑显式指定 `linux-pkg-config,flutter` 耗时 1.43 秒。默认特性已启用 `flutter`。检查在 Windows 宿主进行，使用 Ubuntu 24.04 目标 sysroot、目标 `pkgconf`、Zig C/C++ 编译器和 LLVM `ar`。虚拟鼠标修改后，当前锁文件通过了同一显式特性检查，耗时 1 分 25 秒。Release 核心链接耗时 11 分 32 秒。产物 `liblibrustviewer.so` 的 SHA-256 为 `1826f4ad50f0492393525e0c9ea511c5e8762c30bba090454838ae7edc92cffb`。[Cargo.lock](../Cargo.lock)
+
+The legacy configuration reader and writer now use `toml_edit 0.19.15` with its default features and continue to convert typed values through `nextjson`. This dropped `toml 0.7.8` from the lockfile. The Windows `hbb_common` run passed 99 tests, including legacy configuration, credentials and TOML table and mixed-array round trips. The DNS64 test was skipped. [Configuration codec](../libs/hbb_common/src/config/file.rs)
+
+旧配置读写使用默认特性的 `toml_edit 0.19.15`，配置类型继续通过 `nextjson` 转换。锁文件移除了 `toml 0.7.8`。Windows `hbb_common` 通过 99 项测试，覆盖旧配置、凭据、TOML 表和混合数组的往返转换。DNS64 测试跳过。[配置编解码](../libs/hbb_common/src/config/file.rs)
+
+| Component / 组件 | Implementation / 实现 |
+| --- | --- |
+| Calendar, build stamps, log timestamps and recording names / 日历、构建时间、日志时间戳和录制文件名 | [`tzcraft 0.1.2`](https://crates.io/crates/tzcraft/0.1.2) · [Clock](../libs/hbb_common/src/clock.rs) |
+| Transfer mtime and log rotation / 传输 mtime 和日志轮转 | [Transfer finalization](../libs/base/src/fs.rs) · [File logger](../libs/hbb_common/src/file_log.rs) |
+| SOCKS5 | [`tokio-socks 0.5.3`](https://crates.io/crates/tokio-socks/0.5.3) · [`fast-socks5 1.0.0`](https://crates.io/crates/fast-socks5/1.0.0) |
+| Linux and macOS wake locks / Linux 和 macOS 唤醒锁 | [`keepawake 0.6.1`](https://crates.io/crates/keepawake/0.6.1) · [Linux](../src/platform/linux.rs) · [macOS](../src/platform/macos.rs) |
+| Desktop wallpapers / 桌面壁纸 | [Linux desktop settings](../src/platform/linux/wallpaper.rs) · [Windows system API](../src/platform/windows.rs) · [Upstream Linux command reference](https://crates.io/crates/wallpaper/3.2.0) |
+| Opus codec / Opus 编解码 | [Rust bindings and wrapper](../libs/scrap/src/opus.rs) · [Xiph libopus](https://github.com/xiph/opus/tree/v1.5.2) |
+| System and process information / 系统和进程信息 | [`sysinfo 0.40.4`](https://crates.io/crates/sysinfo/0.40.4) |
+| Flutter chat / Flutter 聊天 | [`dash_chat_2 0.0.18`](https://pub.dev/packages/dash_chat_2/versions/0.0.18) · [Chat page](../flutter/lib/common/widgets/chat_page.dart) |
+| Address book tags / 通讯录标签 | [Flutter `TextPainter` and `ListView.builder`](../flutter/lib/common/widgets/address_book.dart) |
+| Tray and drawing overlay event loop / 托盘和画笔窗口事件循环 | [`tao 0.35.0`](https://crates.io/crates/tao/0.35.0) · [macOS URL and reopen events](../src/platform/macos.rs) |
+| Deep links after r4 / r4 之后的深链接 | [`app_links 7.2.2`](https://pub.dev/packages/app_links/versions/7.2.2) · [Flutter link handling](../flutter/lib/common.dart) · [Windows runner](../flutter/windows/runner/main.cpp) |
+| Remote desktop cursors / 远程桌面光标 | [Flutter Windows cursor channel](../flutter/lib/native/custom_cursor.dart) · [GTK 3](../flutter/linux/remote_cursor.cc) · [AppKit](../flutter/macos/Runner/MainFlutterWindow.swift) |
+| Linux virtual keyboard / Linux 虚拟键盘 | [`input-linux 0.7.1`](https://crates.io/crates/input-linux/0.7.1) · [`evdev 0.12.2`](https://crates.io/crates/evdev/0.12.2) |
+| Desktop screen bounds, work area and scale / 桌面屏幕边界、工作区和缩放 | [Dart API](../flutter/lib/native/desktop_screen.dart) · [Win32](../flutter/packages/window_size/windows/screen_plugin.cpp) · [GTK 3](../flutter/linux/my_application.cc) · [AppKit](../flutter/macos/Runner/MainFlutterWindow.swift) |
+| Main window management / 主窗口管理 | [`window_manager 0.5.2`](https://pub.dev/packages/window_manager/versions/0.5.2) · [Saved window geometry](../flutter/lib/native/desktop_window.dart) |
+| Desktop window and engine creation / 桌面窗口及引擎创建 | [`desktop_multi_window 0.3.1`](https://pub.dev/packages/desktop_multi_window/versions/0.3.1) · [Session window routing](../flutter/lib/utils/multi_window_manager.dart) |
+| Local IPC transport / 本地 IPC 传输 | [Tokio Unix sockets and Windows named pipes](../src/ipc/transport.rs) · [Peer authorization](../src/ipc/auth.rs) |
+| Desktop CPU video textures / 桌面 CPU 视频纹理 | [RustViewer Flutter plugin](../flutter/packages/texture_rgba_renderer) · [Rust callback](../src/flutter.rs) |
+| Windows D3D11 video textures / Windows D3D11 视频纹理 | [D3D11 texture plugin](../flutter/packages/texture_rgba_renderer/windows/d3d11_texture.cpp) · [Rust callback](../src/flutter.rs) |
+
+The screen channel replaces the `window_size` Git dependency. The local Windows plugin keeps the `window_size_plugin` CMake target and registration symbol called by the existing multi-window plugin for secondary engines. A Release probe using the rebuilt Windows runner checked the enumerated monitor and the main and child windows. They reported the same 1920 × 1080 bounds, 1920 × 1040 work area and scale of 1.0. The test session exposed one active monitor. The x64 Linux runner and eight native plugins cross-linked against the Flutter Release engine. The macOS runner passed Swift parsing. Mixed-DPI and native macOS screen checks are pending.
+
+屏幕通道替换了 `window_size` Git 依赖。Windows 本地插件保留 `window_size_plugin` CMake 目标和现有多窗口插件为子窗口引擎调用的注册符号。使用重建的 Windows runner 运行 Release 探针，枚举的显示器、主窗口和子窗口均返回 1920 × 1080 边界、1920 × 1040 工作区和 1.0 缩放。测试会话只有一块活动显示器。Linux x64 runner 和八个原生插件已与 Flutter Release 引擎交叉链接。macOS runner 通过 Swift 语法检查。混合 DPI 和 macOS 原生屏幕实测待完成。
+
+On Ubuntu 24.04 x64, the Release application mapped its AOT library and presented a first frame on both Xvfb X11 and Weston 13 Wayland. The Wayland trace includes a surface buffer attachment and commit. The application AOT archive is 14,009,224 bytes with host SHA-256 `121dad785e172c0e5b77a37fccc3377836eaa5e9606b31f3082081f14241404c`. The application smoke log is `rv-linux-flutter-release/guest-cirx9krj/serial.log`.
+
+在 Ubuntu 24.04 x64 上，Release 应用在 Xvfb X11 和 Weston 13 Wayland 上均映射 AOT 库并显示首帧。Wayland 跟踪记录了 surface buffer 的附加和提交。应用 AOT 归档为 14,009,224 字节，宿主 SHA-256 为 `121dad785e172c0e5b77a37fccc3377836eaa5e9606b31f3082081f14241404c`。应用冒烟日志位于 `rv-linux-flutter-release/guest-cirx9krj/serial.log`。
+
+The Release screen and cursor probe reported the same geometry and work area for the main and secondary windows on each backend. X11 returned 1600 × 900 and Wayland returned 1024 × 640, both with scale 1.0. Both windows passed RGBA cursor creation, selection, deletion and invalid-hotspot rejection. Weston returned from `child.close()` and exited with status 0. X11 exited with status 1 before the close-return marker. Both backends logged an implicit-view removal warning. The 2,229,128-byte probe AOT has matching guest and host SHA-256 `11bf71b1af43f0f91d9bb367720c156747b211ec1210c24d7033598edee50b17`. Logs are in `rv-linux-flutter-release/guest-9bib30py/serial.log` and `aot-guest-312h5rcp/aot-serial.log`. Multiple monitors remain pending.
+
+Release 屏幕和光标探针在每个后端的主、子窗口均取得相同的屏幕边界和工作区。X11 为 1600 × 900，Wayland 为 1024 × 640，缩放均为 1.0。主、子窗口均通过 RGBA 光标的创建、启用、删除和非法热点拒绝。Weston 从 `child.close()` 返回，进程以状态 0 退出。X11 在关闭返回标记前以状态 1 退出。两个后端均记录了隐式视图移除警告。探针 AOT 为 2,229,128 字节，来宾与宿主的 SHA-256 均为 `11bf71b1af43f0f91d9bb367720c156747b211ec1210c24d7033598edee50b17`。日志位于 `rv-linux-flutter-release/guest-9bib30py/serial.log` 和 `aot-guest-312h5rcp/aot-serial.log`。多屏实测待完成。
+
+A temporary diagnostic build deferred GTK child destruction and removed both mouse emission hooks. X11 still exited from a GDK `BadAccess` error on GLX request 150, minor request 26. Weston again reported that child close returned and exited with status 0. The diagnostic build is isolated from the shipping source. Its log is `rv-linux-flutter-release/guest-00oz5ld7/serial.log`.
+
+临时诊断构建将 GTK 子窗口销毁推迟到关闭回调返回后，并移除了两个鼠标信号钩子。X11 仍因 GDK 收到 GLX 请求 150、子请求 26 的 `BadAccess` 错误退出。Weston 再次记录了子窗口关闭返回，进程以状态 0 退出。诊断构建与发行源码隔离。日志位于 `rv-linux-flutter-release/guest-00oz5ld7/serial.log`。
+
+The X11 software-renderer run with Impeller enabled aborted while drawing text, before reaching child-window closure. Its log is `rv-linux-flutter-release/guest-o819mn49/serial.log`.
+
+X11 在启用 Impeller 的软件渲染模式下，绘制文本时中止，未运行到关闭子窗口。日志位于 `rv-linux-flutter-release/guest-o819mn49/serial.log`。
+
+With Impeller disabled and software rendering selected for X11, the isolated build returned from `child.close()` and exited with status 0 on X11. The default Weston path also returned and exited with status 0 in this run. The default X11 renderer still needs its closure fix verified. The log is `rv-linux-flutter-release/guest-gl9d5feu/serial.log`.
+
+隔离构建在 X11 上禁用 Impeller 并使用软件渲染后，`child.close()` 正常返回，进程以状态 0 退出。同轮测试中，Weston 默认渲染路径也正常返回并以状态 0 退出。X11 默认渲染路径的关闭修复仍待验证。日志位于 `rv-linux-flutter-release/guest-gl9d5feu/serial.log`。
+
+With OpenGL selected and Impeller disabled, X11 still exited with status 1 on child closure. A separate synchronous X11 trace captured `libGLX` under `gdk_gl_context_make_current` and `gdk_window_begin_draw_frame`. Weston exited with status 0 in both runs. Evidence is in `rv-linux-flutter-release/guest-a7jp3s34/serial.log` and `rv-linux-flutter-release/guest-v5_f012h/serial.log`.
+
+使用 OpenGL 并禁用 Impeller 时，X11 仍在关闭子窗口时以状态 1 退出。另一次 X11 同步跟踪在 `gdk_gl_context_make_current` 和 `gdk_window_begin_draw_frame` 的调用栈中捕获了 `libGLX` 错误。两轮中的 Weston 进程均以状态 0 退出。证据位于 `rv-linux-flutter-release/guest-a7jp3s34/serial.log` 和 `rv-linux-flutter-release/guest-v5_f012h/serial.log`。
+
+The X11 Release client connected to the Xvfb host over loopback and initialized a VP8 video handler for display 0. The Weston client opened its window, but the run timed out before the same video marker appeared. The probe used the pre-replacement texture plugin and checked decoder initialization. The session log is `rv-linux-flutter-release/guest-34wpe58d/serial.log`.
+
+X11 Release 客户端通过回环直连 Xvfb 主机，为显示器 0 初始化了 VP8 视频处理器。Weston 客户端打开了窗口，但在出现同一视频标记前超时。探针使用替换前的纹理插件，检查项为解码器初始化。会话日志位于 `rv-linux-flutter-release/guest-34wpe58d/serial.log`。
+
+The next run used the local CPU texture plugin and rebuilt application AOT. Each viewer profile included an explicit test ID and the probe allowed 180 seconds for the video marker. Both the X11 and Weston clients initialized a VP8 handler for display 0 over loopback to the Xvfb host. The 13,992,840-byte application AOT SHA-256 is `0d9e7a3ed9749b14877a4305c733d56bf5d15e7253a74be4f5b6a1446199f4a7`. Evidence is in `rv-linux-flutter-release/guest-z5jiptmb/serial.log` and `aot-guest-nrcwdf3l/aot-serial.log`.
+
+新一轮测试使用本地 CPU 纹理插件和重建的应用 AOT。每个查看端配置写入独立测试 ID，视频标记等待上限为 180 秒。X11 与 Weston 客户端均通过回环直连 Xvfb 主机，为显示器 0 初始化 VP8 视频处理器。应用 AOT 为 13,992,840 字节，SHA-256 为 `0d9e7a3ed9749b14877a4305c733d56bf5d15e7253a74be4f5b6a1446199f4a7`。证据位于 `rv-linux-flutter-release/guest-z5jiptmb/serial.log` 和 `aot-guest-nrcwdf3l/aot-serial.log`。
+
+The follow-up run logged the first decoded frame returned by the pixel-buffer plugin to Flutter's raster thread. Both the X11 and Weston viewers initialized VP8 and handed off a 1600 × 900 remote frame. This run used the same application AOT and an isolated plugin with logging at the pixel-copy callback. Evidence is in `rv-linux-flutter-release/guest-9puvb2lw/serial.log`.
+
+后续测试在像素缓冲插件的复制回调中记录了首次交给 Flutter 光栅线程的解码帧。X11 和 Weston 查看端均初始化 VP8 并交付 1600 × 900 的远程帧。测试沿用同一应用 AOT，并使用仅在像素复制回调增加日志的隔离插件。证据位于 `rv-linux-flutter-release/guest-9puvb2lw/serial.log`。
+
+The local CPU texture plugin replaces the Flutter `texture_rgba_renderer` Git fork. It uses Flutter pixel-buffer textures on Windows and Linux, and a Core Video pixel-buffer pool on macOS. The native bridge retains frames while Flutter consumes them and uses opaque handles to reject submissions after closure. The Rust callback symbol and per-engine plugin registration remain compatible. The Linux Release runner cross-linked with the new plugin. The macOS Objective-C implementation passed syntax checks for ARM64 and for x64 at the macOS 10.14 deployment target. [Plugin source](../flutter/packages/texture_rgba_renderer)
+
+本地 CPU 纹理插件替换了 Flutter `texture_rgba_renderer` Git 分支。Windows 和 Linux 使用 Flutter 像素缓冲纹理，macOS 使用 Core Video 像素缓冲池。原生桥在 Flutter 读取期间保留帧，并用不透明句柄拒绝关闭后的提交。Rust 回调符号和各引擎的插件注册方式保持兼容。Linux Release runner 与新插件完成交叉链接。macOS Objective-C 实现通过了 ARM64 和部署目标为 macOS 10.14 的 x64 语法检查。[插件源码](../flutter/packages/texture_rgba_renderer)
+
+The Windows x64, Ubuntu X11 and Ubuntu Wayland Release probes each completed three texture registration and closure cycles, read back exact red, green, blue and white pixels from a padded input frame, and checked rejection of a truncated frame and closed handles. All three exited with status 0. The Windows probe used the r8 runner with the rebuilt plugin DLL and a probe AOT snapshot. The Linux probe AOT SHA-256 is `6a095ae7b75b4a36324ef888eb483e8e7a9a09cd6a2ed9e8ad418a6a915c316c`. Evidence is in `rv-pixel-buffer-win-probe-da636517713d4206995f583f915f3972/pixel-buffer-verification.json` and `rv-linux-flutter-release/guest-x0kune1h/serial.log`. The full Windows x64 Release application also rebuilt with the local plugin, and 107 Flutter tests passed using the r8 core.
+
+Windows x64、Ubuntu X11 和 Ubuntu Wayland 的 Release 探针均完成三轮纹理注册与关闭。从带行填充的输入帧读回的红、绿、蓝、白像素与预期逐字节一致，并验证了截短帧和已关闭句柄的拒绝。三个进程均以状态 0 退出。Windows 探针使用 r8 runner、重建的插件 DLL 和探针 AOT。Linux 探针 AOT 的 SHA-256 为 `6a095ae7b75b4a36324ef888eb483e8e7a9a09cd6a2ed9e8ad418a6a915c316c`。证据位于 `rv-pixel-buffer-win-probe-da636517713d4206995f583f915f3972/pixel-buffer-verification.json` 和 `rv-linux-flutter-release/guest-x0kune1h/serial.log`。Windows x64 完整 Release 应用也使用本地插件重建，并以 r8 核心通过 107 项 Flutter 测试。
+
+A second Release probe used the rebuilt Windows runner and the Ubuntu X11 and Wayland runners. Each completed three cycles, read back the expected pixels while resizing from 2 × 2 to 1 × 1 and back, and closed the texture while a worker isolate kept submitting frames. All three exited with status 0. Evidence is in `rv-pixel-buffer-win-resize-d9f0c1ba90344effb3784a5138d6d39b/pixel-buffer-verification.json` and `rv-linux-flutter-release/guest-opr43ufy/serial.log`. The Linux probe AOT SHA-256 is `02884fe3bbb32699297187ad6d5f07b5e58b7297848881660c652e607e045bff`.
+
+第二轮 Release 探针使用重建的 Windows runner 和 Ubuntu 的 X11、Wayland runner。三组各完成三轮，核对从 2 × 2 切换至 1 × 1 再切回时的像素，并在独立 isolate 持续提交帧时关闭纹理。三个进程均以状态 0 退出。证据位于 `rv-pixel-buffer-win-resize-d9f0c1ba90344effb3784a5138d6d39b/pixel-buffer-verification.json` 和 `rv-linux-flutter-release/guest-opr43ufy/serial.log`。Linux 探针 AOT 的 SHA-256 为 `02884fe3bbb32699297187ad6d5f07b5e58b7297848881660c652e607e045bff`。
+
+The same local plugin replaces the Windows `flutter_gpu_texture_renderer` Git dependency. A D3D11 shared texture feeds Flutter, and the Rust hardware decoder obtains the Flutter graphics adapter LUID. The plugin holds each texture until Flutter completes unregistration on the raster thread. The Windows Release probe used D3D11 fixtures on Flutter's adapter in the main window and two successive child windows. Each engine completed three cycles and read back exact colors after updating a shared texture in place and switching from 2 × 2 to 1 × 1 and back. Both child windows closed with a registered texture still present. The probe DLL SHA-256 is `d82b59af083374e3e390943e19e6aef6a6053735915efd2189c4a4e3160d06a7`. The core passed locked check and Release build with `flutter,vram`, and the Flutter suite passed 107 tests using the r8 core. The probe report is `rv-d3d11-win-probe-retry-ec994355d34144f19c1b884c891ecabc/d3d11-verification.json`.
+
+同一本地插件替换了 Windows `flutter_gpu_texture_renderer` Git 依赖。Flutter 使用 D3D11 共享纹理，Rust 硬件解码器取得 Flutter 图形适配器的 LUID。插件持有纹理，直至 Flutter 在光栅线程完成注销。Windows Release 探针在主窗口和依次打开的两个子窗口中，使用 Flutter 图形适配器创建的 D3D11 测试帧。每个引擎完成三轮，逐像素核对了同尺寸内容更新，以及从 2 × 2 切换至 1 × 1 再切回的输出。两个子窗口关闭时都还登记有一个纹理。探针 DLL 的 SHA-256 为 `d82b59af083374e3e390943e19e6aef6a6053735915efd2189c4a4e3160d06a7`。核心通过 `flutter,vram` 锁定检查及 Release 构建，Flutter 以 r8 核心通过 107 项测试。探针报告位于 `rv-d3d11-win-probe-retry-ec994355d34144f19c1b884c891ecabc/d3d11-verification.json`。
+
+The rebuilt Windows Release client with `flutter,vram` authenticated direct, forced-relay and automatic fallback sessions and rejected the incorrect password. The local relay pairing counts increased by 0, 1, 1 and 0. Its core SHA-256 is `68fc465292601effb9f401670a1fe20cd7d764f0859b3c18141334ce62ef99aa`. Evidence is in `rv-100-routes-154978afd7b44fb2a8d48fdd2f727a52`.
+
+以 `flutter,vram` 重建的 Windows Release 客户端通过直连、强制中继和自动回退认证，并拒绝错误密码。四项的本地中继配对计数分别增加 0、1、1、0。核心 SHA-256 为 `68fc465292601effb9f401670a1fe20cd7d764f0859b3c18141334ce62ef99aa`。证据位于 `rv-100-routes-154978afd7b44fb2a8d48fdd2f727a52`。
+
+A Windows x64 Release core built with `flutter,hwcodec,vram` negotiated H.264, H.265 and VP8 in successive loopback desktop sessions. H.264 and H.265 selected the NVIDIA VRAM decoder on the Flutter adapter LUID 88380. VP8 used the CPU texture path. The viewer showed all four colors of the desktop marker for every codec. The harness terminated each viewer process after the close timeout, so this run verifies video rendering only. The core SHA-256 is `07fef415ae8a82b644f73be74808ce4409f84e654d2f9812c10de9aeaa9c5372`. The report and cropped marker images are in `rv-d3d11-video-ud6ey5xq`.
+
+用 `flutter,hwcodec,vram` 构建的 Windows x64 Release 核心在三次回环桌面会话中分别协商了 H.264、H.265 和 VP8。H.264 和 H.265 在 Flutter 适配器 LUID 88380 上选用 NVIDIA VRAM 解码，VP8 走 CPU 纹理路径。三种编解码器的查看端窗口均呈现了桌面标记的四种颜色。关闭超时后测试驱动终止了各查看端进程，本轮验收范围为视频渲染。核心 SHA-256 为 `07fef415ae8a82b644f73be74808ce4409f84e654d2f9812c10de9aeaa9c5372`。报告及标记裁图位于 `rv-d3d11-video-ud6ey5xq`。
+
+The Windows Release build with upstream `window_manager 0.5.2` passed the four local connection routes and ran 104 Flutter tests with 3 skips. In separate H.264, H.265 and VP8 sessions it displayed the four-color marker, hid the remote window on close, sent `Peer close` to the host and stopped the decode loop. The H.264 and H.265 test processes were ended by cleanup after the session had closed. The connection logs are in `rv-100-routes-13e8d44da7d64b01b5797008a4db4db5`, and the video and session-close logs are in `rv-d3d11-video-1wpkhq13`. That build used the multi-window fork.
+
+使用上游 `window_manager 0.5.2` 的 Windows Release 构建通过四项本地连接路由，Flutter 测试 104 项通过、3 项跳过。H.264、H.265 和 VP8 会话均显示四色标记，关闭时远程窗口隐藏、对端收到 `Peer close`，本端解码循环退出。H.264 和 H.265 的测试进程在会话关闭后由测试驱动结束。连接日志位于 `rv-100-routes-13e8d44da7d64b01b5797008a4db4db5`，视频及会话关闭日志位于 `rv-d3d11-video-1wpkhq13`。该构建使用多窗口分支。
+
+The Windows CMake installation image with Tokio IPC and the wakelock fix passed the four connection routes, with relay pairing deltas of 0, 1, 1 and 0. In three warm `--connect` sessions, H.264 and H.265 used NVIDIA VRAM decoding and VP8 used CPU decoding. Each displayed the four-color marker, hid the remote window, reported `Peer close` on the host and stopped the decode loop. Closing the main window then exited with status 0 in each run. The core SHA-256 is `8c7b21e5b2ef86cb3d6d469331e287be8b6e3a5f909357d53e157983bc40d759`. The route and video evidence is in `rv-100-routes-662dffc5812b4da7a44c68b4d7c87e96` and `rv-d3d11-video-q9xeifji`. This image predates the change to `desktop_multi_window 0.3.1`.
+
+包含 Tokio IPC 和唤醒锁修复的 Windows CMake 安装映像通过四项连接路由，中继配对分别增加 0、1、1、0。三次运行中 `--connect` 会话均显示四色标记。H.264 和 H.265 使用 NVIDIA VRAM 解码，VP8 使用 CPU 解码。关闭后，远程窗口均隐藏，对端记录 `Peer close`，本端解码循环退出，随后关闭主窗口均以状态 0 退出。核心 SHA-256 为 `8c7b21e5b2ef86cb3d6d469331e287be8b6e3a5f909357d53e157983bc40d759`。路由和视频证据分别位于 `rv-100-routes-662dffc5812b4da7a44c68b4d7c87e96` 和 `rv-d3d11-video-q9xeifji`。该映像早于切换到 `desktop_multi_window 0.3.1`。
+
+A subsequent VP8 run forwarded `--connect` to an already open Windows client. It displayed all four colors, sent `Peer close` and stopped the decoder. The remote window stayed visible for the 12-second observation period. Closing the main window then exited with status 0. The report is in `rv-d3d11-video-ep9z3iyk/verification.json`.
+
+随后将 `--connect` 转发给已启动的 Windows 客户端。VP8 会话显示四色、对端收到 `Peer close`，本端解码循环退出。远程窗口在 12 秒观察期内仍然可见。随后关闭主窗口，进程以状态 0 退出。报告位于 `rv-d3d11-video-ep9z3iyk/verification.json`。
+
+The next Windows Release build calls `show()` before the close confirmation only for hidden or minimized remote windows. Three independent runs forwarded `--connect` to an open main window. H.264 and H.265 used NVIDIA VRAM decoding on adapter LUID 88380, and VP8 used software decoding. All three displayed the four-color marker. After closing the remote window, the host received `Peer close`, the decoder exited and the remote window hid. Closing the still-visible main window then exited with status 0 in each run. The core SHA-256 is `af6f1daa1e2a243f1a3c2498a6ac2537f5486c9fb9298147415ab9b3b06fd454`. Reports and close logs are in `rv-d3d11-video-6bf33mha`, `rv-d3d11-video-c2lu5n5w` and `rv-d3d11-video-u1epddl5`.
+
+下一版 Windows Release 仅在远程窗口隐藏或最小化时，于关闭确认前调用 `show()`。三轮独立测试分别向已打开的主窗口转发 `--connect`。H.264 和 H.265 使用适配器 LUID 88380 上的 NVIDIA VRAM 解码，VP8 使用软件解码。三轮均显示四色标记。关闭远程窗口后，对端收到 `Peer close`，本端解码退出，远程窗口隐藏。随后关闭仍可见的主窗口，三轮的进程退出码均为 0。核心 SHA-256 为 `af6f1daa1e2a243f1a3c2498a6ac2537f5486c9fb9298147415ab9b3b06fd454`。报告及关闭日志位于 `rv-d3d11-video-6bf33mha`、`rv-d3d11-video-c2lu5n5w` 和 `rv-d3d11-video-u1epddl5`。
+
+The same Release build passed direct, forced relay, automatic fallback and incorrect-password rejection. The local relay pairing deltas were 0, 1, 1 and 0. The logs are in `rv-100-routes-e9d9021a1c0b4c08bfa5367f22113dec`.
+
+同一 Release 构建通过直连、强制中继、自动回退和错误密码拒绝。本地中继配对计数分别增加 0、1、1 和 0。日志位于 `rv-100-routes-e9d9021a1c0b4c08bfa5367f22113dec`。
+
+The Linux Release runner with upstream `window_manager 0.5.2` cross-linked with all eight plugins and the Wayland shortcuts inhibitor. On Xvfb and Weston it presented a first frame and passed main and child screen geometry and cursor checks. The child window closed and the process exited with status 0 on Weston. X11 still exited with status 1 after GDK reported GLX `BadAccess` on request 150, minor request 26. Evidence is in `rv-linux-flutter-release/guest-ch2e9_eu/serial.log`.
+
+使用上游 `window_manager 0.5.2` 的 Linux Release runner 与八个插件及 Wayland 快捷键抑制模块完成交叉链接。Xvfb 和 Weston 均显示首帧，并通过主、子窗口屏幕几何和光标检查。Weston 的子窗口正常关闭，进程以状态 0 退出。X11 仍在 GDK 报告 GLX 请求 150、子请求 26 的 `BadAccess` 后以状态 1 退出。证据位于 `rv-linux-flutter-release/guest-ch2e9_eu/serial.log`。
+
+The subsequent application snapshot was generated with Linux `gen_snapshot`. It is 14,009,224 bytes with SHA-256 `da552b2b3db218aae214e1cee41e29927793d5141e7ef01daee976daa04b9a22`. Xvfb mapped the AOT library and presented a first frame. The loopback connection reached the VP8 decoder. The first run did not record a remote raster frame or confirm Weston first-frame output. The snapshot and runtime logs are `rv-linux-flutter-release/aot-guest-msh2okoc/aot-serial.log` and `rv-linux-flutter-release/guest-k6jowqp1/serial.log`.
+
+后续应用快照由 Linux `gen_snapshot` 生成，大小为 14,009,224 字节，SHA-256 为 `da552b2b3db218aae214e1cee41e29927793d5141e7ef01daee976daa04b9a22`。Xvfb 映射了 AOT 库并显示首帧，回环连接启动了 VP8 解码器。首次运行未记录远程光栅帧，也未确认 Weston 首帧。日志位于 `rv-linux-flutter-release/aot-guest-msh2okoc/aot-serial.log` 和 `rv-linux-flutter-release/guest-k6jowqp1/serial.log`。
+
+With the rebuilt Windows Release application, automatic direct access, forced relay, automatic fallback and incorrect-password rejection changed the local relay pairing count by 0, 1, 1 and 0. The first three authenticated. Cold URI, forwarded URI and forwarded `--connect` each authenticated over one observed TCP connection. These runs used the current runner and AOT with the new Windows texture DLL, whose SHA-256 is `039ed86ba5b77e8194b8b11d66f5826c155f208deb4f98963d18fed0aac9255c`. Evidence is in `rv-100-routes-63b04da51b494e34a30eede6f242e9c1` and `rv-app-links-windows-2vbt899z/verification.json`.
+
+重建后的 Windows Release 应用通过自动直连、强制中继、自动回退和错误密码拒绝，中继配对分别增加 0、1、1、0。前三项完成认证。冷启动 URI、运行中 URI 和运行中 `--connect` 均通过一条观测到的 TCP 连接完成认证。测试使用当前 runner、AOT 和新 Windows 纹理 DLL，其 SHA-256 为 `039ed86ba5b77e8194b8b11d66f5826c155f208deb4f98963d18fed0aac9255c`。证据位于 `rv-100-routes-63b04da51b494e34a30eede6f242e9c1` 和 `rv-app-links-windows-2vbt899z/verification.json`。
+
+The remaining calendar crate `time 0.3.36` is required by the certificate and WebRTC dependency graph. `libp2p` uses `futures-timer` and `web-time`. The optional `hwcodec` build uses `humantime` through an older `bindgen` and `env_logger`. RustViewer uses `std::time::Instant` for elapsed-time measurement and Tokio for asynchronous deadlines. [Cargo.lock](../Cargo.lock) · [Bundled notices](../flutter/assets/licenses/native-dependency-notices.txt)
+
+证书和 WebRTC 依赖图仍使用 `time 0.3.36`，`libp2p` 使用 `futures-timer` 和 `web-time`。可选 `hwcodec` 构建经旧版 `bindgen` 和 `env_logger` 传递引入 `humantime`。RustViewer 用 `std::time::Instant` 测量经过时间，并用 Tokio 执行异步超时。
+
+The portable packer and virtual display both use the root workspace lockfile. The all-feature, all-target Cargo audit found no `chrono`, `filetime`, `reqwest`, or Serde 0.9. The required `libp2p 0.57.1` uses `multiaddr 0.19.1`, which depends on Serde 1 without a feature flag. WebRTC also uses Serde 1. [Cargo.lock](../Cargo.lock)
+
+便携打包器和虚拟显示均使用工作区根锁文件。全特性、全目标 Cargo 审计已确认依赖图中没有 `chrono`、`filetime`、`reqwest` 或 Serde 0.9。必留的 `libp2p 0.57.1` 通过 `multiaddr 0.19.1` 引入 Serde 1，该依赖没有可关闭的特性开关。WebRTC 也使用 Serde 1。
+
+## Calendar archive provenance · 时间迁移归档来源
+
+| Archive / 归档 | Library / 库 | SHA-256 |
+| --- | --- | --- |
+| Windows r8 | `librustviewer.dll` | `81417203905d0027bdbb3093bcfdb8d1b131277993aa81e3814bd85985979d30` |
+| Windows r8 | `dylib_virtual_display.dll` | `9c35d0d1ee4ea948eb6e5b93fe7abaa1922ccf75a896ab54771a173848a88822` |
+| Windows r8 | `window_size_plugin.dll` | `dca1bd1e1459975fb4f7456bbe93f4e9b7ad40899fb995b0d0c2cdeaa22f8581` |
+| Windows r8 | `data/app.so` | `0f6696c4722ed8976ba381e3080770abd25cb0c9035680cedb602414511fd783` |
+| Windows r8 | `rustviewer.exe` | `b140be1242a24863c1da54e220b1c4c3a7b1a7ce52fd3d926a838ad74b5466fb` |
+| Windows r7 | `librustviewer.dll` | `df5fb90c9118c847aa01c94fdfa473954617f729ac68a91dc6e6fd90309d6c16` |
+| Windows r7 | `dylib_virtual_display.dll` | `fa82b739bbffacb734ce86543e48b70238e8645fa3903628013a72d981a3e062` |
+| Windows r7 | `data/app.so` | `8c75dc1e69c5dabd76eebd948e7eaded9c7e8b0dbb0a780a5bc333b3a73b7e75` |
+| Windows r7 | `rustviewer.exe` | `773802b547a1fac32f50fe38205667c6615f3412e6164df418499b2d9881ec06` |
+| Windows r6 | `librustviewer.dll` | `39c853cdbd3efe9b8518d5093366443d164e74249c167bd7874742911cf8c245` |
+| Windows r6 | `data/app.so` | `8c75dc1e69c5dabd76eebd948e7eaded9c7e8b0dbb0a780a5bc333b3a73b7e75` |
+| Windows r5 | `librustviewer.dll` | `39c853cdbd3efe9b8518d5093366443d164e74249c167bd7874742911cf8c245` |
+| Windows r5 | `data/app.so` | `b026b33308c9bece0e82551d21576e69ce6b0f69f248677ea03b26baaf8ed27f` |
+| Windows r4 | `librustviewer.dll` | `39c853cdbd3efe9b8518d5093366443d164e74249c167bd7874742911cf8c245` |
+| Windows r4 | `data/app.so` | `66b524aebc7127a131e6006b0297f71ea51f72299044373c8512812c4d00621a` |
+| Windows r2 | `librustviewer.dll` | `c0edf8812d3c9da073c3ae2c57d33067975ae7f3becfadffaea554271dc0df75` |
+| Windows r3 | `librustviewer.dll` | `83786b401d052b2839c4c7221adba0a51472949f5297abd3263b8fd4eee7e108` |
+| Windows r3 | `data/app.so` | `66b524aebc7127a131e6006b0297f71ea51f72299044373c8512812c4d00621a` |
+| Android r5 | `lib/arm64-v8a/librustviewer.so` | `b5fefe4a8944dacd7dc750879e1e19cf9ea5a46fe4b4a3f85c8d9ee27fe28437` |
+| Android r5 | `lib/arm64-v8a/libapp.so` | `3dfdfa82cac923925c077a03f87774527c51df37597245e6fec43dce22dfe039` |
+| Android r3 | `lib/arm64-v8a/librustviewer.so` | `368bfc3f4c2fb32f136590769b969a1cd8e0216eefbc828309cdf837be8ed437` |
+| Android r3 | `lib/arm64-v8a/libapp.so` | `545dffbcb0e7aaea77c966d9421f26ffe3626dcd41ca975d65bd2b9359ba59fd` |
+
+The lockfiles recorded during Windows r3 packaging were Cargo `50dc3b8f8680cb66d5920b1c35376409679429154317eff49aeec9cdc7313548` and Flutter `e4f4cad7dba7e2434323f926dc35f43830f797afb109e520eecdfd5c5ddcad13`. The Windows r2 Rust and Flutter builds overlapped subsequent source edits. Its package checks identify the exact binaries above. [Package checksums](../README.md)
+
+Windows r3 打包期间记录的 Cargo 锁文件为 `50dc3b8f8680cb66d5920b1c35376409679429154317eff49aeec9cdc7313548`，Flutter 锁文件为 `e4f4cad7dba7e2434323f926dc35f43830f797afb109e520eecdfd5c5ddcad13`。Windows r2 的 Rust 和 Flutter 构建与后续源码编辑有重叠。上表以库哈希标识实测二进制。[发行包校验值](../README-ZH.md)
+
+The Windows r4 build input record, `rv-tz-r4-workspace-inputs.json`, has SHA-256 `cea7875f6caef2273fe928e5dda7ff8725b8c5e33a0d4d5c8b86c446d0033b72`. It records the root base commit `dc3cbfa6bce185e90b93576fe6a362c2c40703ca`, 814 workspace files and 31 `hbb_common` files. The recorded Cargo lockfile hash is `7b9cb8ef64003d473dfc16cf4c0ca3f8740b2826995f014b52ea8357c63de4c7`. The Flutter lockfile hash matches r3. The capture and clipboard cross-build fixes landed after the r4 input snapshot.
+
+Windows r4 的构建输入记录 `rv-tz-r4-workspace-inputs.json` 的 SHA-256 为 `cea7875f6caef2273fe928e5dda7ff8725b8c5e33a0d4d5c8b86c446d0033b72`。其中记录了主仓库基点 `dc3cbfa6bce185e90b93576fe6a362c2c40703ca`、814 个工作区文件和 31 个 `hbb_common` 文件。Cargo 锁文件哈希为 `7b9cb8ef64003d473dfc16cf4c0ca3f8740b2826995f014b52ea8357c63de4c7`。Flutter 锁文件哈希与 r3 一致。采集与剪贴板的交叉构建修复晚于 r4 输入记录。
+
+After the Windows r4 snapshot, the macOS capture code was aligned with Core Graphics 0.24 and the virtual keyboard state moved to the main thread. The Rust core passed a locked macOS ARM64 `cargo check` with the macOS 15.5 SDK, and `macos.mm` passed a syntax check. The Rust core also passed a locked Android ARM64 `cargo check` with default features plus `flutter`. These checks precede the deep-link change. [macOS capture and platform code](../src/platform/macos.rs) · [Virtual keyboard state](../src/server/input_service.rs)
+
+Windows r4 输入记录之后，macOS 采集代码已适配 Core Graphics 0.24，虚拟键盘状态已移到主线程。Rust 核心使用 macOS 15.5 SDK，通过了 macOS ARM64 锁定 `cargo check`，`macos.mm` 通过语法检查。Android ARM64 Rust 核心也通过了默认特性加 `flutter` 的锁定 `cargo check`。这些检查早于深链接迁移。
+
+The Android r5 APK was rebuilt with the locked Release Rust core for `aarch64-linux-android` and the Flutter mobile link routing change. Its Cargo lockfile SHA-256 is `8e02f566af3870d3e70cc6205f05bb1f7915d59581539e1f21abc7ce23ff4265`. It retains `com.blue.rustviewer`, version name `1.0.0`, version code `68` and minimum API `24`. The packaged fonts and all 15 launcher PNGs match the source assets. The APK ZIP and all four ARM64 shared libraries passed 16 KiB alignment checks. The Windows r5 archive predates the last mobile-only Dart routing edit.
+
+Android r5 APK 使用锁定的 `aarch64-linux-android` Release Rust 核心重新构建，并包含 Flutter 移动端深链接路由修改。Cargo 锁文件的 SHA-256 为 `8e02f566af3870d3e70cc6205f05bb1f7915d59581539e1f21abc7ce23ff4265`。应用 ID 为 `com.blue.rustviewer`，版本名为 `1.0.0`，版本号为 `68`，最低 API 为 `24`。内置字体和 15 个启动器 PNG 均与源素材一致。APK ZIP 和四个 ARM64 动态库通过 16 KiB 对齐检查。Windows r5 归档早于最后一处仅影响移动端的 Dart 路由修改。
+
+The macOS service installer now uses the RustViewer profile path and copies available TOML files into the root profile with modes `0700` for the directory and `0600` for the files. The update script targets the RustViewer process. The locked macOS ARM64 Rust check passed and the config copy shell logic was exercised with a simulated installer. Native service installation and update tests require macOS. [Service scripts](../src/platform/privileges_scripts)
+
+macOS 服务安装脚本现使用 RustViewer 配置路径，将已有 TOML 文件复制到 root 配置目录。目录权限为 `0700`，文件权限为 `0600`。更新脚本按 RustViewer 进程名处理。macOS ARM64 Rust 锁定检查通过，配置复制逻辑已通过模拟安装器验证。服务安装和更新仍需在 macOS 上实测。[服务脚本](../src/platform/privileges_scripts)
+
+## Deep-link regression · 深链接回归
+
+Windows r8 rebuilt the Flutter Release runner and both Rust DLLs. The Cargo lockfile SHA-256 is `c28da26caed1cf880e61cb12f93bf1aac079791e6889215fb7359fbe86f8bdc8`. The Flutter lockfile SHA-256 is `e3525142f45e9cc6e52ee4bbfe14e8ab2c7f1c92768621611bf859979cb83c64`. Both r8 packages match all 96 staging files by SHA-256. The extracted MSI passed direct, forced relay, automatic fallback and incorrect-password rejection. Relay pairing increased by 0, 1, 1 and 0, respectively. Cold URI, forwarded URI and forwarded `--connect` each authenticated over one observed TCP connection. The Rust DLL passed 107 Flutter tests, HTTPS, untrusted-certificate rejection, CONNECT proxy credentials and proxy rejection. The stalled TLS connection stopped after 12,010 ms. [Package checksums](../README.md)
+
+Windows r8 重建了 Flutter Release runner 和两个 Rust DLL。Cargo 锁文件 SHA-256 为 `c28da26caed1cf880e61cb12f93bf1aac079791e6889215fb7359fbe86f8bdc8`，Flutter 锁文件 SHA-256 为 `e3525142f45e9cc6e52ee4bbfe14e8ab2c7f1c92768621611bf859979cb83c64`。两个 r8 发行包均与 96 个打包文件逐项匹配 SHA-256。MSI 解包客户端通过直连、强制中继、自动回退和错误密码拒绝，中继配对分别增加 0、1、1、0。冷启动 URI、运行中转发 URI 和运行中转发 `--connect` 各通过一条观测到的 TCP 连接完成认证。Rust DLL 通过 107 项 Flutter 测试，覆盖 HTTPS、不受信任证书拒绝、CONNECT 代理凭据和代理拒绝。TLS 停滞连接在 12,010 毫秒后结束。[发行包校验值](../README-ZH.md)
+
+Windows r9 is archived under `flutter/build/windows/x64/1.0.0+68-tzcraft-r9`. The archived runner and portable EXE report product and company `RustViewer`, version `1.0.0+68`, and the upstream copyright and AGPLv3 notice. The MSI license was generated from the repository's `LICENCE`. Each distribution matched all 95 files in the CMake install manifest by SHA-256. The extracted MSI passed direct access, forced relay, automatic fallback and incorrect-password rejection, with relay pairing deltas of 0, 1, 1 and 0. The portable EXE SHA-256 is `d19926e89942dfe3ffbc82fc7c3a9b114d9c19dadbde1b29475b51ca06ed5ec8` and the MSI SHA-256 is `9fbc257790d8511ca4ed1b471378ccfa21554e7f373f93d3635590f95d96a247`. The archived Flutter lockfile predates the `window_manager` migration. The input hashes are in `rv-r9-package-17633ca247ac42489fc09ba11bff4a60/inputs.json`, and the route logs are in `rv-100-routes-c19b0db4760d4302b573bcb6182a1a7a`.
+
+Windows r9 归档于 `flutter/build/windows/x64/1.0.0+68-tzcraft-r9`。归档中的 runner 和便携 EXE 的产品及公司名均为 `RustViewer`，版本为 `1.0.0+68`，并附上游版权和 AGPLv3 声明。MSI 许可文本从仓库根目录的 `LICENCE` 生成。便携 EXE 和 MSI 各自与 CMake 安装清单中的 95 个文件逐项匹配 SHA-256。MSI 解包客户端通过直连、强制中继、自动回退和错误密码拒绝，中继配对分别增加 0、1、1、0。便携 EXE 的 SHA-256 为 `d19926e89942dfe3ffbc82fc7c3a9b114d9c19dadbde1b29475b51ca06ed5ec8`，MSI 的 SHA-256 为 `9fbc257790d8511ca4ed1b471378ccfa21554e7f373f93d3635590f95d96a247`。归档使用迁移 `window_manager` 前的 Flutter 锁文件。输入哈希位于 `rv-r9-package-17633ca247ac42489fc09ba11bff4a60/inputs.json`，路由日志位于 `rv-100-routes-c19b0db4760d4302b573bcb6182a1a7a`。
+
+Closing the visible main window of the extracted r9 MSI in a standalone run exited with status 0. An initial warm `--connect` run displayed the H.264 four-color marker, followed by two retries that timed out looking for the marker. A later probe verified the source marker on screen and placed each remote window at fixed bounds. In three separate warm `--connect` runs, H.264 and H.265 displayed the four-color marker using NVIDIA VRAM decoding and VP8 displayed it using CPU decoding. In each case the host logged `Peer close`, the viewer's decoder loop exited, the remote window remained visible for the 12-second observation window, and closing the visible main window exited with status 0. The standalone exit is in `rv-d3d11-video-0irxhygc/verification.json`. The three codec records are in `rv-d3d11-video-i0yl19jp`, `rv-d3d11-video-t42m137c` and `rv-d3d11-video-9az1ngs8`.
+
+r9 MSI 解包版在独立运行中关闭可见主窗口后，进程以状态 0 退出。首次运行中转发 `--connect` 的测试显示了 H.264 四色标记，之后两次复测等待标记超时。改进后的探针先确认源标记可见，再把远程窗口放到固定位置和尺寸。三次独立的运行中 `--connect` 测试均显示了四色标记，H.264 和 H.265 使用 NVIDIA VRAM 解码，VP8 使用 CPU 解码。三次关闭会话时，对端均记录 `Peer close`，本端解码循环均退出，远程窗口在 12 秒观察期内仍然可见。随后关闭可见主窗口，进程均以状态 0 退出。独立退出记录位于 `rv-d3d11-video-0irxhygc/verification.json`，三组编解码器记录位于 `rv-d3d11-video-i0yl19jp`、`rv-d3d11-video-t42m137c` 和 `rv-d3d11-video-9az1ngs8`。
+
+The r8 and slim archived cores each completed two same-input runs for the device list, HTTP and each transfer direction. All eight authenticated transfers used the same peer build and verified paths, sizes, SHA-256 and second-resolution modification times for all 128 files. The shared Flutter Profile build kept the device-list UI constant. [Per-run measurements and binary hashes](windows-measurements.json)
+
+r8 和 slim 归档核心分别为设备列表、HTTP 和两个传输方向各完成两轮同输入测试。八轮传输均通过认证，使用同一个对端构建，并逐项校验 128 个文件的路径、大小、SHA-256 和秒级修改时间。设备列表使用同一 Flutter Profile 构建。[逐轮数据及二进制哈希](windows-measurements.json)
+
+The r13 and slim archived cores repeated the same four workloads using a shared Flutter Profile device-list build and an isolated test profile. Build P95 was 36.35–39.96 ms on r13 and 36.94–39.46 ms on slim. The 64 GETs took 636.78–1928.71 ms on r13 and 250.16–339.98 ms on slim. Downloads took 7.91–8.13 s on r13 and 7.09–7.48 s on slim. Uploads took 9.13–26.38 s on r13 and 9.68–14.85 s on slim. All eight transfers matched the source inventory. QEMU and Android emulators were active during the measurements, and the upload timings varied substantially between runs. [Per-run timings, RSS and hashes](windows-measurements.json)
+
+r13 和 slim 归档核心在隔离测试配置中重跑了同样四项负载，设备列表共用 Flutter Profile 构建。r13 和 slim 的帧构建 P95 分别为 36.35–39.96 ms 和 36.94–39.46 ms，64 次 GET 分别为 636.78–1928.71 ms 和 250.16–339.98 ms，下载分别为 7.91–8.13 s 和 7.09–7.48 s，上传分别为 9.13–26.38 s 和 9.68–14.85 s。八轮传输均与源文件清单一致。测量期间 QEMU 和 Android 模拟器仍在运行，两轮上传的耗时波动较大。[逐轮耗时、RSS 和哈希](windows-measurements.json)
+
+| RSS sample · 内存采样 | slim (MiB) | r13 (MiB) |
+| --- | ---: | ---: |
+| 1,000 devices after scrolling · 1,000 台设备滚动后 | 206.7–207.4 | 208.0–224.1 |
+| 64 GETs, peak sampled · 64 次 GET 采样峰值 | 242.9–246.7 | 236.6–241.8 |
+| 128 MiB download, peak sampled · 下载采样峰值 | 247.6–250.2 | 245.4–247.5 |
+| 128 MiB upload, peak sampled · 上传采样峰值 | 243.1–249.2 | 245.5–256.9 |
+
+The extracted Windows r8 MSI ran with separate Windows profile directories for a hand-written legacy TOML fixture and for encrypted `00` credentials written by the slim archive. Both retained the configured ID and nested TOML values. The direct server listened on the port from each legacy configuration. A loopback file-transfer session rejected the wrong password and authenticated with the correct password for both fixtures. The plaintext fixture's saved TOML contains `00`-encoded ID and password fields. The encrypted fixture remained byte-for-byte identical after the r8 ID check, and the current user's TOML files matched their starting hashes.
+
+Windows r8 MSI 解包客户端使用独立的 Windows 配置目录，分别读取手写的旧 TOML 配置和 slim 归档生成的 `00` 加密凭据。两项均保留设备 ID 和嵌套表的值，直连服务按旧配置中的端口监听。回环文件传输会话在两组配置下均拒绝错误密码、接受正确密码。明文夹具写回的 TOML 中，ID 和密码字段均采用 `00` 编码。r8 查询 ID 后，加密夹具逐字节保持一致，当前用户的 TOML 文件哈希也与测试前一致。
+
+Windows r7 rebuilt the two Rust DLLs with `cargo build --offline --locked --release --lib -p rustviewer -p dylib_virtual_display -j 7`. Cargo.lock had SHA-256 `8e02f566af3870d3e70cc6205f05bb1f7915d59581539e1f21abc7ce23ff4265`. The installer reuses the r6 Flutter runner, plugins and AOT snapshot. Both packages match all 96 staging files by SHA-256. The extracted MSI passed direct, forced relay, automatic fallback and incorrect-password rejection, with local relay pairing changes of 0, 1, 1 and 0. Each cold URI, forwarded URI and forwarded `--connect` authenticated over one TCP connection. The packaged core passed 107 Flutter tests and the HTTPS, proxy and timeout checks. [Package checksums](../README.md)
+
+Windows r7 通过 `cargo build --offline --locked --release --lib -p rustviewer -p dylib_virtual_display -j 7` 重建两个 Rust DLL。Cargo.lock 的 SHA-256 为 `8e02f566af3870d3e70cc6205f05bb1f7915d59581539e1f21abc7ce23ff4265`。安装包沿用 r6 的 Flutter runner、插件和 AOT 快照。两个包都逐项匹配 96 个打包文件的 SHA-256。MSI 解包客户端通过直连、强制中继、自动回退和错误密码拒绝，中继配对分别增加 0、1、1、0。冷启动 URI、转发 URI 和转发 `--connect` 各通过一条 TCP 连接认证。发行核心通过 107 项 Flutter 测试以及 HTTPS、代理和超时检查。[发行包校验值](../README-ZH.md)
+
+The r7 acceptance workspace inventory, `rv-r6-current-workspace-inputs.json`, has SHA-256 `ed8abbe53077240ecc4d7e218c9319c35266c1b4c043957f619dfb1c99741ac8`. The Flutter runner and AOT snapshot came from the r6 build with Flutter lockfile SHA-256 `28500840c2a3a307ac1e639c5a07c166377915199739eb78da2534be255811db`. The TLS timeout case stopped after 12,005 ms.
+
+r7 验收工作区清单 `rv-r6-current-workspace-inputs.json` 的 SHA-256 为 `ed8abbe53077240ecc4d7e218c9319c35266c1b4c043957f619dfb1c99741ac8`。Flutter runner 和 AOT 快照来自 r6 构建，Flutter 锁文件的 SHA-256 为 `28500840c2a3a307ac1e639c5a07c166377915199739eb78da2534be255811db`。TLS 停滞用例在 12,005 ms 后结束。
+
+The r7 and slim archived cores each completed two authenticated loopback downloads through the same Dart FFI driver and a common sender. All four runs verified paths, sizes, SHA-256 and second-resolution modification times for 128 files totaling 128 MiB. [Raw download timings and RSS samples](windows-measurements.json)
+
+r7 和 slim 归档核心均通过同一个 Dart FFI 驱动和发送端完成了两轮已认证的回环下载。四轮均通过了 128 个文件的相对路径、大小、SHA-256 和秒级修改时间校验，每轮共 128 MiB。[下载耗时和 RSS 原始数据](windows-measurements.json)
+
+The same archived cores each completed two uploads with the same Dart FFI driver and a common receiver using the desktop connection manager. Each run verified the same 128 files and attributes. Earlier attempts timed out when the test receiver filled its stdout pipe. Continuously reading the receiver's output resolved the stall. [Raw upload timings and RSS samples](windows-measurements.json)
+
+两版归档核心各用同一 Dart FFI 驱动完成两轮上传，对端通过桌面连接管理器接收。每轮都校验了同一批 128 个文件及其属性。早期试验因接收端写满标准输出管道而超时，驱动改为持续读取输出后，四轮均成功完成。[上传耗时和 RSS 原始数据](windows-measurements.json)
+
+Windows r6 rebuilt the Flutter runner and AOT snapshot using Flutter lockfile SHA-256 `28500840c2a3a307ac1e639c5a07c166377915199739eb78da2534be255811db` and reused the r4 Rust DLL. The MSI administrative image and the portable executable each match all 96 staged files by SHA-256. The Flutter suite passed 107 tests with the packaged Rust DLL, including HTTP concurrency and the custom cursor lifecycle. [Package checksums](../README.md)
+
+Windows r6 使用 SHA-256 为 `28500840c2a3a307ac1e639c5a07c166377915199739eb78da2534be255811db` 的 Flutter 锁文件重建 runner 和 AOT 快照，并复用 r4 Rust DLL。MSI 解包目录与便携 EXE 分别和 96 个打包文件逐项匹配 SHA-256。使用打包版 Rust DLL 跑完了 107 项 Flutter 测试，覆盖并发 HTTP 和自定义光标的创建、启用及删除。[发行包校验值](../README-ZH.md)
+
+On Windows r6, direct, forced relay, automatic fallback and incorrect password changed the local relay pairing count by 0, 1, 1 and 0. The direct, relay and fallback cases authenticated. The cold URI, forwarded URI and forwarded `--connect` cases each authenticated over a single TCP connection. The Linux cursor backend and runner integration cross-compiled for x64 against Ubuntu 24.04 GTK 3 and the Flutter headers. The AppKit cursor backend passed Swift syntax checking.
+
+Windows r6 的本机直连、强制中继、自动回退和错误密码用例的中继配对增量分别为 0、1、1、0。直连、中继和自动回退均完成认证。冷启动 URI、转发 URI 和转发 `--connect` 各通过一条 TCP 连接完成认证。Linux 光标后端和 runner 接入使用 Ubuntu 24.04 GTK 3 与 Flutter 头文件通过 x64 交叉编译，AppKit 光标后端通过 Swift 语法检查。
+
+The post-r4 Flutter lockfile has SHA-256 `f99dab671f2f9b806fd5560f2046c1c40263b6d73e932551b6963a523afed7c7`. With `app_links 7.2.2` and `wakelock_plus 1.2.8`, all 106 Flutter tests passed. The Windows r5 MSI and portable EXE contain the same 97 staged files and reuse the r4 Rust DLL. On the extracted MSI, a cold-start URI, a URI forwarded to the running client, and a forwarded native `--connect` all authenticated against a local peer through the same client process. Each invocation opened one TCP connection during the check. The iOS and macOS podspec versions, checksums and deployment targets were verified with CocoaPods Core 1.16.2. Apple runtime testing is pending.
+
+r4 之后的 Flutter 锁文件 SHA-256 为 `f99dab671f2f9b806fd5560f2046c1c40263b6d73e932551b6963a523afed7c7`。使用 `app_links 7.2.2` 和 `wakelock_plus 1.2.8` 时，106 项 Flutter 测试全部通过。Windows r5 的 MSI 和便携 EXE 含有相同的 97 个打包文件，并复用 r4 原生 DLL。MSI 解包客户端的冷启动 URI、运行中转发 URI 和原生 `--connect` 转发均通过同一客户端进程向本机受控端完成认证，每次调用均观察到一条 TCP 连接。iOS 和 macOS 的 podspec 版本、校验值和部署目标已通过 CocoaPods Core 1.16.2 核对，Apple 原生运行回归待完成。
+
+The locally signed Android r5 test copy matches all 484 entries of the unsigned archive. The installed APK on the dedicated ARM64 API 27 emulator matched the signed copy by SHA-256 `dc9549de25c29aa36b05fd62de90821cb56b74afcee2a6dcb8994724f87815bf`. A cold-start URI and URIs sent while the app was open, including from Settings, authenticated with the local test peer. The running-app chat test recorded the reply from the Windows peer and the visible Android keyboard.
+
+Android r5 本地签名测试副本与未签名归档的 484 个条目逐项一致。专用 ARM64 API 27 模拟器上已安装 APK 的 SHA-256 为 `dc9549de25c29aa36b05fd62de90821cb56b74afcee2a6dcb8994724f87815bf`，与签名副本一致。冷启动 URI 和运行中 URI 均向本机受控端完成认证，运行中也覆盖了设置页打开的情况。聊天测试记录了 Windows 对端回复和 Android 软键盘显示。
+
+On a later Android r5 run, the receiver again authenticated the warm-link session. The emulator's UI automation timed out during the draft and send checks. The separate API 30 x86_64 AVD timed out waiting for the package service. On the API 27 ARM64 AVD, one retry reached a responsive package service but APK installation exceeded 190 seconds. The next retry reported boot completion and a registered package service, but the package command timed out before the staged installation. MediaProjection, the two remote screen markers and end-to-end audio remain pending for this archive.
+
+Android r5 的追加复测再次通过了运行中链接的会话认证。草稿和发送测试期间，模拟器的 UI 自动化超时。独立的 API 30 x86_64 AVD 等待包管理服务时超时。API 27 ARM64 AVD 一次重试进入可响应的包管理服务，但 APK 安装超过 190 秒。再次重试时，系统报告启动完成且包管理服务已注册，但包管理命令在分阶段安装开始前超时。该归档的 MediaProjection 授权、两种远端画面标记和端到端音频仍待验证。
+
+The next API 27 run completed staged installation and checked the installed SHA-256. The app again authenticated a warm URI. The chat probe timed out waiting for the reply on screen, and the projection probe could not open Settings. Evidence is in `rv-android-r5-api27-readiness.log`, `rv-android-r5-api27-584zrul6` and `rv-android-r5-chat-ocr-rs_9o1ia`.
+
+下一轮 API 27 测试完成了分阶段安装并核对了已安装 APK 的 SHA-256。应用再次通过运行中 URI 认证。聊天探针等待界面显示回复时超时，投屏探针未能打开设置。证据位于 `rv-android-r5-api27-readiness.log`、`rv-android-r5-api27-584zrul6` 和 `rv-android-r5-chat-ocr-rs_9o1ia`。
+
+The Android `arm-neon-android` and `x64-android` media installations completed at vcpkg baseline `9e593bb18ea69cc5095e012465dcd675a822ed0d`. Both include AOM, `cpu-features`, FFmpeg, libjpeg-turbo, libvpx, libyuv and Opus. The Android core and APK builds are tracked separately. Logs are `rv-fdroid-arm-neon-android-assembler.log` and `rv-fdroid-x64-android-isolated-media.log`.
+
+Android 的 `arm-neon-android` 和 `x64-android` 媒体依赖已在 vcpkg 基线 `9e593bb18ea69cc5095e012465dcd675a822ed0d` 上安装完成，均包含 AOM、`cpu-features`、FFmpeg、libjpeg-turbo、libvpx、libyuv 和 Opus。日志位于 `rv-fdroid-arm-neon-android-assembler.log` 与 `rv-fdroid-x64-android-isolated-media.log`。Android 核心及 APK 构建待验。
+
+The Android manifest conditions were checked with vcpkg dry runs against the pinned baseline. The `arm64-android`, `arm-neon-android`, `x64-android` and `x86-android` plans retained the same seven target libraries and versions and dropped the separate host media installations. The fifth Ubuntu F-Droid attempt used the earlier manifest. The before and after plans are in `rv-android-vcpkg-plan-29e4e72fc1f54030af19a1174e20514d`.
+
+在锁定基线上对 Android 清单条件运行了 vcpkg dry-run。`arm64-android`、`arm-neon-android`、`x64-android` 和 `x86-android` 都保留了相同的七个目标库及版本，省去了单独安装宿主媒体库的步骤。第五轮 Ubuntu F-Droid 构建使用变更前的清单。对照计划位于 `rv-android-vcpkg-plan-29e4e72fc1f54030af19a1174e20514d`。
+
+The locked Android x86_64 Release core built with `flutter` and has 16 KiB ELF load-segment alignment. The unsigned x86_64 APK is archived under `flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft-x64`. Android build tools verified `com.blue.rustviewer`, version `1.0.0+68`, minimum API 24, x86_64 native code and 16 KiB ZIP alignment. Its SHA-256 is `20c009b90c31893e68941401c4bad3d21dd6faa42e911e76d3a393162e6edbb0`. This archive was built on Windows with the locked dependencies. The three-ABI F-Droid build remains pending.
+
+Android x86_64 核心以 `flutter` 特性完成锁定 Release 构建，ELF 加载段按 16 KiB 对齐。未签名 x86_64 APK 归档于 `flutter/build/app/outputs/flutter-apk/1.0.0+68-tzcraft-x64`。Android 构建工具核对了应用 ID `com.blue.rustviewer`、版本 `1.0.0+68`、最低 API 24、x86_64 原生代码和 16 KiB ZIP 对齐。APK 的 SHA-256 为 `20c009b90c31893e68941401c4bad3d21dd6faa42e911e76d3a393162e6edbb0`。该归档在 Windows 上使用锁定依赖构建，三 ABI F-Droid 构建仍待完成。
+
+The Android ARM64 and ARMv7 Release cores built with `flutter,hwcodec` and the locked `hwcodec` revision after its build script was patched to select C++ sources by the Cargo target OS. The F-Droid build script now stages that patch over the pinned upstream archive for the ARM builds. The ARM64 core has 16 KiB ELF load-segment alignment. Both ARM cores link `libmediandk.so`. The ARM64 unsigned APK passed Android build tools checks for `com.blue.rustviewer`, `1.0.0+68`, API 24 minimum, API 36 target, single-ABI packaging and 16 KiB ZIP alignment. Its SHA-256 is `6249210244d8e9de6ed6222c4dcb28ddbc84b4c870671012efb1e2a54952b22c`. Build evidence is in `rv-android-arm64-hwcodec-target-release.log`, `rv-android-armv7-hwcodec-target-retry.log` and `rv-android-arm64-v8a-apk-453d55bb6ae34ffbaeee553d69f1f3c7`. [F-Droid build script](../flutter/build_fdroid.sh) · [Target OS patch](../res/fdroid/patches/hwcodec-android-target.patch)
+
+Android ARM64 和 ARMv7 核心使用 `flutter,hwcodec` 特性和锁定的 `hwcodec` 版本完成 Release 构建。补丁使构建脚本按 Cargo 目标系统选择 C++ 源文件。F-Droid 的 ARM 构建步骤已配置为从锁定的上游归档生成临时补丁副本。ARM64 核心的 ELF 加载段按 16 KiB 对齐，两种 ARM 核心均链接 `libmediandk.so`。ARM64 未签名 APK 通过应用 ID `com.blue.rustviewer`、版本 `1.0.0+68`、最低 API 24、目标 API 36、单 ABI 和 16 KiB ZIP 对齐核对。APK 的 SHA-256 为 `6249210244d8e9de6ed6222c4dcb28ddbc84b4c870671012efb1e2a54952b22c`。构建证据位于 `rv-android-arm64-hwcodec-target-release.log`、`rv-android-armv7-hwcodec-target-retry.log` 和 `rv-android-arm64-v8a-apk-453d55bb6ae34ffbaeee553d69f1f3c7`。[F-Droid 构建脚本](../flutter/build_fdroid.sh) · [目标系统补丁](../res/fdroid/patches/hwcodec-android-target.patch)
+
+The first Ubuntu F-Droid run could not reach the Rustup bootstrap URL. The second installed the SDK, Rust and the pinned Cargo tools, then lost the GitHub connection during the vcpkg clone in `arm64-v8a:prebuild`. The retry uses the same guest work disk and supplies a Git bundle of the pinned vcpkg checkout. The first two runs produced no APKs. Logs are in `rv-fdroid-build-tnj1zy_s` and `rv-fdroid-build-cs0uli0w`.
+
+首次 Ubuntu F-Droid 构建无法访问 Rustup 启动脚本。第二轮安装了 SDK、Rust 和锁定的 Cargo 工具，随后在 `arm64-v8a:prebuild` 克隆 vcpkg 时与 GitHub 断开。重试复用来宾工作盘，并通过 Git bundle 提供同一锁定版本的 vcpkg。前两轮均未生成 APK，日志位于 `rv-fdroid-build-tnj1zy_s` 和 `rv-fdroid-build-cs0uli0w`。
+
+The third run built vcpkg, downloaded the Flutter engine and resolved the locked Cargo dependencies. In ARM64 prebuild, vcpkg downloaded CMake 4.4.0 and failed to fetch Ninja 1.13.2 with curl error 56. That run produced no APKs. The next run seeds the per-ABI vcpkg download caches with the Ninja archive verified against the pinned SHA-512. The third run log is `rv-fdroid-build-dtk4r62u/serial.log`.
+
+第三轮完成 vcpkg 编译、Flutter 引擎下载及 Cargo 锁定依赖解析。ARM64 预构建期间，vcpkg 下载了 CMake 4.4.0，随后下载 Ninja 1.13.2 时遇到 curl 错误 56，本轮未产出 APK。后续重试把按锁定 SHA-512 校验的 Ninja 归档放入各 ABI 的 vcpkg 下载缓存。第三轮日志位于 `rv-fdroid-build-dtk4r62u/serial.log`。
+
+The fourth run passed Ninja setup and reached installation of the host AOM library. The fetch of the pinned AOM commit from `aomedia.googlesource.com` exited 128 during `arm64-v8a:prebuild`. The run produced no APKs. The log is `rv-fdroid-build-dm7wv921/serial.log`. The retry supplies the existing vcpkg source archives for the pinned AOM and libyuv commits and checks their SHA-512 hashes before booting the guest.
+
+第四轮通过 Ninja 准备阶段，进入宿主 AOM 库安装。`arm64-v8a:prebuild` 从 `aomedia.googlesource.com` 拉取锁定的 AOM 提交时，Git 以状态码 128 退出。本轮未产出 APK，日志位于 `rv-fdroid-build-dm7wv921/serial.log`。重试沿用锁定提交对应的 AOM 和 libyuv vcpkg 源码归档，并在启动来宾机前校验 SHA-512。
+
+The fifth run completed host and ARM64 AOM and ARM64 `cpu-features`. ARM64 prebuild stopped when the Meson 1.9.0 download returned curl error 56. The run produced no APKs. The next run reuses the guest disk, uses the updated Android host conditions and supplies the Meson archive and the other locked media source archives after SHA-512 verification. [Android dependency manifest](../vcpkg.json) The fifth log is `rv-fdroid-build-rasabcgr/serial.log`.
+
+第五轮完成了宿主与 ARM64 的 AOM 以及 ARM64 的 `cpu-features`。ARM64 预构建因 Meson 1.9.0 下载返回 curl 错误 56 而停止，本轮未产出 APK。后续构建复用来宾磁盘，使用更新后的 Android 宿主条件，并预置经 SHA-512 校验的 Meson 和其他锁定媒体源码归档。第五轮日志位于 `rv-fdroid-build-rasabcgr/serial.log`。[Android 依赖清单](../vcpkg.json)
+
+The sixth run used the updated host conditions and reached Meson setup on ARM64. Curl error 56 while fetching `patchelf 0.19.0` stopped prebuild before any APK was produced. The later AOM connection error came from an earlier log retained on the reused disk. The snapshot SHA-256 is `1ccf6f1622e207babf9e9b3253003cfa934f429d3fe8caee377e9bfa242ba64b`. The log is `rv-fdroid-build-i3j7url0/serial.log`. The retry supplies the `patchelf` archive after verifying the SHA-512 pinned by vcpkg and prints only build-tree errors written during the failed phase.
+
+第六轮使用更新后的宿主条件，ARM64 预构建进入 Meson 设置阶段。下载 `patchelf 0.19.0` 时返回 curl 错误 56，构建在产出 APK 前停止。随后打印的 AOM 连接错误来自复用磁盘上的旧日志。源码快照的 SHA-256 为 `1ccf6f1622e207babf9e9b3253003cfa934f429d3fe8caee377e9bfa242ba64b`，日志位于 `rv-fdroid-build-i3j7url0/serial.log`。重试使用按 vcpkg 固定 SHA-512 校验过的 `patchelf` 归档，失败时只打印该阶段写入的构建日志。
+
+The seventh run passed `patchelf` setup and stopped at a shell syntax error in the patched FFmpeg `configure` script. The Windows source snapshot contained CRLF line endings in its vcpkg patches and shell templates. No APK was exported. The snapshot SHA-256 is `24a5b5e9e1ebe4260b54b628ceac7c7a701bb9484e942b57152f0768f138ef8b`, and the log is `rv-fdroid-build-9us64nn9/serial.log`. The eighth snapshot applies the Git LF attributes during export. All 23 FFmpeg patches applied to a fresh archive, and the resulting `configure` passed `bash -n`. [Line-ending rules](../.gitattributes)
+
+第七轮完成 `patchelf` 设置，随后在应用补丁后的 FFmpeg `configure` 遇到 shell 语法错误。Windows 源码快照中的 vcpkg 补丁和 shell 模板使用了 CRLF 换行，本轮未导出 APK。源码快照的 SHA-256 为 `24a5b5e9e1ebe4260b54b628ceac7c7a701bb9484e942b57152f0768f138ef8b`，日志位于 `rv-fdroid-build-9us64nn9/serial.log`。第八轮导出时按 Git 属性转换 LF。在新解压的 FFmpeg 源码上应用了全部 23 个补丁，生成的 `configure` 通过 `bash -n` 检查。[换行规则](../.gitattributes)
+
+The eighth snapshot has SHA-256 `e0c1c8933204834986abbadf3d1f9d20e7d659257aedd0743f0b846b68069db8`. Compared with run seven, 48 files differ only in line endings and 15 have content changes. Comparing the archive with the current tree using the same LF rules found changes in 13 files. They cover the Rust manifest and lockfile, native futures and their callers, process enumeration, the desktop toolbar, Windows primary-display selection, the three Rust examples and this record. The ARM64 build passed the previous FFmpeg configure failure and reached FFmpeg Release compilation. The archive and build log are in `rv-fdroid-build-dh2rfv9y`.
+
+第八轮源码快照的 SHA-256 为 `e0c1c8933204834986abbadf3d1f9d20e7d659257aedd0743f0b846b68069db8`。与第七轮相比，48 个文件仅有换行差异，15 个有内容差异。沿用相同 LF 规则与当前源码树对比，共有 13 个文件变更，涉及 Rust 清单和锁文件、原生 `Future` 及其调用、进程枚举、桌面工具栏、Windows 主显示器选择、三个 Rust 示例和本记录。ARM64 构建已越过此前的 FFmpeg 配置失败点，进入 FFmpeg Release 编译。归档和构建日志位于 `rv-fdroid-build-dh2rfv9y`。
+
+Run eight installed all seven ARM64 vcpkg dependencies. Bridge generation then stopped in `arm64-v8a:prebuild` because `cargo expand` selected the Linux host and could not find `glib-2.0.pc`. The guest exported zero APKs and did not reach the other ABIs. F-Droid prebuild now expands the bridge with the selected Android target and NDK environment. The retry adds Clang and libclang for bindgen and reuses the verified media downloads. [Build script](../flutter/build_fdroid.sh) · [Builder prerequisites](../flutter/README.md)
+
+第八轮已安装全部七个 ARM64 vcpkg 依赖。`arm64-v8a:prebuild` 在生成桥接代码时停止，原因是 `cargo expand` 选择了 Linux 宿主目标，找不到 `glib-2.0.pc`。来宾未导出 APK，也未进入其他 ABI。F-Droid 预构建现已改用所选 Android 目标及 NDK 环境展开桥接代码。重试为 bindgen 增加 Clang 和 libclang，并复用已校验的媒体下载缓存。[构建脚本](../flutter/build_fdroid.sh) · [构建环境要求](../flutter/README.md)
+
+The ninth snapshot includes the Android-target bridge change and has SHA-256 `a693737089fde544c1ae7e31728da1ac97a881d105226871d7a4b5fae991b1cf`. The guest and host verify each exported APK by SHA-256 before the package checks run. The snapshot and logs are in `rv-fdroid-build-hy_zgf56`.
+
+第九轮快照包含 Android 目标桥接修订，SHA-256 为 `a693737089fde544c1ae7e31728da1ac97a881d105226871d7a4b5fae991b1cf`。每个导出的 APK 先核对来宾与宿主 SHA-256，再检查包内容。快照和日志位于 `rv-fdroid-build-hy_zgf56`。
+
+Compared with run eight, the ninth archive changes 15 existing files and adds two Dart VM diagnostic files under `flutter_ffi/`. Of the existing files, only this audit differed from the working tree when the ninth snapshot was compared. The two generated diagnostic patterns are now ignored so future archives exclude them. The file comparison is in `rv-fdroid-build-hy_zgf56/source-comparison.json`.
+
+第九轮归档较第八轮修改了 15 个既有文件，并在 `flutter_ffi/` 下新增了两个 Dart VM 诊断文件。对比第九轮归档与当时的工作树，既有文件中只有本审计记录存在差异。后续归档会按新增的忽略规则排除这两类生成文件。文件比较位于 `rv-fdroid-build-hy_zgf56/source-comparison.json`。
+
+A later comparison with the working tree found changes in `.gitignore`, the root Cargo manifest and lockfile, the Windows certificate cleanup sources and this audit. The current tree also excludes both generated Dart VM files. The running ninth build uses the original ninth snapshot. Evidence is in `rv-fdroid-build-hy_zgf56/source-comparison-desktop-trim.json`.
+
+再次与工作树比较时，`.gitignore`、根 Cargo 清单和锁文件、Windows 证书清理源码及本审计记录已有变更，工作树也已排除两个生成的 Dart VM 文件。正在运行的第九轮构建仍使用原始第九轮快照。证据位于 `rv-fdroid-build-hy_zgf56/source-comparison-desktop-trim.json`。
+
+Read-only inspection of the ninth guest's work disk confirmed that bridge expansion selected `aarch64-linux-android` and wrote Android-target artifacts for `tokio-tungstenite`, `hbb_common` and `base`. The guest journal was still at the generator startup message when these files appeared because the generator captures Cargo output until expansion returns. The ninth snapshot predates the PTY registry migration.
+
+第九轮来宾工作盘的只读检查确认，桥接展开使用 `aarch64-linux-android` 目标，并写出了 `tokio-tungstenite`、`hbb_common` 和 `base` 的 Android 目标编译文件。生成器在展开结束前暂存 Cargo 输出，这些文件写入时串口仍显示生成器启动消息。第九轮快照早于 PTY 注册表迁移。
+
+The ninth guest produced an ARM64 Rust bridge with all 316 wire identifiers from the local bridge. Its generated Dart `frb_generated.dart` matched the local file after normalizing line endings, and both sides reported bridge content hash `-1741836494`. On the clean guest, `cargo expand` reported that `src/bridge_generated.rs` was initially absent, then FRB used the expansion output to generate it. The guest lacked `rustfmt`, so the F-Droid prebuild now installs that component with the pinned toolchain. Evidence is in `rv-fdroid-build-hy_zgf56/serial.log`. [Build script](../flutter/build_fdroid.sh)
+
+第九轮来宾生成了 ARM64 Rust 桥接，包含本地桥接的全部 316 个 wire 标识符。统一换行符后，生成的 Dart `frb_generated.dart` 与本地文件一致，两端桥接内容哈希均为 `-1741836494`。全新来宾源码中的 `src/bridge_generated.rs` 最初不存在，`cargo expand` 报告后，FRB 仍使用展开结果生成了该文件。来宾缺少 `rustfmt`，F-Droid 预构建现随锁定工具链安装该组件。证据位于 `rv-fdroid-build-hy_zgf56/serial.log`。[构建脚本](../flutter/build_fdroid.sh)
+
+The Dart generator completed all 25 actions and wrote 13 outputs. The guest passed ARM64 prebuild and entered ARM64 Release build. Evidence is in `rv-fdroid-build-hy_zgf56/serial.log`.
+
+Dart 生成器完成全部 25 个操作并写出 13 个文件，来宾通过 ARM64 预构建并进入 ARM64 Release 构建。证据位于 `rv-fdroid-build-hy_zgf56/serial.log`。
+
+On the dedicated API 24 `armeabi-v7a` emulator, the installed `base.apk` pulled through root ADB matched SHA-256 `6f39f1699968c4e522740541a83d938004a680afda46f7042e44e68048b4ea70`. The API 27 ARM64 emulator verified the installed APK as `d44e658fe9e79dc9ff9fd9de3b74877b7068e3c39e9f1c0eb0d0eaad0476ca85` and resumed `.MainActivity`. Evidence is in `rv-android-armv7-api24-uk684p53/installation.json` and `rv-android-r5-api27-3fxd174p`.
+
+在专用 API 24 `armeabi-v7a` 模拟器上，用 root ADB 拉回的已安装 `base.apk` 的 SHA-256 为 `6f39f1699968c4e522740541a83d938004a680afda46f7042e44e68048b4ea70`，与测试包一致。API 27 ARM64 模拟器核对了已安装 APK 的 SHA-256 `d44e658fe9e79dc9ff9fd9de3b74877b7068e3c39e9f1c0eb0d0eaad0476ca85`，并确认 `.MainActivity` 恢复到前台。证据位于 `rv-android-armv7-api24-uk684p53/installation.json` 和 `rv-android-r5-api27-3fxd174p`。
+
+The ARMv7 unsigned APK passed the same package, version, API and ZIP checks for `armeabi-v7a`. Its SHA-256 is `0146b78d90655ed6cf8d8227af94c2f77e88514b9753bd2623658553134416cd`. The ARMv7 core has 4 KiB ELF load-segment alignment and imports both `AMediaCodec_createEncoderByType` and `AMediaCodec_createDecoderByType`. All 480 entries in each unsigned ARM APK match the corresponding locally signed test copy. The API 27 emulator advertises only `arm64-v8a`. The ARMv7 build evidence is in `rv-android-armeabi-v7a-apk-5f46525710ef42fb99a05280e50727b6`.
+
+`armeabi-v7a` 未签名 APK 通过了相同的包名、版本、API 和 ZIP 对齐核对。其 SHA-256 为 `0146b78d90655ed6cf8d8227af94c2f77e88514b9753bd2623658553134416cd`。ARMv7 核心的 ELF 加载段按 4 KiB 对齐，引用 `AMediaCodec_createEncoderByType` 和 `AMediaCodec_createDecoderByType`。两个 ARM 未签名 APK 各有 480 个条目，与相应的本地签名测试副本逐项一致。API 27 模拟器只报告 `arm64-v8a`。ARMv7 构建证据位于 `rv-android-armeabi-v7a-apk-5f46525710ef42fb99a05280e50727b6`。
+
+The dedicated API 27 ARM64 emulator completed a staged install of the signed `flutter,hwcodec` APK. The installed file matched SHA-256 `d44e658fe9e79dc9ff9fd9de3b74877b7068e3c39e9f1c0eb0d0eaad0476ca85`. The ADB key event timed out before the activity launch in that run. The installation record is `rv-android-r5-api27-4p7v9pyg/installation.json`.
+
+专用 API 27 ARM64 模拟器完成了 `flutter,hwcodec` 签名 APK 的分阶段安装。已安装文件的 SHA-256 与 `d44e658fe9e79dc9ff9fd9de3b74877b7068e3c39e9f1c0eb0d0eaad0476ca85` 一致。该轮在启动 Activity 前遇到 ADB 按键注入超时。安装记录位于 `rv-android-r5-api27-4p7v9pyg/installation.json`。
+
+On a dedicated API 27 ARM64 emulator clone, the same signed APK again passed the installed SHA-256 check. `am start -W` returned `Status: timeout`, then `dumpsys activity activities` showed `com.blue.rustviewer/.MainActivity` resumed with a live application process. The launch and resumed state are recorded in `rv-android-r5-api27-3fxd174p`. MediaCodec playback and capture still require runtime verification.
+
+在专用 API 27 ARM64 模拟器副本上，同一签名 APK 再次通过安装后 SHA-256 校验。`am start -W` 返回 `Status: timeout`，随后 `dumpsys activity activities` 确认 `com.blue.rustviewer/.MainActivity` 已恢复至前台，应用进程仍在运行。启动和前台状态记录位于 `rv-android-r5-api27-3fxd174p`。MediaCodec 播放和采集仍待运行验证。
+
+## Historical source inventory · 历史来源清单
+
+`1.0.0+68-slim` locked 41 packages from the 21 `rustdesk-org` Git repositories below. The manifest column identifies where each dependency or workspace patch was declared.
 
 `libs/hbb_common` 是另一个本地修改过的上游仓库，检出基点为 `d9895ff9cb4c77137fb05ce3161bcf7210177aef`。它按路径参与编译，须在下表的 21 个 Git 来源之外计入。`libs/base` 等本地源码也保留上游署名。此表用于核对依赖来源；逐文件权属仍待核验。[子模块声明](../.gitmodules) · [base 清单](../libs/base/Cargo.toml) · [项目许可证](../LICENCE)
 
@@ -28,7 +767,213 @@
 | webrtc | 15 | [49c89bd8d3](https://github.com/rustdesk-org/webrtc/commit/49c89bd8d3) | `Cargo.toml` |
 | wezterm | 2 | [80174f8009](https://github.com/rustdesk-org/wezterm/commit/80174f8009) | `Cargo.toml` |
 
-Flutter's lockfile also records eight Git packages from `rustdesk-org`. These provide chat, desktop windows, layouts, cursors, texture rendering and deep links. Flutter 的八个 Git 来源另计，均可在 `flutter/lib` 找到导入位置。[Flutter lockfile](../flutter/pubspec.lock)
+The slim Flutter lockfile recorded eight Git packages from `rustdesk-org` for chat, desktop windows, layouts, cursors, texture rendering and deep links. slim 的 Flutter 锁文件另有八个 `rustdesk-org` Git 包，覆盖聊天、桌面窗口、布局、光标、纹理渲染和深链接。
+
+The current Cargo lockfile contains 29 packages from 11 `rustdesk-org` Git repositories. The IPC transport uses Tokio directly. Its Windows listener rotation and retry retain the attribution and MIT notice for Nikolay Volf's `parity-tokio-ipc`. [Cargo lockfile](../Cargo.lock) · [Bundled notices](../flutter/assets/licenses/native-dependency-notices.txt)
+
+当前 Cargo 锁文件仍含 11 个 `rustdesk-org` Git 仓库的 29 个包。IPC 传输层直接使用 Tokio。Windows 监听器轮换和重试逻辑保留 Nikolay Volf 的 `parity-tokio-ipc` 署名和 MIT 声明。[Cargo 锁文件](../Cargo.lock) · [发行许可声明](../flutter/assets/licenses/native-dependency-notices.txt)
+
+The root manifest names seven `rustdesk-org` repositories. The source audit records the behavior each replacement needs to preserve.
+
+根清单仍引用七个 `rustdesk-org` 仓库。来源核对记录了每项替换需保留的行为。
+
+| Source / 来源 | Required behavior / 需保留的行为 |
+| --- | --- |
+| `rdev` | Extended scan codes, cross-platform key mapping, and start and stop of keyboard grabs. 扩展扫描码、跨平台键位映射，以及键盘抓取的启动和停止。 |
+| `kcp-sys` | Per-connection window configuration, peer liveness, and FIN/RST handling. 逐连接窗口配置、对端活跃状态和 FIN/RST 处理。 |
+| `cpal` | ScreenCaptureKit capture on macOS and WASAPI stream cleanup on Windows. macOS ScreenCaptureKit 采集和 Windows WASAPI 流清理。 |
+| `arboard` | Multi-format clipboard reads and writes on Windows, X11, and Wayland. Windows、X11 和 Wayland 多格式剪贴板读写。 |
+| `impersonate-system` | The existing Windows service startup path under SYSTEM. Windows 服务以 SYSTEM 身份启动的现有路径。 |
+| `tungstenite-rs` | Independent frame and message limits that change after authentication, with buffers growing as bytes arrive. 认证后可分别调整帧和消息上限，缓冲区随实际收到的字节增长。 |
+| `webrtc` | The locked ICE, SCTP, and Windows adapter behavior and congestion-control switch. 锁定的 ICE、SCTP、Windows 网卡适配行为及拥塞控制开关。 |
+
+Desktop terminal sessions use `xpty 0.3.6` on Windows and `portable-pty 0.9.0` on Linux and macOS. Windows keeps the same ConPTY creation flags and checks the required exports before opening a terminal. The existing Windows service launches the helper with the logged-in user's token. The helper creates the ConPTY and shell in that user's process. The Unix selection avoids adding a libc `close_range` symbol to the Linux core. Wez Furlong's attribution and MIT notice ship in the Flutter assets. [Terminal service](../src/server/terminal_service.rs) · [Windows helper](../src/server/terminal_helper.rs) · [Bundled notices](../flutter/assets/licenses/native-dependency-notices.txt)
+
+桌面终端会话在 Windows 使用 `xpty 0.3.6`，在 Linux 和 macOS 使用 `portable-pty 0.9.0`。Windows 保留原有 ConPTY 创建标志，并在打开终端前检查所需的系统导出。现有 Windows 服务使用登录用户的令牌启动辅助进程，辅助进程在该用户进程内创建 ConPTY 与 shell。Unix 版本的选择避免在 Linux 核心中引入 libc `close_range` 符号。Flutter 发行资源保留 Wez Furlong 的署名和 MIT 声明。[终端服务](../src/server/terminal_service.rs) · [Windows 辅助进程](../src/server/terminal_helper.rs) · [发行许可声明](../flutter/assets/licenses/native-dependency-notices.txt)
+
+The isolated Windows probes exercised both the old fork and xpty. Each shell observed a resize to 103×35, echoed the UTF-8 input and returned exit code 23. The portable-pty probe also passed these checks with a controlling terminal on Ubuntu. The same probe passed a macOS ARM64 compile check. The lockfile SHA-256 is `daeba6a6a3128cf73536badfe9dc066163df5b70c418cf62e99a5ea6461a4d92`. All eight production dependency graphs resolved offline. Each desktop graph has four fewer packages and the mobile package counts are unchanged. Evidence is in `rv-pty-registry-probe`, `rv-linux-pty-dgyre_u1/serial.log` and `rv-pty-registry-graphs`.
+
+独立 Windows 探针分别验证了旧派生版和 xpty。两个 shell 均确认尺寸调整至 103×35、往返传输 UTF-8 输入并返回退出码 23。portable-pty 探针在 Ubuntu 验证了控制终端及同样的输入、尺寸和退出行为，macOS ARM64 编译检查也通过。锁文件 SHA-256 为 `daeba6a6a3128cf73536badfe9dc066163df5b70c418cf62e99a5ea6461a4d92`。八个目标的生产依赖图均通过离线解析，四个桌面目标各少四个包，移动端包数保持一致。证据位于 `rv-pty-registry-probe`、`rv-linux-pty-dgyre_u1/serial.log` 和 `rv-pty-registry-graphs`。
+
+Enigo now declares the `winapi` `impl-default` feature used by its mouse input union. The old PTY fork previously supplied it through Cargo feature unification. With the explicit feature, the locked Windows x64 Release-feature library suite passed 337 tests with four ignored. The Linux x64 offline check with `linux-pkg-config,flutter` passed on the same lock. The pre-switch MSI served an authenticated loopback terminal and returned its shell's UTF-8 output, 103×35 dimensions and exit code 23 over the session protocol. A separate pre-switch helper test verified those shell results over the named pipes. Test cleanup terminated the helper after its shell exited. Evidence is in `rv-pty-registry-windows-library-retry.log`, `rv-ubuntu-cross-noble/workspace-flutter-check.log`, and `rv-windows-terminal-session-apbdykhv/verification.json`. [Enigo manifest](../libs/enigo/Cargo.toml)
+
+Enigo 现显式声明鼠标输入联合体所需的 `winapi` `impl-default` 特性。原 PTY 派生库此前通过 Cargo 特性合并提供了该特性。补齐声明后，Windows x64 使用发行特性的锁定库测试通过 337 项、跳过 4 项。同一锁的 Linux x64 `linux-pkg-config,flutter` 离线检查通过。换源前的 MSI 在本地回环完成终端会话认证，经会话协议返回 UTF-8 输出、103×35 尺寸和 shell 退出码 23。独立的换源前辅助进程探针经命名管道验证了同样的 shell 行为，shell 退出后由测试清理关闭辅助进程。证据位于 `rv-pty-registry-windows-library-retry.log`、`rv-ubuntu-cross-noble/workspace-flutter-check.log` 和 `rv-windows-terminal-session-apbdykhv/verification.json`。[Enigo 清单](../libs/enigo/Cargo.toml)
+
+The locked Linux x64 Release build with `linux-pkg-config,flutter` completed in 15m 29s. The core SHA-256 is `211c7d955b5514a291cfc81ad924acf4136d318d4cfc9a773a9188af87f8338b`. The ELF dynamic symbol table was checked for `close_range` and contains no such symbol. Build evidence is in `rv-ubuntu-cross-noble/wallpaper-workspace-release.log`.
+
+Linux x64 使用 `linux-pkg-config,flutter` 的锁定 Release 构建用时 15 分 29 秒。核心 SHA-256 为 `211c7d955b5514a291cfc81ad924acf4136d318d4cfc9a773a9188af87f8338b`。ELF 动态符号表检查确认无 `close_range`。构建证据位于 `rv-ubuntu-cross-noble/wallpaper-workspace-release.log`。
+
+The Ubuntu X11 probe launched the Release runner as a server and used the generated Flutter bridge in a headless Dart client on loopback. The authenticated session opened a controlling terminal, resized it to 103×35, returned the exact UTF-8 text and reported exit code 23. The SHA-256 measured inside the guest matched the Release core above. Evidence is in `rv-linux-flutter-release/guest-k4bvxik7/serial.log`.
+
+Ubuntu X11 探针以 Release runner 启动服务端，由无窗口 Dart 客户端通过生成的 Flutter 桥接发起本地回环连接。会话认证后打开控制终端，调整到 103×35，逐字匹配 UTF-8 输出并报告退出码 23。来宾内测得的 SHA-256 与上述 Release 核心一致。证据位于 `rv-linux-flutter-release/guest-k4bvxik7/serial.log`。
+
+The Ubuntu X11 Flutter Release runner also opened its terminal window through `--terminal`. The test waited for the visible window to receive focus, typed a command and verified the shell reported a controlling TTY with 101 columns and 44 rows. The same guest repeated the separate bridge test for the 103×35 resize, UTF-8 round trip and shell exit code 23. Evidence is in `rv-linux-flutter-release/guest-v5vrgqyv/serial.log`.
+
+Ubuntu X11 的 Flutter Release runner 也通过 `--terminal` 打开了终端窗口。测试在可见窗口取得焦点后输入命令，shell 返回控制终端的尺寸为 101 列、44 行。同一来宾内的独立桥接测试再次验证了 103×35 调整、UTF-8 往返和 shell 退出码 23。证据位于 `rv-linux-flutter-release/guest-v5vrgqyv/serial.log`。
+
+The Windows PTY registry Release archive contains an MSI and portable EXE matched against all 38 CMake installation files. The MSI SHA-256 is `6c4351cde8511ca21e90ec7b12b52555004679ef78af00e6e5add1772a77003c`, the portable EXE SHA-256 is `0d3453428fc534712c0cfca430b8fd8f3bfcb12645d11bf97b57b33e7ebfc837`, and the Release core SHA-256 is `97cfcd4380f10fcaccf21c1b8a7f7f97410bd81967b0d580ff180aa98f9726d0`. The archive is under `flutter/build/windows/x64/1.0.0+68-material-expressive-pty-registry`. Evidence is in `rv-pty-registry-windows-package-51e246178e02478c822257f79718989b/inputs.json`.
+
+Windows PTY 注册表版 Release 归档包含 MSI 和便携 EXE，均核对了 CMake 安装清单中的 38 个文件。MSI 的 SHA-256 为 `6c4351cde8511ca21e90ec7b12b52555004679ef78af00e6e5add1772a77003c`，便携 EXE 为 `0d3453428fc534712c0cfca430b8fd8f3bfcb12645d11bf97b57b33e7ebfc837`，Release 核心为 `97cfcd4380f10fcaccf21c1b8a7f7f97410bd81967b0d580ff180aa98f9726d0`。归档位于 `flutter/build/windows/x64/1.0.0+68-material-expressive-pty-registry`。证据位于 `rv-pty-registry-windows-package-51e246178e02478c822257f79718989b/inputs.json`。
+
+The MSI client preserved the legacy plaintext and encrypted configurations, including IDs, nested TOML and credentials. It passed direct connection, forced relay, automatic fallback and wrong-password rejection with relay pairing deltas of `0`, `1`, `1` and `0`. The MSI core also served an authenticated loopback terminal over the Flutter bridge with exact UTF-8 output, a 103×35 resize and shell exit code 23. The standalone named-pipe helper test returned the same shell results and terminated the remaining helper during cleanup, as in the pre-switch baseline. Evidence is in `rv-expressive-legacy-config-pvrpq5qm/verification.json`, `rv-100-routes-0f2f4794ed3043f0a43e815d143ad26d` and `rv-windows-terminal-session-kp_dj377/verification.json`.
+
+MSI 客户端保留了旧版明文与加密配置中的 ID、嵌套 TOML 和凭据，通过直连、强制中继、自动回退及错密拒绝，四轮中继配对增量分别为 `0`、`1`、`1` 和 `0`。MSI 核心还通过 Flutter 桥接验证了认证回环终端、UTF-8 精确往返、103×35 调整和 shell 退出码 23。独立命名管道探针得到相同的 shell 结果，测试清理阶段结束辅助进程，与换源前基线一致。证据位于 `rv-expressive-legacy-config-pvrpq5qm/verification.json`、`rv-100-routes-0f2f4794ed3043f0a43e815d143ad26d` 和 `rv-windows-terminal-session-kp_dj377/verification.json`。
+
+The registry `openloaf-rdev 0.5.1` exposes the existing grab entry points. Its key tables lack the pinned fork's `Convert` and `NonConvert` variants and their Japanese Windows, X11, USB HID and macOS mappings. Its macOS event synthesis also lacks the fix that clears an inherited NumericPad flag from text keys while preserving other flags. Those differences affect the existing Map input mode. [OpenLoaf source](https://docs.rs/crate/openloaf-rdev/0.5.1/source/src/) · [Pinned input source](https://github.com/rustdesk-org/rdev/tree/a361d86a8b/src)
+
+注册表的 `openloaf-rdev 0.5.1` 提供现有键盘抓取入口。它的键表缺少锁定分支中的 `Convert`、`NonConvert` 及对应的 Windows、X11、USB HID 与 macOS 日文键位映射。它的 macOS 事件合成也缺少从文本键清除继承的 NumericPad 标记并保留其他标记的修复。这些差异影响现有的 Map 输入模式。[OpenLoaf 源码](https://docs.rs/crate/openloaf-rdev/0.5.1/source/src/) · [锁定的输入源码](https://github.com/rustdesk-org/rdev/tree/a361d86a8b/src)
+
+The WebSocket transport changes both its frame and message limits after connection setup. The registry release `tokio-tungstenite 0.30.0` provides `get_config`, with no matching `WebSocketStream::set_config`. The KCP transport uses the fork's per-connection configuration factory and peer liveness API. Those behaviors, along with KCP close handling, still need equivalent implementations for a dependency switch. [WebSocket transport](../libs/hbb_common/src/websocket.rs) · [KCP transport](../src/kcp_stream.rs)
+
+`kcp-io 0.0.7` exposes asynchronous streams, while its session close sets a local flag and its public stream API lacks the peer liveness timer. The CPAL ScreenCaptureKit loopback change remains open upstream. CPAL's Core Audio tap requires macOS 14.2 and its own system audio permission, so the existing macOS 13 capture path still needs coverage. [KCP session](https://docs.rs/kcp-io/0.0.7/src/kcp_io/tokio_rt/session.rs.html#239-242) · [KCP stream](https://docs.rs/kcp-io/0.0.7/kcp_io/tokio_rt/struct.KcpStream.html) · [CPAL ScreenCaptureKit](https://github.com/RustAudio/cpal/pull/894)
+
+`kcp-io 0.0.7` 提供异步流，其会话关闭会设置本地标志，公开流接口缺少对端活跃计时。CPAL 的 ScreenCaptureKit 回环改动仍待上游合并。CPAL 的 Core Audio tap 要求 macOS 14.2 及单独的系统音频权限，现有 macOS 13 采集路径仍须覆盖。[KCP 会话](https://docs.rs/kcp-io/0.0.7/src/kcp_io/tokio_rt/session.rs.html#239-242) · [KCP 流](https://docs.rs/kcp-io/0.0.7/kcp_io/tokio_rt/struct.KcpStream.html) · [CPAL ScreenCaptureKit](https://github.com/RustAudio/cpal/pull/894)
+
+WebSocket 传输层在连接建立后调整帧和消息大小上限。注册表版本 `tokio-tungstenite 0.30.0` 提供 `get_config`，缺少对应的 `WebSocketStream::set_config`。KCP 传输层依赖派生版本提供的逐连接配置工厂和对端活跃状态接口。替换依赖前还须保留这些行为及 KCP 的关连接语义。[WebSocket 传输](../libs/hbb_common/src/websocket.rs) · [KCP 传输](../src/kcp_stream.rs)
+
+The `tokio-websockets 0.13.3` stream exposes a mutable payload limit shared by frames and reassembled messages, and its decoder reserves the remaining payload length when a frame is incomplete. Courierust 1.1.3 accepts separate frame and message limits when connecting, with no public client API to change them during the session. [tokio-websockets limits](https://docs.rs/tokio-websockets/0.13.3/tokio_websockets/struct.Limits.html) · [Courierust client options](https://docs.rs/courierust/1.1.3/courierust/courierust_client/ws/struct.WsClientOptions.html)
+
+`tokio-websockets 0.13.3` 的流提供一个可修改的负载上限，帧与重组后的消息共用该上限。收到不完整的帧时，解码器会按剩余负载长度预留内存。Courierust 1.1.3 建连时可分别设置帧和消息上限，目前的公开客户端接口缺少会话中调整上限的入口。[tokio-websockets 限制](https://docs.rs/tokio-websockets/0.13.3/tokio_websockets/struct.Limits.html) · [Courierust 客户端选项](https://docs.rs/courierust/1.1.3/courierust/courierust_client/ws/struct.WsClientOptions.html)
+
+`soketto 0.8.1` exposes separate frame and message limits on its connection builder. The finished receiver keeps those limits for the life of the connection and extends its message buffer by the declared remainder before reading the payload. [Soketto receiver source](https://docs.rs/crate/soketto/0.8.1/source/src/connection.rs)
+
+`soketto 0.8.1` 在连接构建器上分别设置帧和消息上限。构建后的接收器在会话期间使用固定上限，并在读取负载前按声明的剩余长度扩容消息缓冲区。[Soketto 接收器源码](https://docs.rs/crate/soketto/0.8.1/source/src/connection.rs)
+
+Courierust handles direct HTTP API requests and parses HTTP CONNECT responses. The remaining ureq calls cover platform certificate verification, HTTPS and SOCKS proxies, streaming update downloads, and recording uploads. Courierust 1.1.3 exposes an HTTP proxy and a system root store loader. Its HTTP/1 client rejects streaming request bodies. Removing ureq requires equivalent platform certificate checks, HTTPS proxy tunneling, and streaming uploads to HTTP/1 endpoints. [API HTTP client](../src/hbbs_http/http_client.rs) · [Recording upload](../src/hbbs_http/record_upload.rs) · [CONNECT handling](../libs/hbb_common/src/proxy.rs) · [Courierust HTTP/1 client](https://docs.rs/crate/courierust/1.1.3/source/src/courierust_client/h1.rs)
+
+Courierust 处理直连 HTTP API 请求和 HTTP CONNECT 响应解析。其余 ureq 调用覆盖平台证书验证、HTTPS 和 SOCKS 代理、流式更新下载及录制上传。Courierust 1.1.3 提供 HTTP 代理和系统根证书加载接口，其 HTTP/1 客户端会拒绝流式请求体。移除 ureq 前仍须保留平台证书验证、HTTPS 代理隧道及面向 HTTP/1 端点的流式上传。[API HTTP 客户端](../src/hbbs_http/http_client.rs) · [录制上传](../src/hbbs_http/record_upload.rs) · [CONNECT 处理](../libs/hbb_common/src/proxy.rs) · [Courierust HTTP/1 客户端](https://docs.rs/crate/courierust/1.1.3/source/src/courierust_client/h1.rs)
+
+Windows privacy mode uses `RuntimeBroker_rustdesk.exe` as the generated helper name in the portable packer, runtime and MSI cleanup. Its `WindowInjection.dll` integration locates the privacy windows by class and title, and the magnification capture path excludes that title. The clipboard reads `dyn.com.rustdesk.owner` to suppress recirculation of clipboard data. Remote display negotiation accepts `rustdesk_idd` and `amyuni_idd`, and Windows queries the legacy IDD using its installed device string. `RustDesk v4 Printer Driver` and the corresponding INF path identify the installed driver used by the RustViewer print queue. [Privacy helper](../src/privacy_mode/win_topmost_window.rs) · [Clipboard](../src/clipboard.rs) · [Virtual display negotiation](../src/virtual_display_manager.rs) · [Printer driver](../libs/remote_printer/src/lib.rs)
+
+Windows 隐私模式在便携打包器、运行时及 MSI 清理中使用 `RuntimeBroker_rustdesk.exe` 作为生成的辅助程序名。`WindowInjection.dll` 集成按窗口类和标题查找隐私遮罩，放大镜采集按同一标题排除遮罩。剪贴板读取 `dyn.com.rustdesk.owner` 以抑制数据回传循环。远程显示协商接受 `rustdesk_idd` 和 `amyuni_idd`，Windows 使用已安装的设备字符串查找旧 IDD。`RustDesk v4 Printer Driver` 和对应的 INF 路径标识 RustViewer 打印队列使用的驱动。[隐私辅助程序](../src/privacy_mode/win_topmost_window.rs) · [剪贴板](../src/clipboard.rs) · [虚拟显示协商](../src/virtual_display_manager.rs) · [打印驱动](../libs/remote_printer/src/lib.rs)
+
+The Windows installer calls the internal `DeleteLegacyDriverTestCertsW` function to clean up the legacy driver certificate stores. The cleanup still uses the historic registry prefixes and certificate identifiers. The renamed Rust and C++ symbols linked in the locked Windows x64 Release core with `flutter,hwcodec,vram`. The core SHA-256 is `1ab79fb72b2518c56e40870109034519da24d57a3fa033d1b0043d489a86ae16`. [Rust caller](../src/platform/windows.rs) · [Certificate cleanup](../src/platform/windows_delete_test_cert.cc)
+
+Windows 安装器调用内部函数 `DeleteLegacyDriverTestCertsW` 清理旧驱动证书存储。清理仍使用历史注册表前缀和证书标识。重命名后的 Rust 与 C++ 符号已在启用 `flutter,hwcodec,vram` 的锁定 Windows x64 Release 核心中完成链接。核心 SHA-256 为 `1ab79fb72b2518c56e40870109034519da24d57a3fa033d1b0043d489a86ae16`。[Rust 调用点](../src/platform/windows.rs) · [证书清理](../src/platform/windows_delete_test_cert.cc)
+
+The Flutter lockfile has no remaining Git dependencies after switching window creation and cross-engine messaging to `desktop_multi_window 0.3.1`. The application uses the generated window UUID for routing and keeps a local creation ordinal for the existing window placement offset. [Flutter lockfile](../flutter/pubspec.lock) · [Session window routing](../flutter/lib/utils/multi_window_manager.dart)
+
+切换到 `desktop_multi_window 0.3.1` 创建窗口并在引擎间传递消息后，Flutter 锁文件已无 Git 依赖。应用使用窗口 UUID 路由消息，保留进程内的创建序号用于原有的窗口位置偏移。[Flutter 锁文件](../flutter/pubspec.lock) · [会话窗口路由](../flutter/lib/utils/multi_window_manager.dart)
+
+Windows and macOS register `screen_retriever` in the child engine so `window_manager` can center a session window. The Windows Release image with this registration authenticated cold URI, forwarded URI and forwarded `--connect` over one observed TCP connection each. The macOS runner passed Swift parsing at the 10.14 deployment target. The Windows authentication report is `rv-app-links-windows-wuvsx2pc/verification.json`. [Windows registration](../flutter/windows/runner/flutter_window.cpp) · [macOS registration](../flutter/macos/Runner/MainFlutterWindow.swift)
+
+Windows 和 macOS 的子引擎注册了 `screen_retriever`，供 `window_manager` 居中显示会话窗口。加入该注册的 Windows Release 映像在冷启动 URI、运行中 URI 和运行中 `--connect` 三项中各通过一条观测到的 TCP 连接完成认证。macOS runner 通过部署目标为 10.14 的 Swift 语法检查。Windows 认证报告位于 `rv-app-links-windows-wuvsx2pc/verification.json`。[Windows 注册](../flutter/windows/runner/flutter_window.cpp) · [macOS 注册](../flutter/macos/Runner/MainFlutterWindow.swift)
+
+Windows r10 is archived under `flutter/build/windows/x64/1.0.0+68-tzcraft-r10`. Its portable EXE and MSI each contained 91 files matching the CMake install manifest by SHA-256. The extracted MSI passed direct access, forced relay, automatic fallback and incorrect-password rejection with relay pairing deltas of 0, 1, 1 and 0. Cold URI, forwarded URI and forwarded `--connect` each authenticated over one observed TCP connection. Evidence is in `rv-r10-package-ab73497bf5b648229778d362e6506cf7/inputs.json`, `rv-100-routes-28deab2a053e4f38bee5d41d9469453f` and `rv-app-links-windows-nqccloa8/verification.json`.
+
+Windows r10 归档于 `flutter/build/windows/x64/1.0.0+68-tzcraft-r10`。便携 EXE 和 MSI 各包含 91 个文件，逐项通过 CMake 安装清单的 SHA-256 校验。MSI 解包客户端通过直连、强制中继、自动回退和错误密码拒绝，中继配对依次增加 0、1、1 和 0。冷启动 URI、运行中 URI 和运行中 `--connect` 各通过一条观测到的 TCP 连接完成认证。证据位于 `rv-r10-package-ab73497bf5b648229778d362e6506cf7/inputs.json`、`rv-100-routes-28deab2a053e4f38bee5d41d9469453f` 和 `rv-app-links-windows-nqccloa8/verification.json`。
+
+Windows r11 includes the window geometry flush before child window destruction. Its portable EXE and MSI each matched 91 CMake install files by SHA-256. The extracted MSI passed direct access, forced relay, automatic fallback and incorrect-password rejection with relay pairing deltas of 0, 1, 1 and 0. The cold URI, forwarded URI and forwarded `--connect` each authenticated on one observed TCP connection with the main window hidden. The portable EXE SHA-256 is `32048e484baa34fc4eaa6d625eb402e2f41fd7204a1008f152eaea6776f47238` and the MSI SHA-256 is `fce7a3c6df58877a39dfd01cd7ef8457f03c7b7099d7d1ac35db7acaea9921be`. Evidence is in `rv-r11-package-48cb37aade524710b87800fbb02e12f3/inputs.json`, `rv-100-routes-bac5cfdceec04d579ad1afc04d9129a8` and `rv-app-links-windows-_6kz67fx/verification.json`.
+
+Windows r11 在销毁子窗口前刷新几何配置。便携 EXE 和 MSI 各包含与 CMake 安装清单逐项匹配的 91 个文件。MSI 解包客户端通过直连、强制中继、自动回退和错误密码拒绝，中继配对依次增加 0、1、1 和 0。冷启动 URI、运行中 URI 和运行中 `--connect` 各通过一条观测到的 TCP 连接完成认证，主窗口保持隐藏。便携 EXE 的 SHA-256 为 `32048e484baa34fc4eaa6d625eb402e2f41fd7204a1008f152eaea6776f47238`，MSI 为 `fce7a3c6df58877a39dfd01cd7ef8457f03c7b7099d7d1ac35db7acaea9921be`。证据位于 `rv-r11-package-48cb37aade524710b87800fbb02e12f3/inputs.json`、`rv-100-routes-bac5cfdceec04d579ad1afc04d9129a8` 和 `rv-app-links-windows-_6kz67fx/verification.json`。
+
+The Windows r11 staging image accepted three concurrent local connections on the connection manager endpoint. Launching Quick Support created the actual portable-service endpoint with a protected DACL granting full access to SYSTEM and the current user. A probe running as the current user opened the pipe to read its DACL and was rejected by the service's SYSTEM-only peer check. A separate loopback video run initialized the NVIDIA H.265 decoder while requesting H.264 and logged recurring connection manager bootstrap failures. Video and close acceptance for all three codecs is still pending. Evidence is in `rv-release-endpoint-yzuj77q_` and `rv-d3d11-video-rierjari`.
+
+Windows r11 暂存映像的连接管理器端点接受了三路本地并发连接。Quick Support 启动的实际便携服务端点使用受保护的 DACL，仅授予 SYSTEM 和当前用户完全访问权限。以当前用户运行的探针成功读取了管道 DACL，随后被服务的 SYSTEM 对端校验拒绝。另一次视频回环请求 H.264 时初始化了 NVIDIA H.265 解码器，并反复记录连接管理器启动失败。三种编解码器的画面及关闭验收仍待完成。证据位于 `rv-release-endpoint-yzuj77q_` 和 `rv-d3d11-video-rierjari`。
+
+The follow-up Windows Release build acknowledges the child-window close request before shutting down its Flutter engine. Its AOT SHA-256 is `a9d798853704094d1048f135fb4cf9c99cbe72eaddbaa08a71915d302174da3a` and its Rust DLL SHA-256 is `18b657a0372f8f7997de7c07c69296d03a5a73d0882ce1ec50dc6ba31817da03`. Three warm `--connect` runs on separate local profiles displayed the four-color marker. H.264 and H.265 used NVIDIA VRAM decoding and VP8 used software decoding. Each remote window hid, the peer logged `Peer close`, the video decoder loop exited, and closing the main window exited with status 0. The combined run also recorded a missing `_cm` pipe (`os error 2`) during an H.265 reconnect. Video evidence is in `rv-d3d11-video-gbvvt0gj`, `rv-d3d11-video-48irxi0u` and `rv-d3d11-video-pv12ws_6`. [Window close handler](../flutter/lib/utils/multi_window_manager.dart) · [Connection manager diagnostics](../src/server/connection.rs)
+
+后续 Windows Release 构建在关闭子窗口 Flutter 引擎之前先应答关闭请求。AOT 的 SHA-256 为 `a9d798853704094d1048f135fb4cf9c99cbe72eaddbaa08a71915d302174da3a`，Rust DLL 的 SHA-256 为 `18b657a0372f8f7997de7c07c69296d03a5a73d0882ce1ec50dc6ba31817da03`。三个独立本地配置下的运行中 `--connect` 均显示了四色标记，H.264 和 H.265 使用 NVIDIA VRAM 解码，VP8 使用软件解码。三次远程窗口均隐藏，对端记录 `Peer close`，视频解码循环退出，随后关闭主窗口时进程以状态 0 退出。连续测试期间另有一次 H.265 重连因 `_cm` 管道不存在而失败，底层为 `os error 2`。视频证据位于 `rv-d3d11-video-gbvvt0gj`、`rv-d3d11-video-48irxi0u` 和 `rv-d3d11-video-pv12ws_6`。[窗口关闭处理](../flutter/lib/utils/multi_window_manager.dart) · [连接管理器诊断](../src/server/connection.rs)
+
+Windows r12 packages that Release image. Both distributions matched all 91 CMake installation files by SHA-256. The extracted MSI passed direct, forced relay, automatic fallback and wrong-password rejection. The relay paired connections in counts of 0, 1, 1 and 0. A cold URI, forwarded URI and forwarded `--connect` each authenticated over one observed TCP connection with the main window hidden. Package, routing and entry-point evidence is in `rv-r12-package-d83532525f284ae9adda644337fb5429/inputs.json`, `rv-100-routes-74e93a36a6f7496f953c8a28c6635f85` and `rv-app-links-windows-3upqu2ns/verification.json`. [Archive and checksums](../README.md#calendar-migration-builds-10068)
+
+Windows r12 收录了该 Release 映像。两个发行包均与 CMake 安装清单的 91 个文件逐项通过 SHA-256 校验。MSI 解包客户端通过直连、强制中继、自动回退和错误密码拒绝，中继配对依次增加 0、1、1、0。冷启动 URI、运行中 URI 和运行中 `--connect` 各通过一条观测到的 TCP 连接完成认证，主窗口保持隐藏。打包、路由和入口证据位于 `rv-r12-package-d83532525f284ae9adda644337fb5429/inputs.json`、`rv-100-routes-74e93a36a6f7496f953c8a28c6635f85` 和 `rv-app-links-windows-3upqu2ns/verification.json`。[归档及校验值](../README-ZH.md#时间迁移构建-10068)
+
+The extracted r12 MSI also focused the original native window on a duplicate connection and opened a second authenticated peer as a tab in that window. Closing the session window hid it, and closing the main window exited with status 0. The local and both peer `wm_RemoteDesktop` options recorded a `1306×764` window at `(202, 147)`, matching the native bounds. Evidence is in `rv-r12-tabs-wldn4vd8`. [Window geometry storage](../flutter/lib/common.dart)
+
+r12 MSI 解包客户端收到重复连接时聚焦原生窗口，第二个对端认证后在同一窗口打开标签。关闭会话窗口后窗口隐藏，关闭主窗口后进程以状态 0 退出。全局及两个对端的 `wm_RemoteDesktop` 均保存了位于 `(202, 147)`、大小为 `1306×764` 的窗口，与原生窗口坐标一致。证据位于 `rv-r12-tabs-wldn4vd8`。[窗口几何保存](../flutter/lib/common.dart)
+
+A consecutive H.264, H.265 and VP8 run using a copy of the extracted r12 MSI kept the same host and local profile. Each warm connection displayed the four-color marker, hid the remote window on close, recorded `Peer close` and decoder exit, and exited the main process with status 0. The host logged missing `_cm` warnings after the peer closed each of these short sessions. Evidence is in `rv-d3d11-video-bnp7j781/verification.json` and the associated host log.
+
+使用 r12 MSI 解包映像副本连续运行 H.264、H.265 和 VP8，三轮共用同一受控端及本地配置。每次运行中连接均显示四色标记，关闭后远程窗口隐藏，对端记录 `Peer close`，解码循环退出，主进程以状态 0 退出。受控端在每次短会话关闭后记录了 `_cm` 缺失告警。证据位于 `rv-d3d11-video-bnp7j781/verification.json` 和同目录的受控端日志。
+
+The r12 H.265 session also disconnected while open after the host failed to connect to `_cm`. The Windows runner retained the terminating NUL from `WideCharToMultiByte`, so the new process could miss the exact `--cm` comparison when a main window already existed. The rebuilt r13 runner removes that terminator. In a repeat run the automatically launched connection manager opened `query_cm`, the H.265 session kept decoding through the 12-second hold, and closing it recorded `Peer close` and a main-process exit status of 0. Evidence is in `rv-d3d11-video-04p_18j_` and `rv-d3d11-video-4flgw96h`. [Windows argument conversion](../flutter/windows/runner/utils.cpp)
+
+r12 的 H.265 长会话在受控端无法连接 `_cm` 后断开。Windows runner 将 `WideCharToMultiByte` 写入的末尾 NUL 保留在参数中，已有主窗口时，新进程可能无法精确匹配 `--cm`。r13 runner 去除该终止字符。复测中，自动启动的连接管理器开放了 `query_cm`，H.265 在 12 秒观察期内持续解码，关闭后记录 `Peer close`，主进程以状态 0 退出。证据位于 `rv-d3d11-video-04p_18j_` 和 `rv-d3d11-video-4flgw96h`。[Windows 参数转换](../flutter/windows/runner/utils.cpp)
+
+The r13 portable EXE and MSI each matched the 91 staged files by SHA-256. The only changed file in the extracted r12 and r13 MSI inventories was `rustviewer.exe`, with r13 SHA-256 `559d5c00f0b08202562a6914d4f261892fb9108bd4a3cd7298cd731d5d408236`. The package inputs are recorded in `rv-r13-package-a80de14a773149d1aba4806b8f1ebbbb/inputs.json`. [Windows archives](../README.md#calendar-migration-builds-10068)
+
+r13 便携 EXE 和 MSI 均与暂存的 91 个文件逐项匹配 SHA-256。r12 与 r13 MSI 解包清单中，唯一变化的文件是 `rustviewer.exe`，r13 的 SHA-256 为 `559d5c00f0b08202562a6914d4f261892fb9108bd4a3cd7298cd731d5d408236`。打包输入位于 `rv-r13-package-a80de14a773149d1aba4806b8f1ebbbb/inputs.json`。[Windows 归档](../README-ZH.md#时间迁移构建-10068)
+
+The extracted r13 MSI passed direct connection, forced relay, automatic fallback and wrong-password rejection, with relay pairing deltas of 0, 1, 1 and 0. A cold URI, a URI forwarded to the running client and a forwarded `--connect` each authenticated over one observed TCP connection with the main window hidden. Evidence is in `rv-100-routes-283dafc348394243862b1396000fbb1e` and `rv-app-links-windows-9edv1oft/verification.json`.
+
+r13 MSI 解包客户端通过直连、强制中继、自动回退和错密拒绝，中继配对增量依次为 0、1、1、0。冷启动 URI、转发到运行中客户端的 URI 和 `--connect` 各通过一条观测到的 TCP 连接完成认证，主窗口保持隐藏。证据位于 `rv-100-routes-283dafc348394243862b1396000fbb1e` 和 `rv-app-links-windows-9edv1oft/verification.json`。
+
+With two authenticated peers in one r13 window, fullscreen covered the `1920×1080` monitor and restored the original `1306×764` window at `(202, 147)` on exit. A subsequent session restored the saved size and opened at `(258, 203)` with the new-window cascade offset. A separate run moved the second tab into its own native window over the existing connection and saved that window's geometry. Both runs exited with status 0. Evidence is in `rv-r12-tabs-ccu_vqj5/verification.json` and `rv-r12-tabs-zsmofmdz/verification.json`.
+
+r13 同窗双标签认证后，全屏覆盖 `1920×1080` 显示器，退出全屏恢复到 `(202, 147)` 和 `1306×764`。随后在同一进程打开的会话恢复了保存的尺寸，并按级联偏移落在 `(258, 203)`。另一轮将第二个标签移到独立原生窗口，沿用原连接并保存了独立窗口的几何信息。两轮主进程均以状态 0 退出。证据位于 `rv-r12-tabs-ccu_vqj5/verification.json` 和 `rv-r12-tabs-zsmofmdz/verification.json`。
+
+The extracted r13 MSI ran H.264, H.265 and VP8 consecutively against the same local host and profile. The connection manager opened `query_cm` automatically every time. All three displayed the four-color marker, stayed open with the decoder running during the 12-second hold, and then hid the remote window, recorded `Peer close`, stopped decoding and exited the main process with status 0. H.264 and H.265 used NVIDIA VRAM decoding. A second VP8 run restarted the viewer and reopened the same peer at the stored `(320, 120)` bounds with size `1300×740`. Evidence is in `rv-d3d11-video-vujypvww/verification.json`, its three active-session logs and `rv-d3d11-video-39qh58u4/verification.json`.
+
+r13 MSI 解包版在同一受控端和配置下依次运行 H.264、H.265 和 VP8。三轮连接管理器均自动开放 `query_cm`。三轮均显示四色标记，12 秒观察期内窗口维持显示且解码未退出，随后正常隐藏远程窗口，对端记录 `Peer close`，解码退出，主进程以状态 0 退出。H.264 和 H.265 使用 NVIDIA VRAM 解码。另一轮 VP8 在查看端进程重启后连接同一对端，恢复了保存的 `(320, 120)` 坐标和 `1300×740` 尺寸。证据位于 `rv-d3d11-video-vujypvww/verification.json`、同目录的三份会话日志和 `rv-d3d11-video-39qh58u4/verification.json`。
+
+The Windows IPC suite passed all seven cases, including legacy message round trips and accepting a second client under the portable-service DACL while the first stayed connected. The Windows core suite passed 337 tests with four ignored and the DNS64 probe filtered out. The Linux locked check passed with `flutter,linux-pkg-config,drm`. Windows logs are `rv-tokio-ipc-windows-test-sid.log` and `rv-tokio-ipc-windows-core-suite.log`. [IPC transport](../src/ipc/transport.rs)
+
+Windows IPC 七项测试全部通过，包括旧消息往返，以及在便携服务 DACL 下保持首个连接并接收第二个客户端。Windows 核心通过 337 项测试，4 项忽略，另排除了 DNS64 探针。Linux 在 `flutter,linux-pkg-config,drm` 特性下通过锁定检查。Windows 日志位于 `rv-tokio-ipc-windows-test-sid.log` 与 `rv-tokio-ipc-windows-core-suite.log`。[IPC 传输层](../src/ipc/transport.rs)
+
+The Windows Release server exposed `\\.\pipe\RustViewer\query` with DACL `D:(A;;0x12019f;;;WD)`. The probe obtained the descriptor from the live pipe handle and matched the pipe's server PID to the Release process. The probe output is in `rv-ipc-production-acl-hs7rvk9o/verified.txt`. [IPC listener](../src/ipc.rs)
+
+Windows Release 服务的 `\\.\pipe\RustViewer\query` 端点使用 DACL `D:(A;;0x12019f;;;WD)`。探针从活动管道句柄读取安全描述符，并确认管道的服务端 PID 与发行进程一致。探针输出位于 `rv-ipc-production-acl-hs7rvk9o/verified.txt`。[IPC 监听器](../src/ipc.rs)
+
+On Ubuntu, the Release core exposed `/tmp/RustViewer-0/ipc` with directory mode `700` and socket mode `600`. The service exposed `/tmp/RustViewer-service/ipc_service` with directory mode `711` and socket mode `666`. Both endpoints and their parent directories were owned by UID 0 in the guest. The same run initialized the X11 VP8 decoder and presented a Weston startup frame. The remote raster probe remained incomplete, and GTK aborted during Weston session startup while loading a PNG icon. The guest log is `rv-linux-flutter-release/guest-9ekihqqk/serial.log`.
+
+在 Ubuntu 来宾中，Release 核心创建了 `/tmp/RustViewer-0/ipc`，目录权限为 `700`，套接字权限为 `600`。服务创建了 `/tmp/RustViewer-service/ipc_service`，目录权限为 `711`，套接字权限为 `666`。两套端点及父目录均归来宾 UID 0 所有。同轮测试初始化了 X11 的 VP8 解码器，Weston 显示了启动首帧。远程光栅验证仍未完成，Weston 会话启动期间 GTK 加载 PNG 图标时中止。来宾日志位于 `rv-linux-flutter-release/guest-9ekihqqk/serial.log`。
+
+A rerun with the guest's gdk-pixbuf loader cache and fontconfig setup confirmed the startup frame and AOT mapping on X11 and Weston. The X11 session initialized VP8, created a pixel-buffer texture and received `EventToUI_Texture`. Remote raster output and session-window shutdown are still pending on both backends. The guest log is `rv-linux-flutter-release/guest-l6ouvhx8/serial.log`.
+
+来宾补齐 gdk-pixbuf 加载器缓存和 fontconfig 配置后，X11 与 Weston 均确认了启动首帧和 AOT 映射。X11 会话初始化了 VP8，创建了像素缓冲纹理并收到 `EventToUI_Texture`。两种后端的远程光栅输出和会话窗口关闭仍待验证。来宾日志位于 `rv-linux-flutter-release/guest-l6ouvhx8/serial.log`。
+
+After generating the guest MIME cache, both backends again presented startup frames. The X11 session received a VP8 texture event and continued after the wake lock request reported a missing `org.freedesktop.ScreenSaver` service. The probe still timed out waiting for a 1600×900 raster callback. The Weston run recorded a startup frame, then timed out waiting for a remote frame. The guest log is `rv-linux-flutter-release/guest-95cune0c/serial.log`.
+
+生成来宾 MIME 缓存后，两种后端再次显示了启动首帧。X11 会话收到 VP8 纹理事件，并在唤醒锁请求报告缺少 `org.freedesktop.ScreenSaver` 服务后继续运行。探针等待 1600×900 光栅回调时仍然超时。Weston 记录了启动首帧，随后在等待远程画面时超时。来宾日志位于 `rv-linux-flutter-release/guest-95cune0c/serial.log`。
+
+The UUID-window diagnostic runner later delivered `1600×900` VP8 pixel-buffer frames to the raster callback on X11 and Weston. That run used a preload probe to request Skia for the client engines, an adaptive view preference, and a populated XDG documents directory. The preceding run with Impeller confirmed texture registration, frame submission and a successful frame-available notification on X11, then timed out waiting for the raster callback. The logs are `rv-linux-flutter-release/guest-29rrfz8g/serial.log` and `rv-linux-flutter-release/guest-row01_d2/serial.log`.
+
+后续 UUID 窗口诊断 runner 在 X11 和 Weston 上均向光栅回调交付了 `1600×900` VP8 像素缓冲帧。该轮使用预加载探针为客户端引擎指定 Skia，设置了自适应视图，并配置了 XDG 文档目录。此前的 Impeller 轮次在 X11 确认了纹理注册、帧提交和帧可用通知，随后等待光栅回调超时。日志位于 `rv-linux-flutter-release/guest-29rrfz8g/serial.log` 和 `rv-linux-flutter-release/guest-row01_d2/serial.log`。
+
+With Impeller and the same adaptive preference, the X11 and Weston child views both mapped and received a `1600×900` VP8 submission. X11 also reported the child's first Flutter frame. Neither backend called the pixel-buffer raster callback within the probe timeout. The guest lacked the `xdg-user-dir` executable, so Flutter still reported a missing documents directory. Evidence is in `rv-linux-flutter-release/guest-4ev3ou8w/serial.log`.
+
+使用 Impeller 和相同的自适应设置复测时，X11 和 Weston 的子窗口均已映射，并提交了 `1600×900` VP8 帧。X11 还记录了子窗口 Flutter 首帧。两个后端均在等待像素缓冲光栅回调时超时。来宾缺少 `xdg-user-dir` 可执行文件，Flutter 仍报告找不到文档目录。证据位于 `rv-linux-flutter-release/guest-4ev3ou8w/serial.log`。
+
+With `xdg-user-dir` installed and `DOCUMENTS` verified, the Skia run delivered `1600×900` VP8 frames on both X11 and Weston. The GTK close request reached the session window, and both client processes exited with status 0. The host log did not produce the `Peer close` marker within the probe's 35-second wait. Both backends logged an implicit-view removal warning. Evidence is in `rv-linux-flutter-release/guest-jpewrna3/serial.log`.
+
+安装 `xdg-user-dir` 并核对 `DOCUMENTS` 后，Skia 在 X11 和 Weston 都交付了 `1600×900` 的 VP8 帧。GTK 关闭请求到达会话窗口，两种后端的客户端进程均以状态 0 退出。主机日志在探针的 35 秒等待内未出现 `Peer close`。两个后端均记录了隐式视图移除警告。证据位于 `rv-linux-flutter-release/guest-jpewrna3/serial.log`。
+
+The default Impeller run with the same Documents setup timed out waiting for remote frames on both backends. On X11 the client created the remote window, produced a first Flutter frame and marked the submitted `1600×900` VP8 texture available. The raster callback did not fire. On Weston the main view mapped and the host logged a connection reset. Evidence is in `rv-linux-flutter-release/guest-jvnspu3g/serial.log`.
+
+使用相同文档目录设置复测默认 Impeller 时，X11 和 Weston 均在等待远程帧时超时。X11 客户端建立了远程窗口，生成 Flutter 首帧，并将提交的 `1600×900` VP8 纹理标记为可用，光栅回调未触发。Weston 主窗口已映射，受控端记录了连接重置。证据位于 `rv-linux-flutter-release/guest-jvnspu3g/serial.log`。
+
+The native Linux Release runner selects Skia for the main and session engines. The initial run used the earlier AOT and delivered `1600×900` VP8 frames on X11 and Weston. Both clients exited with status 0, and the controlled host logged `Reset by the peer` on each backend. Evidence is in `rv-linux-flutter-release/guest-aow1cp2d/serial.log`.
+
+Linux 原生 Release runner 为主窗口和会话引擎选用 Skia。首次使用旧 AOT 复测时，X11 和 Weston 均交付了 `1600×900` VP8 帧，客户端均以状态 0 退出，受控端均记录 `Reset by the peer`。证据位于 `rv-linux-flutter-release/guest-aow1cp2d/serial.log`。
+
+With the session tab tree given a frame to dispose before native window destruction, two fresh runs each on X11 and Weston delivered `1600×900` VP8 frames and released the session texture on close. All four sessions logged `Connection closed: Peer close` on the controlled host and exited with status 0. GTK still logged the implicit-view removal warning. The guest and host AOT SHA-256 was `0e8a4f4c12ba13ec2025475e812a5d4b9d0ee90ed6ca031cd6fefba6708fd152`. Evidence is in `rv-linux-flutter-release/guest-vjusoaxo/serial.log` and `rv-linux-flutter-release/aot-guest-pqngwkdl/aot-serial.log`.
+
+在原生窗口销毁前留出一帧供会话标签树释放后，X11 和 Weston 各重复两次，均交付 `1600×900` VP8 帧，并在关窗时释放会话纹理。四轮受控端均记录 `Connection closed: Peer close`，客户端均以状态 0 退出。GTK 仍记录隐式视图移除警告。来宾与宿主核对的 AOT SHA-256 为 `0e8a4f4c12ba13ec2025475e812a5d4b9d0ee90ed6ca031cd6fefba6708fd152`。证据位于 `rv-linux-flutter-release/guest-vjusoaxo/serial.log` 和 `rv-linux-flutter-release/aot-guest-pqngwkdl/aot-serial.log`。
+
+The intermediate Rounded snapshot `b2a4707d65b193f5a713b216d4352a32454483b04a872eca63b13f240377f0c3` reached first render and texture submission. Its close probe used a mismatched trace library. The Linux-target Rounded and OIDC snapshot `fba5930d73b32d600298bddad90e0599535b64ab0ce15187c5af8a1bf0dbebd4` rasterized `1600×900` VP8 frames. Two visible closes each on X11 and Weston released the texture, notified the peer and exited with status 0. The hidden-window probe passed on Weston and timed out on X11 after GTK unmapped the window. GTK still reported the implicit-view removal warning on completed closes. The logs are `rv-linux-flutter-release/guest-2nvehj4m/serial.log`, `guest-frg8ojcf/serial.log` and `guest-_v23dwsi/serial.log`.
+
+早期 Rounded 快照 `b2a4707d65b193f5a713b216d4352a32454483b04a872eca63b13f240377f0c3` 已完成首帧绘制和纹理提交，关窗探针使用的跟踪库版本不匹配。使用 Linux 目标编译的 Rounded 和 OIDC 快照 `fba5930d73b32d600298bddad90e0599535b64ab0ce15187c5af8a1bf0dbebd4` 绘制了 `1600×900` VP8 画面。X11 和 Weston 各两次从可见状态关窗，均释放纹理、通知对端并以状态 0 退出。隐藏窗口探针在 Weston 通过，X11 则在 GTK 取消窗口映射后超时。完成关窗的运行仍有 GTK 隐式视图移除警告。日志位于 `rv-linux-flutter-release/guest-2nvehj4m/serial.log`、`guest-frg8ojcf/serial.log` 和 `guest-_v23dwsi/serial.log`。
+
+With the warm-up frame scheduled during child window closure, Linux AOT snapshot `5a88dab6fe44ca2d2cfa60d49cf90a2ddcc4948d19cd770238bcb6eaae5faea8` passed one hidden close and two visible closes on each of X11 and Weston. All six sessions rendered `1600×900` VP8, released the pixel-buffer texture, delivered `Peer close` and exited with status 0. The implicit-view removal warning still occurred. Weston also logged GDK seat and ATK warnings. The hidden and visible runs are in `rv-linux-flutter-release/guest-jgi47b7j/serial.log` and `guest-2c1rmyd5/serial.log`. [Window close handler](../flutter/lib/desktop/widgets/tabbar_widget.dart)
+
+子窗口关闭时调度预热帧后，Linux AOT 快照 `5a88dab6fe44ca2d2cfa60d49cf90a2ddcc4948d19cd770238bcb6eaae5faea8` 在 X11 和 Weston 上各通过一次隐藏关窗、两次可见关窗。六轮均绘制了 `1600×900` VP8，释放像素缓冲纹理，送达 `Peer close`，并以状态 0 退出。仍有隐式视图移除警告，Weston 另有 GDK 输入席位和 ATK 警告。隐藏和可见关窗日志分别位于 `rv-linux-flutter-release/guest-jgi47b7j/serial.log` 和 `guest-2c1rmyd5/serial.log`。[窗口关闭处理](../flutter/lib/desktop/widgets/tabbar_widget.dart)
+
+The Expressive Linux AOT snapshot `236c7ceb45872e28b5940905678fdedd40bdb280e33d9d675c8ed54f270b9d78` ran two direct VP8 sessions each on X11 and Weston. All four rasterized `1600×900` frames, released their textures and delivered `Peer close`. The viewer exited with status 0 in each run. The implicit-view removal warning and GTK accessibility warnings remained. This snapshot predates the change that paints the peer card hover outline directly. The log is `rv-linux-flutter-release/guest-o4xj168m/serial.log`.
+
+Expressive Linux AOT 快照 `236c7ceb45872e28b5940905678fdedd40bdb280e33d9d675c8ed54f270b9d78` 在 X11 和 Weston 上各运行两次直连 VP8 会话。四轮均绘制 `1600×900` 画面、释放纹理并送达 `Peer close`，客户端均以状态 0 退出。隐式视图移除及 GTK 无障碍警告仍然存在。该快照早于设备卡悬停边框改为直接绘制的修订。日志位于 `rv-linux-flutter-release/guest-o4xj168m/serial.log`。
+
+The Linux AOT snapshot with the final peer card changes has SHA-256 `55879001095c1783b1dd8d644f448cefa98e26fa13e1ead2ac9913492bb37905`. With the earlier native core `4243ac7d2c080b9dc3a02613bec787bedb8a10553253fd15d55d6d7016810052`, it passed two direct VP8 sessions each on X11 and Weston. All four produced a visible first frame and a `1600×900` raster texture, released the texture, delivered `Peer close` and exited with status 0. The Flutter engine still logged the implicit view removal warning. Evidence is in `rv-linux-flutter-release/guest-iivf87oa/serial.log`.
+
+包含最终设备卡修订的 Linux AOT 快照 SHA-256 为 `55879001095c1783b1dd8d644f448cefa98e26fa13e1ead2ac9913492bb37905`。搭配较早的原生核心 `4243ac7d2c080b9dc3a02613bec787bedb8a10553253fd15d55d6d7016810052`，在 X11 和 Weston 上各通过两次直连 VP8 会话。四轮均绘制可见首帧和 `1600×900` 光栅纹理，关窗时释放纹理、送达 `Peer close`，进程以状态 0 退出。Flutter 引擎仍记录隐式视图移除警告。证据位于 `rv-linux-flutter-release/guest-iivf87oa/serial.log`。
+
+The locked Linux Release core with `flutter,linux-pkg-config` has SHA-256 `24a907f9d29b5331510e89aea3dc0590b6f1c4678bb0294f0b9f96d029628ccc`. Paired with the matching `55879001` AOT snapshot, both runs on X11 and both runs on Weston rendered visible first frames, drew and released the `1600×900` texture and delivered `Peer close`. One X11 run and both Weston runs exited with status 0. The second X11 run reached the 35-second process exit timeout after two shutdown callbacks and GTK warnings for an invalid window. The harness flagged that run. Evidence is in `rv-linux-flutter-release/guest-jesc5_cv/serial.log`.
+
+使用 `flutter,linux-pkg-config` 的锁定 Linux Release 核心 SHA-256 为 `24a907f9d29b5331510e89aea3dc0590b6f1c4678bb0294f0b9f96d029628ccc`。搭配同源 `55879001` AOT 快照，X11 和 Weston 各两轮均绘制了可见首帧及 `1600×900` 纹理，并释放纹理、送达 `Peer close`。X11 首轮和 Weston 两轮以状态 0 退出。第 2 轮 X11 触发两次关闭回调并产生 GTK 窗口无效警告，35 秒后进程仍未退出，探针判定该轮失败。证据位于 `rv-linux-flutter-release/guest-jesc5_cv/serial.log`。
+
+After guarding the last-window shutdown against re-entry, the same Linux Release core paired with AOT snapshot `c3b0b34dd486a2a24ae43776d1b2aa403936a3e88083db272815356953faefc9` passed two direct VP8 sessions each on X11 and Weston. All four displayed a first frame, drew and released the `1600×900` texture, delivered `Peer close` and exited with status 0. The engine still logged the implicit-view removal warning. Evidence is in `rv-linux-flutter-release/aot-guest-pur7s8j_/aot-serial.log` and `rv-linux-flutter-release/guest-zbai4jx3/serial.log`. [Window shutdown](../flutter/lib/common.dart)
+
+阻止最后一个窗口的关闭流程重入后，同一 Linux Release 核心搭配 AOT 快照 `c3b0b34dd486a2a24ae43776d1b2aa403936a3e88083db272815356953faefc9`，在 X11 和 Weston 上各通过两次直连 VP8 会话。四轮均显示可见首帧、绘制并释放 `1600×900` 纹理、送达 `Peer close`，进程均以状态 0 退出。引擎仍记录隐式视图移除警告。证据位于 `rv-linux-flutter-release/aot-guest-pur7s8j_/aot-serial.log` 和 `rv-linux-flutter-release/guest-zbai4jx3/serial.log`。[窗口关闭流程](../flutter/lib/common.dart)
 
 ## Registry replacements · 独立上游发行版
 
@@ -38,5 +983,18 @@ Flutter's lockfile also records eight Git packages from `rustdesk-org`. These pr
 | fuser 0.16.0 | MIT | [cberner/fuser](https://crates.io/crates/fuser/0.16.0) |
 | pulsectl-rs 0.3.2 | GPL-3.0-or-later | [SeaDve/pulsectl-rs](https://crates.io/crates/pulsectl-rs/0.3.2) |
 | webm 2.2.1 and webm-sys 2.2.1 | MPL-2.0 | [webm](https://crates.io/crates/webm/2.2.1) · [webm-sys](https://crates.io/crates/webm-sys/2.2.1) |
+| clipboard-master 4.1.0 | MIT | [DoumanAsh/clipboard-master](https://crates.io/crates/clipboard-master/4.1.0) |
+| wl-clipboard-rs 0.9.5 | MIT OR Apache-2.0 | [YaLTeR/wl-clipboard-rs](https://crates.io/crates/wl-clipboard-rs/0.9.5) |
+| x11rb 0.13.1 | MIT OR Apache-2.0 | [psychon/x11rb](https://crates.io/crates/x11rb/0.13.1) |
+| tray-icon 0.22.0 | MIT OR Apache-2.0 | [tauri-apps/tray-icon](https://crates.io/crates/tray-icon/0.22.0) |
+| winresource 0.1.34 | MIT | [BenjaminRi/winresource](https://crates.io/crates/winresource/0.1.34) |
 
 The bundled libwebm C++ code carries Google's BSD notice and a separate patent grant. The app includes both texts alongside the notices for the replacement crates. [Bundled notices](../flutter/assets/licenses/native-dependency-notices.txt)
+
+The clipboard listener uses `clipboard-master 4.1.0` on Windows and macOS. Linux observes the regular Wayland selection through `wl-clipboard-rs` and falls back to an XFixes selection listener when the Wayland connection cannot initialize. The locked Windows and Linux checks passed. On Xvfb, both direct X11 selection and the fallback after a missing Wayland socket delivered six set or clear events across three listener restarts. In Ubuntu, the Wayland data-control test compositor started with an empty selection, delivered two further selection changes and allowed the worker to stop on cancellation. The logs are `rv-linux-flutter-release/guest-6dsqv7u5/serial.log` for X11 and `rv-linux-flutter-release/guest-groxgdwz/serial.log` for Wayland. [Linux listener](../src/clipboard/listener_linux.rs)
+
+Windows 和 macOS 的剪贴板监听使用 `clipboard-master 4.1.0`。Linux 通过 `wl-clipboard-rs` 监听 Wayland 常规剪贴板，Wayland 连接初始化失败时回退到 XFixes。Windows 和 Linux 的锁定编译检查均通过。Xvfb 上的直接 X11 监听和 Wayland 套接字缺失后的回退监听，均在三次监听启停中收到六个设置或清空剪贴板事件。Ubuntu 上的 Wayland data-control 测试合成器从空剪贴板开始，随后送达两次剪贴板变化，监听线程收到取消信号后正常退出。X11 日志位于 `rv-linux-flutter-release/guest-6dsqv7u5/serial.log`，Wayland 日志位于 `rv-linux-flutter-release/guest-groxgdwz/serial.log`。[Linux 监听实现](../src/clipboard/listener_linux.rs)
+
+On Windows, posting `WM_CLIPBOARDUPDATE` to the real message-only listener window exercised two subscriptions and three listener restarts. Windows denied creation of a separate window station for the test that writes clipboard data. Notification delivery from a system clipboard write and macOS runtime delivery remain pending. [Clipboard listener](../src/clipboard.rs)
+
+Windows 探针向实际监听消息窗口投递 `WM_CLIPBOARDUPDATE`，验证了两个订阅者和三次监听重启。Windows 拒绝创建用于写入剪贴板数据的独立窗口站。系统写入触发的通知和 macOS 运行时通知仍待验证。[剪贴板监听实现](../src/clipboard.rs)

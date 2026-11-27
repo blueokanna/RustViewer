@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -220,7 +221,7 @@ class _TerminalPageState extends State<TerminalPage>
   ) {
     final controller = ScaffoldMessenger.of(context).showMaterialBanner(
       MaterialBanner(
-        leading: const Icon(Icons.content_copy_outlined),
+        leading: const Icon(Symbols.content_copy),
         content: Text(translate(kTerminalClipboardNoticeMessageKey)),
         actions: [
           AnimatedBuilder(
@@ -560,7 +561,7 @@ class _TerminalPageState extends State<TerminalPage>
                 child: Tooltip(
                   message: translate('Close'),
                   child: const Icon(
-                    Icons.chevron_left, // iOS-style back arrow
+                    Symbols.chevron_left, // iOS-style back arrow
                     color: Colors.white,
                     size: 28,
                   ),

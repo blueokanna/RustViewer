@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -23,7 +24,7 @@ class ConnectionPage extends StatefulWidget implements PageShape {
   ConnectionPage({Key? key, required this.appBarActions}) : super(key: key);
 
   @override
-  final icon = const Icon(Icons.connected_tv);
+  final icon = const Icon(Symbols.connected_tv);
 
   @override
   final title = translate("Connection");
@@ -46,13 +47,10 @@ class _ConnectionPageState extends State<ConnectionPage> {
 
   final AllPeersLoader _allPeersLoader = AllPeersLoader();
 
-  StreamSubscription? _uniLinksSubscription;
-
   // https://github.com/flutter/flutter/issues/157244
   List<Peer> _autocompleteOpts = [];
 
   _ConnectionPageState() {
-    if (!isWeb) _uniLinksSubscription = listenUniLinks();
     _idController.addListener(() {
       _idEmpty.value = _idController.text.isEmpty;
     });
@@ -328,7 +326,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
                             _idController.clear();
                           });
                         },
-                        icon: Icon(Icons.clear, color: MyTheme.darkGray)),
+                        icon: Icon(Symbols.clear, color: MyTheme.darkGray)),
                   )),
               SizedBox(
                 width: 60,
@@ -336,7 +334,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
                 child: Center(
                     child: IconButton.filled(
                   tooltip: translate('Connect'),
-                  icon: const Icon(Icons.arrow_forward_rounded),
+                  icon: const Icon(Symbols.arrow_forward),
                   onPressed: onConnect,
                 )),
               ),
@@ -358,7 +356,6 @@ class _ConnectionPageState extends State<ConnectionPage> {
 
   @override
   void dispose() {
-    _uniLinksSubscription?.cancel();
     _idController.dispose();
     _idFocusNode.removeListener(onFocusChanged);
     _allPeersLoader.clear();

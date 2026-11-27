@@ -1,4 +1,4 @@
-use docopt::Docopt;
+use clap::{Arg, ArgAction, Command};
 use hbb_common::{
     env_logger::{init_from_env, Env, DEFAULT_FILTER_ENV},
     log,
@@ -33,12 +33,20 @@ Options:
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     init_from_env(Env::default().filter_or(DEFAULT_FILTER_ENV, "info"));
-    let args = Docopt::new(USAGE)
-        .and_then(|d| d.parse())
-        .unwrap_or_else(|e| e.exit());
-    let quality = args.get_str("--quality").parse()?;
-    let yuv_count = args.get_str("--count").parse()?;
-    let i444 = args.get_bool("--i444");
+    let args = Command::new("benchmark")
+        .override_help(USAGE)
+        .arg(Arg::new("count").long("count").default_value("100"))
+        .arg(
+            Arg::new("quality")
+                .long("quality")
+                .allow_negative_numbers(true)
+                .default_value("1.0"),
+        )
+        .arg(Arg::new("i444").long("i444").action(ArgAction::SetTrue))
+        .get_matches();
+    let quality = args.get_one::<String>("quality").unwrap().parse()?;
+    let yuv_count = args.get_one::<String>("count").unwrap().parse()?;
+    let i444 = args.get_flag("i444");
     let mut index = 0;
     let mut displays = Display::all().unwrap();
     for i in 0..displays.len() {

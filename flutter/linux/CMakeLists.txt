@@ -111,6 +111,7 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME}
   "main.cc"
+  "remote_cursor.cc"
   "my_application.cc"
   "wayland_shortcuts_inhibit.cc"
   "bump_mouse.cc"
@@ -118,6 +119,11 @@ add_executable(${BINARY_NAME}
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
   ${WAYLAND_PROTOCOL_SOURCES}
 )
+
+# Scope the upstream window_manager mouse hook to the engine's GTK window.
+set_source_files_properties("${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
+  PROPERTIES COMPILE_DEFINITIONS
+    "window_manager_plugin_register_with_registrar=rustviewer_register_window_manager")
 
 # Apply the standard set of build settings. This can be removed for applications
 # that need different build settings.
@@ -151,6 +157,17 @@ set_target_properties(${BINARY_NAME}
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
+
+# Apply the same Linux renderer setting to the plugin's child engines.
+target_sources(desktop_multi_window_plugin PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/child_flutter_project.cc")
+target_compile_definitions(desktop_multi_window_plugin PRIVATE
+  fl_dart_project_new=rustviewer_new_child_flutter_project)
+
+get_target_property(WINDOW_MANAGER_SOURCE_DIR window_manager_plugin SOURCE_DIR)
+target_sources(window_manager_plugin PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/window_manager_registration.cc")
+target_include_directories(window_manager_plugin PRIVATE "${WINDOW_MANAGER_SOURCE_DIR}/include")
+target_compile_definitions(window_manager_plugin PRIVATE
+  g_signal_add_emission_hook=rustviewer_add_window_emission_hook)
 
 
 # === Installation ===

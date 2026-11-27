@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
@@ -8,6 +9,8 @@ import 'package:rustviewer/consts.dart';
 import 'package:rustviewer/common.dart';
 import 'package:rustviewer/main.dart';
 import 'package:rustviewer/models/input_model.dart';
+import 'package:rustviewer/native/desktop_window.dart';
+import 'package:window_manager/window_manager.dart';
 
 /// must keep the order
 // ignore: constant_identifier_names
@@ -43,7 +46,7 @@ extension Index on int {
 }
 
 class MultiWindowCallResult {
-  int windowId;
+  String? windowId;
   dynamic result;
 
   MultiWindowCallResult(this.windowId, this.result);
@@ -57,16 +60,21 @@ class ViewerWindowManager {
 
   static final instance = ViewerWindowManager._();
 
-  final Set<int> _inactiveWindows = {};
-  final Set<int> _activeWindows = {};
+  final Set<String> _inactiveWindows = {};
+  final Set<String> _activeWindows = {};
   final List<AsyncCallback> _windowActiveCallbacks = List.empty(growable: true);
-  final List<int> _remoteDesktopWindows = List.empty(growable: true);
-  final List<int> _fileTransferWindows = List.empty(growable: true);
-  final List<int> _viewCameraWindows = List.empty(growable: true);
-  final List<int> _portForwardWindows = List.empty(growable: true);
-  final List<int> _terminalWindows = List.empty(growable: true);
+  final List<String> _remoteDesktopWindows = [];
+  final List<String> _fileTransferWindows = [];
+  final List<String> _viewCameraWindows = [];
+  final List<String> _portForwardWindows = [];
+  final List<String> _terminalWindows = [];
+  final Map<String, Completer<void>> _windowReady = {};
+  final Map<String, int> _windowOrdinals = {};
+  late WindowController _currentWindow;
+  Future<dynamic> Function(MethodCall, String)? _methodHandler;
+  int _windowsCreated = 0;
 
-  moveTabToNewWindow(int windowId, String peerId, String sessionId,
+  moveTabToNewWindow(String windowId, String peerId, String sessionId,
       WindowType windowType) async {
     var params = {
       'type': windowType.index,
@@ -97,13 +105,13 @@ class ViewerWindowManager {
 
   // This function must be called in the main window thread.
   // Because the _remoteDesktopWindows is managed in that thread.
-  openMonitorSession(int windowId, String peerId, int display, int displayCount,
+  openMonitorSession(String windowId, String peerId, int display, int displayCount,
       Rect? screenRect, int windowType) async {
     final isCamera = windowType == WindowType.ViewCamera.index;
     final windowIDs = isCamera ? _viewCameraWindows : _remoteDesktopWindows;
     if (windowIDs.length > 1) {
       for (final windowId in windowIDs) {
-        if (await DesktopMultiWindow.invokeMethod(
+        if (await invokeMethod(
             windowId,
             kWindowEventActiveDisplaySession,
             jsonEncode({
@@ -144,39 +152,32 @@ class ViewerWindowManager {
     );
   }
 
-  Future<int> newSessionWindow(
-    WindowType type,
-    String remoteId,
+  Future<String> newSessionWindow(
     String msg,
-    List<int> windows,
-    bool withScreenRect,
+    List<String> windows,
   ) async {
-    final windowController = await DesktopMultiWindow.createWindow(msg);
-    if (isWindows) {
-      windowController.setInitBackgroundColor(Colors.black);
-    }
+    final arguments = jsonDecode(msg) as Map<String, dynamic>;
+    final ordinal = ++_windowsCreated;
+    arguments['main_window_id'] = kMainWindowId;
+    arguments['window_ordinal'] = ordinal;
+    final windowController = await WindowController.create(WindowConfiguration(
+      hiddenAtLaunch: true,
+      arguments: jsonEncode(arguments),
+    ));
     final windowId = windowController.windowId;
-    if (!withScreenRect) {
-      windowController
-        ..setFrame(const Offset(0, 0) &
-            Size(1280 + windowId * 20, 720 + windowId * 20))
-        ..center()
-        ..setTitle(getWindowNameWithId(
-          remoteId,
-          overrideType: type,
-        ));
-    } else {
-      windowController.setTitle(getWindowNameWithId(
-        remoteId,
-        overrideType: type,
-      ));
-    }
-    if (isMacOS) {
-      Future.microtask(() => windowController.show());
-    }
-    registerActiveWindow(windowId);
+    _windowOrdinals[windowId] = ordinal;
     windows.add(windowId);
-    return windowId;
+    try {
+      await waitForWindow(windowId);
+      await registerActiveWindow(windowId);
+      return windowId;
+    } catch (_) {
+      windows.remove(windowId);
+      _windowOrdinals.remove(windowId);
+      rethrow;
+    } finally {
+      _windowReady.remove(windowId);
+    }
   }
 
   Future<MultiWindowCallResult> _newSession(
@@ -184,14 +185,13 @@ class ViewerWindowManager {
     WindowType type,
     String methodName,
     String remoteId,
-    List<int> windows,
+    List<String> windows,
     String msg, {
     Rect? screenRect,
   }) async {
     if (openInTabs) {
       if (windows.isEmpty) {
-        final windowId = await newSessionWindow(
-            type, remoteId, msg, windows, screenRect != null);
+        final windowId = await newSessionWindow(msg, windows);
         return MultiWindowCallResult(windowId, null);
       } else {
         return call(type, methodName, msg);
@@ -204,17 +204,16 @@ class ViewerWindowManager {
               await restoreWindowPosition(type,
                   windowId: windowId, peerId: remoteId);
             }
-            await DesktopMultiWindow.invokeMethod(windowId, methodName, msg);
+            await invokeMethod(windowId, methodName, msg);
             if (methodName != kWindowEventNewRemoteDesktop) {
-              WindowController.fromWindowId(windowId).show();
+              await WindowController.fromWindowId(windowId).show();
             }
             registerActiveWindow(windowId);
             return MultiWindowCallResult(windowId, null);
           }
         }
       }
-      final windowId = await newSessionWindow(
-          type, remoteId, msg, windows, screenRect != null);
+      final windowId = await newSessionWindow(msg, windows);
       return MultiWindowCallResult(windowId, null);
     }
   }
@@ -223,7 +222,7 @@ class ViewerWindowManager {
     WindowType type,
     String methodName,
     String remoteId,
-    List<int> windows, {
+    List<String> windows, {
     String? password,
     bool? forceRelay,
     String? switchUuid,
@@ -257,7 +256,7 @@ class ViewerWindowManager {
 
     if (windows.length > 1 || !openInTabs) {
       for (final windowId in windows) {
-        if (await DesktopMultiWindow.invokeMethod(
+        if (await invokeMethod(
             windowId, kWindowEventActiveSession, remoteId)) {
           return MultiWindowCallResult(windowId, null);
         }
@@ -358,7 +357,7 @@ class ViewerWindowManager {
     // the most recently added or used windows, as they are more likely
     // to have an active session.
     for (final windowId in _terminalWindows.reversed) {
-      if (await DesktopMultiWindow.invokeMethod(
+      if (await invokeMethod(
           windowId, kWindowEventActiveSession, remoteId)) {
         return MultiWindowCallResult(windowId, null);
       }
@@ -378,8 +377,7 @@ class ViewerWindowManager {
     final msg = jsonEncode(params);
 
     // Always create a new window for terminal
-    final windowId = await newSessionWindow(
-        WindowType.Terminal, remoteId, msg, _terminalWindows, false);
+    final windowId = await newSessionWindow(msg, _terminalWindows);
     return MultiWindowCallResult(windowId, null);
   }
 
@@ -387,21 +385,19 @@ class ViewerWindowManager {
       WindowType type, String methodName, dynamic args) async {
     final wnds = _findWindowsByType(type);
     if (wnds.isEmpty) {
-      return MultiWindowCallResult(kInvalidWindowId, null);
+      return MultiWindowCallResult(null, null);
     }
     for (final windowId in wnds) {
       if (_activeWindows.contains(windowId)) {
-        final res =
-            await DesktopMultiWindow.invokeMethod(windowId, methodName, args);
+        final res = await invokeMethod(windowId, methodName, args);
         return MultiWindowCallResult(windowId, res);
       }
     }
-    final res =
-        await DesktopMultiWindow.invokeMethod(wnds[0], methodName, args);
+    final res = await invokeMethod(wnds[0], methodName, args);
     return MultiWindowCallResult(wnds[0], res);
   }
 
-  List<int> _findWindowsByType(WindowType type) {
+  List<String> _findWindowsByType(WindowType type) {
     switch (type) {
       case WindowType.Main:
         return [kMainWindowId];
@@ -444,9 +440,83 @@ class ViewerWindowManager {
     }
   }
 
-  void setMethodHandler(
-      Future<dynamic> Function(MethodCall call, int fromWindowId)? handler) {
-    DesktopMultiWindow.setMethodHandler(handler);
+  Future<void> initialize(WindowController window, {int? ordinal}) async {
+    _currentWindow = window;
+    if (ordinal != null) _windowOrdinals[window.windowId] = ordinal;
+    await window.setWindowMethodHandler((call) {
+      final arguments = call.arguments as Map;
+      return _handleMethod(
+        MethodCall(call.method, arguments['payload']),
+        arguments['sender'] as String,
+      );
+    });
+  }
+
+  double cascadeOffset(String windowId) =>
+      (_windowOrdinals[windowId] ?? 0) * kNewWindowOffset;
+
+  void setMethodHandler(Future<dynamic> Function(MethodCall, String) handler) {
+    _methodHandler = handler;
+  }
+
+  Future<dynamic> invokeMethod(String windowId, String method,
+      [dynamic arguments]) async {
+    if (windowId == _currentWindow.windowId) {
+      return _handleMethod(MethodCall(method, arguments), windowId);
+    }
+    if (_windowReady.containsKey(windowId)) await waitForWindow(windowId);
+    return WindowController.fromWindowId(windowId).invokeMethod(method, {
+      'sender': _currentWindow.windowId,
+      'payload': arguments,
+    });
+  }
+
+  Future<void> notifyWindowReady() async {
+    await invokeMethod(kMainWindowId, 'sessionWindowReady');
+  }
+
+  Future<void> waitForWindow(String windowId) => _windowReady
+      .putIfAbsent(windowId, Completer<void>.new)
+      .future
+      .timeout(const Duration(seconds: 60));
+
+  Future<dynamic> _handleMethod(MethodCall call, String sender) async {
+    switch (call.method) {
+      case 'sessionWindowReady':
+        final ready = _windowReady.putIfAbsent(sender, Completer<void>.new);
+        if (!ready.isCompleted) ready.complete();
+        return;
+      case 'sessionWindowBounds':
+        final bounds = await getSavedWindowBounds();
+        return [bounds.left, bounds.top, bounds.width, bounds.height];
+      case 'setSessionWindowBounds':
+        final bounds = (call.arguments as List).cast<double>();
+        return setWindowFrame(Rect.fromLTWH(bounds[0], bounds[1], bounds[2], bounds[3]));
+      case 'centerSessionWindow':
+        return windowManager.center();
+      case 'isSessionWindowMaximized':
+        return windowManager.isMaximized();
+      case 'maximizeSessionWindow':
+        return windowManager.maximize();
+      case 'closeSessionWindow':
+        await windowManager.setPreventClose(false);
+        // Let the cross-engine reply go out before closing this engine.
+        Timer.run(windowManager.close);
+        return;
+      default:
+        return _methodHandler?.call(call, sender);
+    }
+  }
+
+  Future<Rect> getWindowFrame(String windowId) async {
+    if (windowId == _currentWindow.windowId) return getSavedWindowBounds();
+    final bounds = (await invokeMethod(windowId, 'sessionWindowBounds') as List).cast<double>();
+    return Rect.fromLTWH(bounds[0], bounds[1], bounds[2], bounds[3]);
+  }
+
+  Future<void> setWindowBounds(String windowId, Rect frame) async {
+    await invokeMethod(windowId, 'setSessionWindowBounds',
+        [frame.left, frame.top, frame.width, frame.height]);
   }
 
   Future<void> closeAllSubWindows() async {
@@ -459,13 +529,7 @@ class ViewerWindowManager {
       return;
     }
 
-    List<int> windows = [];
-    try {
-      windows = _findWindowsByType(type);
-    } catch (e) {
-      debugPrint('Failed to getAllSubWindowIds of $type, $e');
-      return;
-    }
+    final windows = List.of(_findWindowsByType(type));
 
     if (windows.isEmpty) {
       return;
@@ -476,37 +540,30 @@ class ViewerWindowManager {
       if (shouldSavePos) {
         debugPrint("closing multi window, type: ${type.toString()} id: $wId");
         try {
-          await saveWindowPosition(type, windowId: wId);
+          await saveWindowPosition(type, windowId: wId, flush: true);
         } catch (e) {
           debugPrint('Failed to save window position of $wId, $e');
         }
       }
       try {
-        await WindowController.fromWindowId(wId).setPreventClose(false);
-        await WindowController.fromWindowId(wId).close();
+        await invokeMethod(wId, 'closeSessionWindow');
         _activeWindows.remove(wId);
+        _inactiveWindows.remove(wId);
+        _windowOrdinals.remove(wId);
       } catch (e) {
         debugPrint("$e");
-        return;
       }
     }
     clearWindowType(type);
   }
 
-  Future<List<int>> getAllSubWindowIds() async {
-    try {
-      final windows = await DesktopMultiWindow.getAllSubWindowIds();
-      return windows;
-    } catch (err) {
-      if (err is AssertionError) {
-        return [];
-      } else {
-        rethrow;
-      }
-    }
+  Future<Iterable<String>> getAllSubWindowIds() async {
+    final windows = await WindowController.getAll();
+    return windows.where((window) => window.arguments.isNotEmpty)
+        .map((window) => window.windowId);
   }
 
-  Set<int> getActiveWindows() {
+  Set<String> getActiveWindows() {
     return _activeWindows;
   }
 
@@ -516,7 +573,7 @@ class ViewerWindowManager {
     }
   }
 
-  Future<void> registerActiveWindow(int windowId) async {
+  Future<void> registerActiveWindow(String windowId) async {
     _activeWindows.add(windowId);
     _inactiveWindows.remove(windowId);
     await _notifyActiveWindow();
@@ -528,7 +585,7 @@ class ViewerWindowManager {
   /// This function should only be called from main window.
   /// For other windows, please post a unregister(hide) event to main window handler:
   /// `viewerWindowManager.call(WindowType.Main, kWindowEventHide, {"id": windowId!});`
-  Future<void> unregisterActiveWindow(int windowId) async {
+  Future<void> unregisterActiveWindow(String windowId) async {
     _activeWindows.remove(windowId);
     if (windowId != kMainWindowId) {
       _inactiveWindows.add(windowId);
@@ -546,12 +603,12 @@ class ViewerWindowManager {
 
   // This function is called from the main window.
   // It will query the active remote windows to get their coords.
-  Future<List<String>> getOtherRemoteWindowCoords(int wId) async {
+  Future<List<String>> getOtherRemoteWindowCoords(String wId) async {
     List<String> coords = [];
     for (final windowId in _remoteDesktopWindows) {
       if (windowId != wId) {
         if (_activeWindows.contains(windowId)) {
-          final res = await DesktopMultiWindow.invokeMethod(
+          final res = await invokeMethod(
               windowId, kWindowEventRemoteWindowCoords, '');
           if (res != null) {
             coords.add(res);
@@ -568,8 +625,8 @@ class ViewerWindowManager {
   Future<List<RemoteWindowCoords>> getOtherRemoteWindowCoordsFromMain() async {
     List<RemoteWindowCoords> coords = [];
     // Call the main window to get the coords of other remote windows.
-    String res = await DesktopMultiWindow.invokeMethod(
-        kMainWindowId, kWindowEventRemoteWindowCoords, kWindowId.toString());
+    final String res = await invokeMethod(
+        kMainWindowId, kWindowEventRemoteWindowCoords, kWindowId!);
     List<dynamic> list = jsonDecode(res);
     for (var item in list) {
       coords.add(RemoteWindowCoords.fromJson(jsonDecode(item)));

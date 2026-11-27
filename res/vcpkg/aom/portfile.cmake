@@ -18,6 +18,7 @@ if(DEFINED ENV{USE_AOM_391})
             aom-uninitialized-pointer-3.9.1.diff
             aom-avx2.diff
             aom-install.diff
+            aom-android-assembler.diff
     )
 else()
     set(AOM_CONFIG_PATH "lib/cmake/AOM")
@@ -27,6 +28,7 @@ else()
         REF 03087864cf4bea6abb0d28f95cf7843511413d8f # 3.14.1
         PATCHES
             aom-uninitialized-pointer.diff
+            aom-android-assembler.diff
     )
 endif()
 

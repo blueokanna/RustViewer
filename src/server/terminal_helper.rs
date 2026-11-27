@@ -24,7 +24,6 @@ use hbb_common::{
     anyhow::{anyhow, Context, Result},
     log,
 };
-use portable_pty::{CommandBuilder, MasterPty, PtySize};
 use std::{
     ffi::{c_void, OsStr},
     fs::File,
@@ -33,11 +32,12 @@ use std::{
     ptr,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
     },
     thread,
     time::Duration,
 };
+use winapi::um::libloaderapi::{GetModuleHandleW, GetProcAddress};
 
 use windows::{
     core::{PCWSTR, PWSTR},
@@ -74,6 +74,7 @@ use windows::{
         },
     },
 };
+use xpty::{CommandBuilder, MasterPty, PtySize, PtySystem};
 
 // Re-export types needed by terminal_service.rs
 pub use windows::Win32::{
@@ -290,6 +291,22 @@ pub fn encode_resize_message(rows: u16, cols: u16) -> Vec<u8> {
     payload.extend_from_slice(&rows.to_le_bytes());
     payload.extend_from_slice(&cols.to_le_bytes());
     encode_helper_message(MSG_TYPE_RESIZE, &payload)
+}
+
+// xpty expects the ConPTY exports to exist when it loads kernel32.dll.
+pub(super) fn conpty_supported() -> bool {
+    static SUPPORTED: OnceLock<bool> = OnceLock::new();
+    *SUPPORTED.get_or_init(|| unsafe {
+        let kernel = GetModuleHandleW(windows::core::w!("kernel32.dll").as_ptr());
+        !kernel.is_null()
+            && [
+                c"CreatePseudoConsole",
+                c"ResizePseudoConsole",
+                c"ClosePseudoConsole",
+            ]
+            .iter()
+            .all(|name| !GetProcAddress(kernel, name.as_ptr()).is_null())
+    })
 }
 
 /// Get the default shell for Windows.
@@ -822,6 +839,9 @@ pub fn run_terminal_helper(args: &[String]) -> Result<()> {
             "Usage: --terminal-helper <input_pipe> <output_pipe> <rows> <cols> <terminal_id>"
         ));
     }
+    if !conpty_supported() {
+        return Err(anyhow!("ConPTY is unavailable on this Windows version"));
+    }
 
     let input_pipe_name = &args[0];
     let output_pipe_name = &args[1];
@@ -854,7 +874,7 @@ pub fn run_terminal_helper(args: &[String]) -> Result<()> {
         pixel_height: 0,
     };
 
-    let pty_system = portable_pty::native_pty_system();
+    let pty_system = xpty::native_pty_system();
     let pty_pair = pty_system.openpty(pty_size).context("Failed to open PTY")?;
 
     let shell = get_default_shell();

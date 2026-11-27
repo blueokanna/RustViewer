@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -23,7 +24,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:window_size/window_size.dart' as window_size;
+import 'package:rustviewer/native/desktop_screen.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -41,7 +42,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   bool get wantKeepAlive => true;
   var systemError = '';
-  StreamSubscription? _uniLinksSubscription;
+  StreamSubscription<Uri>? _appLinksSubscription;
   var svcStopped = false.obs;
   var watchIsCanScreenRecording = false;
   var watchIsProcessTrust = false;
@@ -158,7 +159,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   child: InkWell(
                     child: Obx(
                       () => Icon(
-                        Icons.settings,
+                        Symbols.settings,
                         color: _editHover.value
                             ? textColor
                             : Colors.grey.withOpacity(0.5),
@@ -196,7 +197,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       IconButton(
           tooltip: translate('Settings'),
           onPressed: DesktopTabPage.onAddSetting,
-          icon: const Icon(Icons.tune_rounded, size: 18))
+          icon: const Icon(Symbols.tune, size: 18))
     ]);
   }
 
@@ -257,13 +258,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             IconButton(
                 tooltip: translate('Refresh Password'),
                 onPressed: () => bind.mainUpdateTemporaryPassword(),
-                icon: const Icon(Icons.refresh_rounded, size: 18)),
+                icon: const Icon(Symbols.refresh, size: 18)),
           if (!bind.isDisableSettings())
             IconButton(
                 tooltip: translate('Change Password'),
                 onPressed: () =>
                     DesktopSettingPage.switch2page(SettingsTabKey.safety),
-                icon: const Icon(Icons.edit_outlined, size: 18)),
+                icon: const Icon(Symbols.edit, size: 18)),
         ]);
   }
 
@@ -553,7 +554,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             right: 0,
             child: IconButton(
               icon: Icon(
-                Icons.close,
+                Symbols.close,
                 color: Theme.of(context).colorScheme.onTertiaryContainer,
                 size: 20,
               ),
@@ -621,7 +622,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     Get.put<RxBool>(svcStopped, tag: 'stop-service');
     viewerWindowManager.registerActiveWindowListener(onActiveWindowChanged);
 
-    screenToMap(window_size.Screen screen) => {
+    screenToMap(DesktopScreen screen) => {
           'frame': {
             'l': screen.frame.left,
             't': screen.frame.top,
@@ -657,7 +658,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         gFFI.userModel.refreshCurrentUser();
       } else if (call.method == kWindowGetScreenList) {
         return jsonEncode(
-            (await window_size.getScreenList()).map(screenToMap).toList());
+            (await DesktopScreen.getAll()).map(screenToMap).toList());
       } else if (call.method == kWindowActionRebuild) {
         reloadCurrentWindow();
       } else if (call.method == kWindowEventShow) {
@@ -680,26 +681,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         return RdPlatformChannel.instance
             .bumpMouse(dx: call.arguments['dx'], dy: call.arguments['dy']);
       } else if (call.method == kWindowEventMoveTabToNewWindow) {
-        final args = call.arguments.split(',');
-        int? windowId;
-        try {
-          windowId = int.parse(args[0]);
-        } catch (e) {
-          debugPrint("Failed to parse window id '${call.arguments}': $e");
-        }
+        final args = call.arguments as List;
         WindowType? windowType;
         try {
-          windowType = WindowType.values.byName(args[3]);
+          windowType = WindowType.values.byName(args[2]);
         } catch (e) {
           debugPrint("Failed to parse window type '${call.arguments}': $e");
         }
-        if (windowId != null && windowType != null) {
+        if (windowType != null) {
           await viewerWindowManager.moveTabToNewWindow(
-              windowId, args[1], args[2], windowType);
+              fromWindowId, args[0], args[1], windowType);
         }
       } else if (call.method == kWindowEventOpenMonitorSession) {
         final args = jsonDecode(call.arguments);
-        final windowId = args['window_id'] as int;
+        final windowId = args['window_id'] as String;
         final peerId = args['peer_id'] as String;
         final display = args['display'] as int;
         final displayCount = args['display_count'] as int;
@@ -708,14 +703,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         await viewerWindowManager.openMonitorSession(
             windowId, peerId, display, displayCount, screenRect, windowType);
       } else if (call.method == kWindowEventRemoteWindowCoords) {
-        final windowId = int.tryParse(call.arguments);
-        if (windowId != null) {
-          return jsonEncode(
-              await viewerWindowManager.getOtherRemoteWindowCoords(windowId));
-        }
+        return jsonEncode(await viewerWindowManager
+            .getOtherRemoteWindowCoords(fromWindowId));
       }
     });
-    _uniLinksSubscription = listenUniLinks();
+    _appLinksSubscription = listenAppLinks();
 
     if (bind.isIncomingOnly()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -742,7 +734,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void dispose() {
     _leftPaneScrollController.dispose();
-    _uniLinksSubscription?.cancel();
+    _appLinksSubscription?.cancel();
     Get.delete<RxBool>(tag: 'stop-service');
     _updateTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -832,7 +824,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.key, color: MyTheme.accent),
+          Icon(Symbols.key, color: MyTheme.accent),
           Text(translate("Set Password")).paddingOnly(left: 10),
         ],
       ),
@@ -897,7 +889,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
             if (statusTip.isNotEmpty)
               Row(
                 children: [
-                  Icon(Icons.info, color: Colors.amber, size: 18)
+                  Icon(Symbols.info, color: Colors.amber, size: 18)
                       .marginOnly(right: 6),
                   Expanded(
                       child: Text(
@@ -933,13 +925,13 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
       actions: (() {
         final cancelButton = dialogButton(
           "Cancel",
-          icon: Icon(Icons.close_rounded),
+          icon: Icon(Symbols.close),
           onPressed: close,
           isOutline: true,
         );
         final removeButton = dialogButton(
           "Remove",
-          icon: Icon(Icons.delete_outline_rounded),
+          icon: Icon(Symbols.delete),
           onPressed: () async {
             setState(() {
               errMsg0 = "";
@@ -960,7 +952,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
         );
         final okButton = dialogButton(
           "OK",
-          icon: Icon(Icons.done_rounded),
+          icon: Icon(Symbols.done),
           onPressed: canSubmit ? submit : null,
         );
         if (!isDesktop && !isWebDesktop && localPasswordSet) {

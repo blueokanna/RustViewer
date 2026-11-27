@@ -1,3 +1,4 @@
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -22,7 +23,7 @@ class ServerPage extends StatefulWidget implements PageShape {
   final title = translate("Share screen");
 
   @override
-  final icon = const Icon(Icons.mobile_screen_share);
+  final icon = const Icon(Symbols.mobile_screen_share);
 
   @override
   final appBarActions = (!bind.isDisableSettings() &&
@@ -43,13 +44,13 @@ class _DropDownAction extends StatelessWidget {
   final actions = [
     PopupMenuButton<String>(
         tooltip: "",
-        icon: const Icon(Icons.more_vert),
+        icon: const Icon(Symbols.more_vert),
         itemBuilder: (context) {
           listTile(String text, bool checked) {
             return ListTile(
                 title: Text(translate(text)),
                 trailing: Icon(
-                  Icons.check,
+                  Symbols.check,
                   color: checked ? null : Colors.transparent,
                 ));
           }
@@ -239,7 +240,7 @@ class ServiceNotRunningNotification extends StatelessWidget {
     return PaddingCard(
         title: translate("Service is not running"),
         titleIcon:
-            const Icon(Icons.warning_amber_sharp, color: Colors.redAccent),
+            const Icon(Symbols.warning, color: Colors.redAccent),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -248,7 +249,7 @@ class ServiceNotRunningNotification extends StatelessWidget {
                         const TextStyle(fontSize: 12, color: MyTheme.darkGray))
                 .marginOnly(bottom: 8),
             ElevatedButton.icon(
-                icon: const Icon(Icons.play_arrow),
+                icon: const Icon(Symbols.play_arrow),
                 onPressed: () {
                   if (gFFI.userModel.userName.value.isEmpty &&
                       bind.mainGetLocalOption(key: "show-scam-warning") !=
@@ -331,7 +332,7 @@ class ScamWarningDialogState extends State<ScamWarningDialog> {
                 Row(
                   children: [
                     Icon(
-                      Icons.warning_amber_sharp,
+                      Symbols.warning,
                       color: Colors.white,
                     ),
                     SizedBox(width: 10),
@@ -346,11 +347,9 @@ class ScamWarningDialogState extends State<ScamWarningDialog> {
                   ],
                 ),
                 SizedBox(height: 20),
-                Center(
-                  child: Image.asset(
-                    'assets/scam.png',
-                    width: 180,
-                  ),
+                const Center(
+                  child: Icon(Symbols.gpp_maybe,
+                      color: Colors.white, size: 88, fill: 1),
                 ),
                 SizedBox(height: 18),
                 Text(
@@ -483,7 +482,7 @@ class ServerInfo extends StatelessWidget {
     Widget ConnectionStateNotification() {
       if (serverModel.connectStatus == -1) {
         return Row(children: [
-          const Icon(Icons.warning_amber_sharp,
+          const Icon(Symbols.warning,
                   color: colorNegative, size: iconSize)
               .marginOnly(right: iconMarginRight),
           Expanded(child: Text(translate('not_ready_status')))
@@ -496,7 +495,7 @@ class ServerInfo extends StatelessWidget {
         ]);
       } else {
         return Row(children: [
-          const Icon(Icons.check, color: colorPositive, size: iconSize)
+          const Icon(Symbols.check, color: colorPositive, size: iconSize)
               .marginOnly(right: iconMarginRight),
           Expanded(child: Text(translate('Ready')))
         ]);
@@ -511,7 +510,7 @@ class ServerInfo extends StatelessWidget {
           // ID
           children: [
             Row(children: [
-              const Icon(Icons.perm_identity,
+              const Icon(Symbols.perm_identity,
                       color: Colors.grey, size: iconSize)
                   .marginOnly(right: iconMarginRight),
               Text(
@@ -527,14 +526,14 @@ class ServerInfo extends StatelessWidget {
                 ShareDeviceButton(controller: model.serverId),
               IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.copy_outlined),
+                  icon: Icon(Symbols.content_copy),
                   onPressed: () {
                     copyToClipboard(model.serverId.value.text.trim());
                   })
             ]).marginOnly(left: 39, bottom: 10),
             // Password
             Row(children: [
-              const Icon(Icons.lock_outline, color: Colors.grey, size: iconSize)
+              const Icon(Symbols.lock_outline, color: Colors.grey, size: iconSize)
                   .marginOnly(right: iconMarginRight),
               Text(
                 translate('One-time Password'),
@@ -551,11 +550,11 @@ class ServerInfo extends StatelessWidget {
                   : Row(children: [
                       IconButton(
                           visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.refresh),
+                          icon: const Icon(Symbols.refresh),
                           onPressed: () => bind.mainUpdateTemporaryPassword()),
                       IconButton(
                           visualDensity: VisualDensity.compact,
-                          icon: Icon(Icons.copy_outlined),
+                          icon: Icon(Symbols.content_copy),
                           onPressed: () {
                             copyToClipboard(
                                 model.serverPasswd.value.text.trim());
@@ -598,7 +597,7 @@ class _PermissionCheckerState extends State<PermissionChecker> {
                       style: ButtonStyle(
                           backgroundColor:
                               MaterialStateProperty.all(Colors.red)),
-                      icon: const Icon(Icons.stop),
+                      icon: const Icon(Symbols.stop),
                       onPressed: serverModel.toggleService,
                       label: Text(translate("Stop service")))
                   .marginOnly(bottom: 8)
@@ -628,7 +627,7 @@ class _PermissionCheckerState extends State<PermissionChecker> {
                   serverModel.toggleAudio,
                   enabled: !permissionChangeLocked)
               : Row(children: [
-                  Icon(Icons.info_outline).marginOnly(right: 15),
+                  Icon(Symbols.info).marginOnly(right: 15),
                   Expanded(
                       child: Text(
                     translate("android_version_audio_tip"),
@@ -682,8 +681,8 @@ class ConnectionManager extends StatelessWidget {
                 title: translate(
                     client.isFileTransfer ? "Transfer file" : "Share screen"),
                 titleIcon: client.isFileTransfer
-                    ? Icon(Icons.folder_outlined)
-                    : Icon(Icons.mobile_screen_share),
+                    ? Icon(Symbols.folder)
+                    : Icon(Symbols.mobile_screen_share),
                 child: Column(children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -721,7 +720,7 @@ class ConnectionManager extends StatelessWidget {
   Widget _buildDisconnectButton(Client client) {
     final disconnectButton = ElevatedButton.icon(
       style: ButtonStyle(backgroundColor: MaterialStatePropertyAll(Colors.red)),
-      icon: const Icon(Icons.close),
+      icon: const Icon(Symbols.close),
       onPressed: () {
         bind.cmCloseConnection(connId: client.id);
         gFFI.invokeMethod("cancel_notification", client.id);
@@ -735,7 +734,7 @@ class ConnectionManager extends StatelessWidget {
         ElevatedButton.icon(
           style: ButtonStyle(
               backgroundColor: MaterialStatePropertyAll(Colors.red)),
-          icon: const Icon(Icons.phone),
+          icon: const Icon(Symbols.phone),
           label: Text(translate("Stop")),
           onPressed: () {
             bind.cmCloseVoiceCall(id: client.id);
@@ -767,7 +766,7 @@ class ConnectionManager extends StatelessWidget {
           }).marginOnly(right: 15),
       if (serverModel.approveMode != 'password')
         ElevatedButton.icon(
-            icon: const Icon(Icons.check),
+            icon: const Icon(Symbols.check),
             label: Text(translate("Accept")),
             onPressed: () {
               serverModel.sendLoginResponse(client, true);
@@ -790,7 +789,7 @@ class ConnectionManager extends StatelessWidget {
             }).marginOnly(right: 15),
         if (serverModel.approveMode != 'password')
           ElevatedButton.icon(
-              icon: const Icon(Icons.check),
+              icon: const Icon(Symbols.check),
               label: Text(translate("Accept")),
               onPressed: () {
                 serverModel.handleVoiceCall(client, true);
