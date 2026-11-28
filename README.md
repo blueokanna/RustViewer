@@ -15,9 +15,9 @@ A source build has empty rendezvous defaults unless the distributor defines `RUS
 
 ## Interface
 
-The light and dark themes use Material 3 color roles and Expressive control shapes. Material Symbols Rounded glyphs interpolate fill and weight with selection in mobile navigation and the desktop session toolbar. Launchers use the RustViewer brush mark, with adaptive and themed icon support on Android.
+Light and dark themes use Material 3 color roles and Expressive control shapes. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons.
 
-Aurora schedules active springs on one Flutter ticker per isolate. Desktop page movement and tab indicators share progress. Mobile navigation retains visited pages, isolating their repaint work while incoming and outgoing pages translate and fade. Dialogs can reverse during entrance and release focus and input on dismissal. Aurora responds to the system’s reduced-motion setting and mirrors directional transitions for right-to-left layouts. These effects run in Flutter’s rendering pipeline. [Motion implementation](flutter/lib/common/viewer_motion.dart) · [Theme](flutter/lib/common/viewer_theme.dart)
+Aurora schedules active springs on one Flutter ticker per isolate and preserves their position and velocity when the destination changes. Navigation uses shared progress for the moving indicator and selected icon states. The indicator stretches between the measured tab bounds. Mobile pages retain their state in separate repaint boundaries, and Flutter’s render flow composites their translation, scale and opacity. Dialog and menu transitions update opacity and transforms at the render-object level. Aurora respects reduced motion and mirrors directional transitions for right-to-left layouts. [Motion implementation](flutter/lib/common/viewer_motion.dart) · [Theme](flutter/lib/common/viewer_theme.dart)
 
 ## Build archives
 
@@ -25,9 +25,9 @@ The local Material 3 Expressive `1.0.0+68` protocol archive contains the Windows
 
 ## Native dependencies
 
-Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS and proxied API requests with platform certificate verification, as well as streaming recording uploads and downloads. The locked default runtime dependency trees for Windows x64, Linux x64, both desktop macOS architectures, iOS ARM64 and the three Android ABIs contain no `reqwest`, `hyper`, `hyper-util` or `h2`. The address parser uses `libp2p`’s Multiaddr types.
+Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded streaming transfers for recordings. The Cargo lockfile went from 1,044 to 984 packages and contains no `reqwest`, `hyper`, `hyper-util`, `h2` or `libp2p`. Address import depends directly on `multiaddr`. The shared WebSocket stack uses a single Tungstenite implementation with live receive limits.
 
-The workspace includes pinned source snapshots for dependencies with platform or protocol patches. The Cargo lockfile retains independent Git revisions for `cidre` and `x11`. Optional `hwcodec` and `vram` builds use a local codec snapshot whose redistribution terms remain unverified. [Dependency provenance](wiki/native-sources.md#current-source-layout) · [Cargo lockfile](Cargo.lock)
+The workspace uses local source snapshots for platform and protocol integrations, including the ICE and SCTP extensions used by WebRTC sessions. The Cargo lockfile retains independent Git revisions for `cidre` and `x11`. Optional `hwcodec` and `vram` builds use a local codec snapshot whose redistribution terms remain unverified. [Dependency provenance](wiki/native-sources.md#current-source-layout) · [Cargo lockfile](Cargo.lock)
 
 ## Build for Windows x64
 
@@ -54,16 +54,19 @@ Launch `flutter/build/windows/x64/runner/Debug/rustviewer.exe` with the DLLs and
 
 ## Verification
 
-Run the locked Rust library tests from the repository root and the Flutter tests from `flutter/` after generating the bridge and resolving Flutter packages.
+Run the locked Rust library tests from the repository root. Generate the bridge and resolve Flutter packages before running analysis and tests from `flutter/`.
 
 ```text
 cargo test --locked -p rustviewer -p hbb_common -p rustviewer-address --lib -- --test-threads=1
 cargo test --locked -p rustviewer-portable-packer
 flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 flutter test --no-pub
+flutter test --no-pub test/native_http_concurrency_test.dart
 ```
 
-Run the Rust library tests serially because configuration tests share files. Set `RUSTVIEWER_TEST_CORE` to an absolute path to the current native library to include the native-backed Flutter tests. The motion suite covers unequal tab widths in both directions, reversal during mobile navigation and dialog entrance, tagged dialog replacement, reduced motion and ticker cleanup. [Current build results](wiki/native-sources.md#current-build-verification--本轮构建验证) · [Validation history and archived packages](wiki/native-sources.md)
+Run the Rust library tests serially because configuration tests share files. Set `RUSTVIEWER_TEST_CORE` to the absolute path of the built native library to enable the native-backed Flutter tests. The motion suite checks indicator geometry in both text directions, icon interpolation, page repaint isolation, interrupted menu and dialog transitions, reduced motion and ticker cleanup.
+
+Windows x64 Debug passed 485 Rust tests, with five ignored, and 115 Flutter tests. A separate FFI run verified concurrent HTTP responses with the newly built core. The running app authenticated to a local TCP peer and displayed its VP8 video and the desktop session toolbar. [Build verification](wiki/native-sources.md#build-verification--构建验证) · [Archived packages](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## License
 

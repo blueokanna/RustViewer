@@ -187,13 +187,10 @@ class _PeerTabPageState extends State<PeerTabPage> {
                     customBorder: const StadiumBorder(),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Icon(
-                        model.tabIcon(t),
-                        size: 20,
-                        fill: selected ? 1 : 0,
-                        color: selected
-                            ? colors.onSecondaryContainer
-                            : colors.onSurfaceVariant,
+                      child: ViewerSelectionIcon(
+                        position: position,
+                        index: entry.key,
+                        child: Icon(model.tabIcon(t), size: 20),
                       ),
                     ),
                     onTap: isOptionFixed(kOptionPeerTabIndex)

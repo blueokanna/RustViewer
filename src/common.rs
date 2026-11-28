@@ -10,8 +10,6 @@ use std::{
 use nextjson::Value;
 
 use base::{config::keys, message_proto::*};
-#[cfg(not(target_os = "ios"))]
-use hbb_common::whoami;
 use hbb_common::{
     allow_err,
     anyhow::{anyhow, Context},
@@ -31,7 +29,7 @@ use hbb_common::{
         net::UdpSocket,
         time::{Duration, Instant, Interval},
     },
-    ResultType, Stream,
+    whoami, ResultType, Stream,
 };
 
 use crate::{
@@ -899,17 +897,26 @@ pub fn run_me<T: AsRef<std::ffi::OsStr>>(args: Vec<T>) -> std::io::Result<std::p
 pub fn username() -> String {
     // fix bug of whoami
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    return whoami::username().trim_end_matches('\0').to_owned();
+    return whoami::username()
+        .unwrap_or_else(|_| "unknown".to_owned())
+        .trim_end_matches('\0')
+        .to_owned();
     #[cfg(any(target_os = "android", target_os = "ios"))]
     return DEVICE_NAME.lock().unwrap().clone();
 }
 
-// Exactly the implementation of "whoami::hostname()".
-// This wrapper is to suppress warnings.
+pub(crate) fn platform_name() -> String {
+    match whoami::platform() {
+        // Preserve the platform label used on the wire and in saved peers.
+        whoami::Platform::Mac => PLATFORM_MACOS.to_owned(),
+        platform => platform.to_string(),
+    }
+}
+
 #[inline(always)]
 #[cfg(not(target_os = "ios"))]
 pub fn whoami_hostname() -> String {
-    let mut hostname = whoami::fallible::hostname().unwrap_or_else(|_| "localhost".to_string());
+    let mut hostname = whoami::hostname().unwrap_or_else(|_| "localhost".to_string());
     hostname.make_ascii_lowercase();
     hostname
 }

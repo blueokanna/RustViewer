@@ -1,5 +1,5 @@
 use courierust::courierust_crypto::base64;
-use libp2p::{multiaddr::Protocol, Multiaddr};
+use multiaddr::{Multiaddr, Protocol};
 use nextjson::{NsonDeserialize, NsonSerialize};
 use std::net::SocketAddr;
 

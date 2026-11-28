@@ -41,8 +41,8 @@ pub enum Error {
     Io(#[from] io::Error),
     /// TLS error.
     ///
-    /// Note that this error variant is enabled unconditionally even if you enable only rustls
-    /// or only native TLS.
+    /// Note that this error variant is enabled unconditionally even if no TLS feature is enabled,
+    /// to provide a feature-agnostic API surface.
     #[error("TLS error: {0}")]
     Tls(#[from] TlsError),
     /// - When reading: buffer capacity exhausted.

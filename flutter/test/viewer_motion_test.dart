@@ -8,8 +8,11 @@ import 'package:get/get.dart';
 import 'package:rustviewer/common.dart'
     show CustomAlertDialog, OverlayDialogManager, OverlayKeyState;
 import 'package:rustviewer/common/viewer_motion.dart';
+import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/common/viewer_theme.dart';
 import 'package:rustviewer/common/widgets/animated_rotation_widget.dart';
+import 'package:rustviewer/desktop/widgets/material_mod_popup_menu.dart'
+    as popup;
 
 void main() {
   testWidgets(
@@ -66,8 +69,10 @@ void main() {
           for (var x = 0; x < 160; x++)
             if (pixels!.getUint8((16 * 160 + x) * 4 + 3) >= 128) x,
         ];
-        final left = direction == TextDirection.ltr ? 20 : 60;
-        expect(painted, [for (var x = left; x < left + 80; x++) x]);
+        final (left, right) = direction == TextDirection.ltr
+            ? (13, 122)
+            : (38, 147);
+        expect(painted, [for (var x = left; x < right; x++) x]);
       }
       await tester.pumpWidget(const SizedBox());
     },
@@ -156,11 +161,46 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  testWidgets('selection interpolates the variable icon axes', (tester) async {
+    final progress = ValueNotifier(0.0);
+    addTearDown(progress.dispose);
+    const glyph = Icon(Symbols.settings);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: ViewerSelectionIcon(
+            position: progress,
+            index: 1,
+            child: glyph,
+          ),
+        ),
+      ),
+    );
+    IconThemeData style() => IconTheme.of(tester.element(find.byWidget(glyph)));
+    expect(style().fill, 0);
+    progress.value = .5;
+    await tester.pump();
+    expect(style().fill, .5);
+    expect(style().weight, 450);
+    progress.value = 1;
+    await tester.pump();
+    expect(style().fill, 1);
+    expect(style().weight, 500);
+  });
+
   testWidgets('mobile destinations retain state through a redirected fade', (
     tester,
   ) async {
-    const first = SizedBox(key: ValueKey('first'));
-    const second = ColoredBox(color: Colors.blue, key: ValueKey('second'));
+    final firstPaint = _PaintCounter();
+    final secondPaint = _PaintCounter();
+    final first = CustomPaint(
+      key: const ValueKey('first'),
+      painter: firstPaint,
+    );
+    final second = CustomPaint(
+      key: const ValueKey('second'),
+      painter: secondPaint,
+    );
     Future<void> open(int index, {bool reduced = false}) => tester.pumpWidget(
       MediaQuery(
         data: MediaQueryData(disableAnimations: reduced),
@@ -171,7 +211,7 @@ void main() {
             builder: (_, position) => AuroraTabDeck(
               position: position,
               index: index,
-              children: const [first, second],
+              children: [first, second],
             ),
           ),
         ),
@@ -186,25 +226,22 @@ void main() {
     expect(tester.getTopLeft(secondFinder).dx, lessThan(rest.dx));
     await tester.pump(const Duration(milliseconds: 80));
     final during = tester.getTopLeft(firstFinder);
-    final opacity = tester
-        .widget<Opacity>(
-          find.ancestor(of: firstFinder, matching: find.byType(Opacity)),
-        )
-        .opacity;
+    List<int?> opacityLayers() => tester.layers
+        .whereType<OpacityLayer>()
+        .map((layer) => layer.alpha)
+        .toList();
+    final opacity = opacityLayers();
+    expect(opacity, hasLength(2));
+    expect(firstPaint.count, 1);
     await open(0);
     expect(tester.getTopLeft(firstFinder), during);
-    expect(
-      tester
-          .widget<Opacity>(
-            find.ancestor(of: firstFinder, matching: find.byType(Opacity)),
-          )
-          .opacity,
-      opacity,
-    );
+    expect(opacityLayers(), opacity);
     await open(0, reduced: true);
     expect(tester.element(firstFinder), same(firstElement));
     expect(tester.getTopLeft(firstFinder), rest);
-    expect(secondFinder, findsNothing);
+    expect(secondFinder, findsOneWidget);
+    expect(opacityLayers(), isEmpty);
+    expect(secondPaint.count, 1);
     expect(tester.hasRunningAnimations, isFalse);
   });
 
@@ -313,6 +350,41 @@ void main() {
     expect(find.text('OK'), findsNothing);
   });
 
+  testWidgets('popup selection can dismiss a menu during entrance', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: Builder(
+          builder: (current) {
+            context = current;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    final result = popup.showMenu<int>(
+      context: context,
+      position: const RelativeRect.fromLTRB(40, 40, 0, 0),
+      items: const [popup.PopupMenuItem(value: 42, child: Text('Select'))],
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 32));
+    final label = find.text('Select');
+    final render = tester.renderObject<RenderBox>(label);
+    final before = render.getTransformTo(null);
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.tap(label);
+    await tester.pump();
+    expect(render.getTransformTo(null), before);
+    expect(await result, 42);
+    await tester.pumpAndSettle();
+    expect(label, findsNothing);
+  });
+
   testWidgets('refresh rotation follows the reduced motion setting', (
     tester,
   ) async {
@@ -371,4 +443,16 @@ void main() {
       );
     }
   });
+}
+
+class _PaintCounter extends CustomPainter {
+  int count = 0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    count++;
+  }
+
+  @override
+  bool shouldRepaint(_PaintCounter oldDelegate) => false;
 }

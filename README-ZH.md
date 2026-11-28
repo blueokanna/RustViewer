@@ -15,9 +15,9 @@ RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应
 
 ## 界面
 
-浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。移动端导航和桌面会话工具栏的 Material Symbols Rounded 图标随选中进度改变填充和字重。启动器使用 RustViewer 画笔标志，Android 支持自适应图标和主题图标。
+浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。
 
-Aurora 在每个 Flutter isolate 内通过一个 ticker 调度活动弹簧。桌面页面与标签指示器共享进度。移动端保留已访问页面的状态，隔离页面重绘，并对进出页面应用位移和淡入淡出。对话框在入场期间可反向退场，关闭时释放焦点并停止接收输入。Aurora 遵循系统的减少动态效果设置，并在从右向左的界面中镜像有方向的过渡。这些效果在 Flutter 渲染管线中运行。[动效实现](flutter/lib/common/viewer_motion.dart) · [主题](flutter/lib/common/viewer_theme.dart)
+Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目标变化时延续当前位置和速度。导航指示器与图标选中状态共享进度，指示器根据标签的实测边界拉伸。移动页面保留状态并设有独立的重绘边界，由 Flutter 渲染层合成位移、缩放与透明度。对话框和菜单在渲染对象层更新透明度及变换。Aurora 遵循系统的减少动态效果设置，并在从右向左的界面中镜像有方向的过渡。[动效实现](flutter/lib/common/viewer_motion.dart) · [主题](flutter/lib/common/viewer_theme.dart)
 
 ## 构建归档
 
@@ -25,9 +25,9 @@ Aurora 在每个 Flutter isolate 内通过一个 ticker 调度活动弹簧。桌
 
 ## 原生依赖
 
-Courierust 处理直连 HTTP API 请求，并为会话代理提供 HTTP CONNECT 报文处理。`ureq` 负责使用平台证书验证的 HTTPS 与代理 API 请求，以及流式录制文件上传和下载。Windows x64、Linux x64、两种 macOS 桌面架构、iOS ARM64 和三种 Android ABI 的锁定默认运行时依赖树均不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。地址解析使用 `libp2p` 的 Multiaddr 类型。
+Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件流式传输。Cargo 锁文件的包数从 1,044 降至 984，不含 `reqwest`、`hyper`、`hyper-util`、`h2` 或 `libp2p`。地址导入直接依赖 `multiaddr`。共享 WebSocket 栈使用同一套 Tungstenite 实现，支持在连接期间调整接收限额。
 
-工作区包含带平台或协议补丁的固定版本源码快照。Cargo 锁文件仍保留 `cidre` 和 `x11` 的独立 Git 修订。可选的 `hwcodec` 和 `vram` 构建使用本地编解码组件快照，其再分发许可尚待确认。[依赖来源](wiki/native-sources.md#current-source-layout) · [Cargo 锁文件](Cargo.lock)
+工作区使用本地源码快照实现平台和协议集成，包括 WebRTC 会话使用的 ICE 与 SCTP 扩展。Cargo 锁文件保留 `cidre` 和 `x11` 的独立 Git 修订。可选的 `hwcodec` 和 `vram` 构建使用本地编解码组件快照，其再分发许可尚待确认。[依赖来源](wiki/native-sources.md#current-source-layout) · [Cargo 锁文件](Cargo.lock)
 
 ## 构建 Windows x64 客户端
 
@@ -61,9 +61,12 @@ cargo test --locked -p rustviewer -p hbb_common -p rustviewer-address --lib -- -
 cargo test --locked -p rustviewer-portable-packer
 flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 flutter test --no-pub
+flutter test --no-pub test/native_http_concurrency_test.dart
 ```
 
-配置测试共享文件，因此 Rust 库测试采用串行执行。将 `RUSTVIEWER_TEST_CORE` 设为本次构建的原生库绝对路径，即可执行依赖 Rust 核心的 Flutter 测试。动效测试覆盖双向布局中的不等宽标签、移动端导航和对话框入场中途反向、同标签对话框替换、减少动态效果以及 ticker 清理。[本轮构建结果](wiki/native-sources.md#current-build-verification--本轮构建验证) · [验证历史与归档安装包](wiki/native-sources.md)
+配置测试共享文件，因此 Rust 库测试采用串行执行。将 `RUSTVIEWER_TEST_CORE` 设为本次构建的原生库绝对路径，即可执行依赖 Rust 核心的 Flutter 测试。动效测试覆盖两种文字方向下的指示器几何、图标插值、页面重绘隔离、菜单与对话框过渡中断、减少动态效果以及 ticker 清理。
+
+Windows x64 Debug 验收通过 485 项 Rust 测试及 115 项 Flutter 测试，另有 5 项 Rust 测试被忽略。独立 FFI 测试使用本轮构建的核心验证了 HTTP 并发响应。应用通过本机 TCP 直连完成认证，并显示对端的 VP8 画面及桌面会话工具栏。[构建验证](wiki/native-sources.md#build-verification--构建验证) · [归档安装包](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## 许可证
 

@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 class ViewerMotion extends PageTransitionsBuilder {
@@ -26,17 +29,24 @@ class ViewerMotion extends PageTransitionsBuilder {
   );
 
   static Widget surface(
-    Widget? child,
-    double progress, {
+    Widget child,
+    Animation<double> progress, {
     AlignmentGeometry alignment = Alignment.center,
+    Color backdrop = Colors.transparent,
   }) {
-    final visible = progress.clamp(0.0, 1.0);
-    return Opacity(
-      opacity: visible,
-      child: Transform.scale(
-        scale: .96 + .04 * visible,
-        alignment: alignment,
-        child: child,
+    return CustomPaint(
+      painter: backdrop.a == 0 ? null : _AuroraBackdrop(progress, backdrop),
+      child: FadeTransition(
+        opacity: progress,
+        child: _AuroraTransform(
+          progress: progress,
+          alignment: alignment,
+          transform: (value) {
+            final scale = .96 + .04 * value.clamp(0.0, 1.0);
+            return Matrix4.diagonal3Values(scale, scale, 1);
+          },
+          child: RepaintBoundary(child: child),
+        ),
       ),
     );
   }
@@ -75,11 +85,109 @@ class ViewerMotion extends PageTransitionsBuilder {
   }
 }
 
+class _AuroraBackdrop extends CustomPainter {
+  _AuroraBackdrop(this.progress, this.color) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final Color color;
+  final _paint = Paint();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _paint.color = color.withValues(
+      alpha: color.a * progress.value.clamp(0.0, 1.0),
+    );
+    canvas.drawRect(Offset.zero & size, _paint);
+  }
+
+  @override
+  bool? hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_AuroraBackdrop old) =>
+      old.progress != progress || old.color != color;
+}
+
+class _AuroraTransform extends SingleChildRenderObjectWidget {
+  const _AuroraTransform({
+    required this.progress,
+    required this.transform,
+    this.alignment = Alignment.center,
+    required super.child,
+  });
+
+  final ValueListenable<double> progress;
+  final Matrix4 Function(double) transform;
+  final AlignmentGeometry alignment;
+
+  @override
+  _RenderAuroraTransform createRenderObject(BuildContext context) =>
+      _RenderAuroraTransform(
+        progress,
+        transform,
+        alignment,
+        Directionality.maybeOf(context),
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderAuroraTransform renderObject,
+  ) {
+    renderObject
+      ..alignment = alignment
+      ..textDirection = Directionality.maybeOf(context)
+      ..update(progress, transform);
+  }
+}
+
+class _RenderAuroraTransform extends RenderTransform {
+  _RenderAuroraTransform(
+    this._progress,
+    this._map,
+    AlignmentGeometry alignment,
+    TextDirection? direction,
+  ) : super(
+        transform: _map(_progress.value),
+        alignment: alignment,
+        textDirection: direction,
+      );
+
+  ValueListenable<double> _progress;
+  Matrix4 Function(double) _map;
+
+  void update(ValueListenable<double> progress, Matrix4 Function(double) map) {
+    if (progress != _progress) {
+      if (attached) _progress.removeListener(_updateTransform);
+      _progress = progress;
+      if (attached) _progress.addListener(_updateTransform);
+    }
+    _map = map;
+    _updateTransform();
+  }
+
+  void _updateTransform() => transform = _map(_progress.value);
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _progress.addListener(_updateTransform);
+    _updateTransform();
+  }
+
+  @override
+  void detach() {
+    _progress.removeListener(_updateTransform);
+    super.detach();
+  }
+}
+
 /// Schedules active springs on one Flutter ticker per isolate. Progress can
 /// drive paint and layout directly without rebuilding the app on every frame.
 class _AuroraScheduler {
   static final instance = _AuroraScheduler();
   final _active = <AuroraProgress>{};
+  final _frame = <AuroraProgress>[];
   late final _ticker = Ticker(_tick, debugLabel: 'Aurora motion');
   double time = 0;
 
@@ -98,8 +206,13 @@ class _AuroraScheduler {
 
   void _tick(Duration elapsed) {
     time = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    for (final progress in _active.toList()) {
-      if (_active.contains(progress)) progress._tick(time);
+    _frame.addAll(_active);
+    try {
+      for (final progress in _frame) {
+        if (_active.contains(progress)) progress._tick(time);
+      }
+    } finally {
+      _frame.clear();
     }
   }
 }
@@ -165,6 +278,8 @@ class AuroraPageController extends PageController {
   }
 
   final _progress = AuroraProgress(0);
+
+  ValueListenable<double> get progress => _progress;
 
   void moveToPage(int index, {required bool animate}) {
     final target = index.toDouble();
@@ -342,12 +457,21 @@ class AuroraTabDeck extends StatefulWidget {
 }
 
 class _AuroraTabDeckState extends State<AuroraTabDeck> {
-  Type get _active => widget.children[widget.index].runtimeType;
+  Object _identity(Widget page) => page.key ?? page.runtimeType;
+  Object get _active => _identity(widget.children[widget.index]);
   late final _visibility = {_active: AuroraProgress(1)};
 
   void _updateVisibility() {
     final animate = ViewerMotion.enabled(context);
     final active = _active;
+    final identities = widget.children.map(_identity).toSet();
+    _visibility.removeWhere((identity, progress) {
+      if (identities.contains(identity)) return false;
+      // The previous Flow can still be listening until it is updated.
+      progress.moveTo(0, animate: false);
+      SchedulerBinding.instance.addPostFrameCallback((_) => progress.dispose());
+      return true;
+    });
     _visibility.putIfAbsent(active, () => AuroraProgress(0));
     for (final entry in _visibility.entries) {
       entry.value.moveTo(entry.key == active ? 1 : 0, animate: animate);
@@ -368,44 +492,33 @@ class _AuroraTabDeckState extends State<AuroraTabDeck> {
 
   @override
   Widget build(BuildContext context) {
-    final direction = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
-    return Stack(
-      fit: StackFit.expand,
+    final pages = [
+      for (final (index, page) in widget.children.indexed)
+        if (_visibility[_identity(page)] case final visibility?)
+          (index: index, page: page, visibility: visibility),
+    ];
+    return Flow(
+      delegate: _AuroraTabCompositor(
+        position: widget.position,
+        direction: Directionality.of(context),
+        pages: [for (final page in pages) (page.index, page.visibility)],
+      ),
       children: [
-        for (final (index, page) in widget.children.indexed)
-          if (_visibility[page.runtimeType] case final visibility?)
-            ListenableBuilder(
-              key: ValueKey(page.runtimeType),
-              listenable: Listenable.merge([widget.position, visibility]),
-              child: RepaintBoundary(child: page),
-              builder: (_, child) {
-                final selected = index == widget.index;
-                final opacity = visibility.value.clamp(0.0, 1.0);
-                final offset = (index - widget.position.value).clamp(-1.0, 1.0);
-                return Offstage(
-                  offstage: !selected && opacity == 0,
-                  child: TickerMode(
-                    enabled: selected,
-                    child: ExcludeFocus(
-                      excluding: !selected,
-                      child: ExcludeSemantics(
-                        excluding: !selected,
-                        child: IgnorePointer(
-                          ignoring: !selected,
-                          child: Opacity(
-                            opacity: opacity,
-                            child: Transform.translate(
-                              offset: Offset(direction * offset * 22, 0),
-                              child: child,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
+        for (final page in pages)
+          TickerMode(
+            key: ValueKey(_identity(page.page)),
+            enabled: page.index == widget.index,
+            child: ExcludeFocus(
+              excluding: page.index != widget.index,
+              child: ExcludeSemantics(
+                excluding: page.index != widget.index,
+                child: IgnorePointer(
+                  ignoring: page.index != widget.index,
+                  child: page.page,
+                ),
+              ),
             ),
+          ),
       ],
     );
   }
@@ -419,6 +532,47 @@ class _AuroraTabDeckState extends State<AuroraTabDeck> {
   }
 }
 
+/// Flutter's render flow composites cached page layers on spring ticks.
+class _AuroraTabCompositor extends FlowDelegate {
+  _AuroraTabCompositor({
+    required this.position,
+    required this.direction,
+    required this.pages,
+  }) : super(repaint: Listenable.merge([position, ...pages.map((p) => p.$2)]));
+
+  final ValueListenable<double> position;
+  final TextDirection direction;
+  final List<(int, AuroraProgress)> pages;
+
+  @override
+  BoxConstraints getConstraintsForChild(
+    int index,
+    BoxConstraints constraints,
+  ) => BoxConstraints.tight(constraints.biggest);
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final sign = direction == TextDirection.ltr ? 1.0 : -1.0;
+    final current = position.value;
+    for (final (child, (index, visibility)) in pages.indexed) {
+      final opacity = visibility.value.clamp(0.0, 1.0);
+      if (opacity == 0 && !visibility.isMoving) continue;
+      final dx = (index - current).clamp(-1.0, 1.0) * sign * 24;
+      final scale = 0.985 + 0.015 * opacity;
+      final inset = context.size.center(Offset.zero) * (1 - scale);
+      context.paintChild(
+        child,
+        transform: Matrix4.diagonal3Values(scale, scale, 1)
+          ..setTranslationRaw(dx + inset.dx, inset.dy, 0),
+        opacity: opacity,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AuroraTabCompositor oldDelegate) => true;
+}
+
 /// Morphs the glyph and its color with the same progress as the indicator.
 class ViewerSelectionIcon extends StatelessWidget {
   const ViewerSelectionIcon({
@@ -426,11 +580,13 @@ class ViewerSelectionIcon extends StatelessWidget {
     required this.position,
     required this.index,
     required this.child,
+    this.selectedColor,
   });
 
   final ValueListenable<double> position;
   final int index;
   final Widget child;
+  final Color? selectedColor;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +602,7 @@ class ViewerSelectionIcon extends StatelessWidget {
             weight: 400 + selected * 100,
             color: Color.lerp(
               colors.onSurfaceVariant,
-              colors.onSecondaryContainer,
+              selectedColor ?? colors.onSecondaryContainer,
               selected,
             ),
           ),
@@ -472,16 +628,14 @@ class ViewerTabTransition extends StatelessWidget {
   Widget build(BuildContext context) {
     final direction = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
     return ClipRect(
-      child: AnimatedBuilder(
-        animation: position,
-        child: child,
-        builder: (_, page) => Transform.translate(
-          offset: Offset(
-            (index - position.value).clamp(-1.0, 1.0) * direction * 12,
-            0,
-          ),
-          child: page,
+      child: _AuroraTransform(
+        progress: position,
+        transform: (value) => Matrix4.translationValues(
+          (index - value).clamp(-1.0, 1.0) * direction * 12,
+          0,
+          0,
         ),
+        child: RepaintBoundary(child: child),
       ),
     );
   }
@@ -533,7 +687,7 @@ class _AuroraTabStripState extends State<AuroraTabStrip> {
       key: _viewport,
       painter: widget.underline ? null : indicator,
       foregroundPainter: widget.underline ? indicator : null,
-      child: widget.builder(anchors),
+      child: RepaintBoundary(child: widget.builder(anchors)),
     );
   }
 }
@@ -554,6 +708,7 @@ class _TabIndicator extends CustomPainter {
   final ScrollController? scroll;
   final Color color;
   final bool underline;
+  late final _paint = Paint()..color = color;
 
   Rect? bounds(int index, RenderBox parent) {
     final tab = anchors[index].currentContext?.findRenderObject();
@@ -583,15 +738,24 @@ class _TabIndicator extends CustomPainter {
     final from = bounds(lower, parent);
     final to = lower == selected ? from : bounds(selected.ceil(), parent);
     if (from == null && to == null) return;
-    final tab = Rect.lerp(from ?? to, to ?? from, selected - lower)!;
+    final start = from ?? to!;
+    final end = to ?? start;
+    final fraction = selected - lower;
+    final tab = Rect.lerp(start, end, fraction)!;
+    // Move each edge at a different rate so the indicator stretches between
+    // destinations and settles to the exact tab bounds at either end.
+    final wave = math.sin(math.pi * fraction);
+    final stretch = wave * wave * .18;
+    final left = tab.left - (end.left - start.left).abs() * stretch;
+    final right = tab.right + (end.right - start.right).abs() * stretch;
     final rect = underline
-        ? Rect.fromLTRB(tab.left + 8, tab.bottom - 3, tab.right - 8, tab.bottom)
-        : tab;
+        ? Rect.fromLTRB(left + 8, tab.bottom - 3, right - 8, tab.bottom)
+        : Rect.fromLTRB(left, tab.top, right, tab.bottom);
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
-      Paint()..color = color,
+      _paint,
     );
     canvas.restore();
   }

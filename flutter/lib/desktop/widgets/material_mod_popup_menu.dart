@@ -602,17 +602,11 @@ class _PopupMenu<T> extends StatelessWidget {
       elevation: route.elevation ?? popupMenuTheme.elevation ?? 8.0,
       child: child,
     );
-    return AuroraEntrance(builder: (context, progress) {
-      return ListenableBuilder(
-        listenable: Listenable.merge([progress, route.animation]),
-        child: surface,
-        builder: (_, child) => ViewerMotion.surface(
-          child,
-          progress.value * route.animation!.value,
-          alignment: AlignmentDirectional.topStart,
-        ),
-      );
-    });
+    return ViewerMotion.surface(
+      surface,
+      route.animation!.drive(CurveTween(curve: ViewerMotion.curve)),
+      alignment: AlignmentDirectional.topStart,
+    );
   }
 }
 
@@ -761,7 +755,7 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
   _PopupMenuRoute({
     required this.position,
     required this.items,
-    required this.reverseTransitionDuration,
+    required this.transitionDuration,
     this.menuWrapper,
     this.initialValue,
     this.elevation,
@@ -786,10 +780,10 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
   final BoxConstraints? constraints;
 
   @override
-  final Duration reverseTransitionDuration;
+  final Duration transitionDuration;
 
   @override
-  Duration get transitionDuration => Duration.zero;
+  Duration get reverseTransitionDuration => transitionDuration;
 
   @override
   bool get barrierDismissible => true;
@@ -1034,7 +1028,7 @@ Future<T?> showMenu<T>({
   return navigator.push(_PopupMenuRoute<T>(
     position: position,
     items: items,
-    reverseTransitionDuration: ViewerMotion.interaction(context),
+    transitionDuration: ViewerMotion.interaction(context),
     menuWrapper: menuWrapper,
     initialValue: initialValue,
     elevation: elevation,

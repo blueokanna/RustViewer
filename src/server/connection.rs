@@ -1932,7 +1932,7 @@ impl Connection {
         #[cfg(not(target_os = "android"))]
         {
             pi.hostname = crate::whoami_hostname();
-            pi.platform = hbb_common::whoami::platform().to_string();
+            pi.platform = crate::common::platform_name();
         }
         #[cfg(target_os = "android")]
         {
@@ -1984,7 +1984,7 @@ impl Connection {
             #[cfg(not(feature = "unix-file-copy-paste"))]
             let is_unix_and_peer_supported = false;
             let is_both_macos = cfg!(target_os = "macos")
-                && self.lr.my_platform == hbb_common::whoami::Platform::MacOS.to_string();
+                && self.lr.my_platform == crate::common::PLATFORM_MACOS;
             let is_peer_support_paste_if_macos =
                 crate::is_support_file_paste_if_macos(&self.lr.version);
             let has_file_clipboard = is_both_windows

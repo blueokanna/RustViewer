@@ -22,7 +22,7 @@ use hbb_common::{
         sync::mpsc,
         time::{Duration as TokioDuration, Instant},
     },
-    whoami, Stream,
+    Stream,
 };
 use rdev::{Event, EventType::*, KeyCode};
 #[cfg(all(feature = "vram", feature = "flutter"))]
@@ -661,7 +661,7 @@ impl<T: InvokeUiSession> Session<T> {
         if is_remote {
             self.peer_platform()
         } else {
-            whoami::platform().to_string()
+            crate::common::platform_name()
         }
     }
 

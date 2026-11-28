@@ -6,6 +6,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:bot_toast/bot_toast.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide TabBarTheme;
 import 'package:rustviewer/common.dart';
@@ -965,6 +966,9 @@ class _ListView extends StatelessWidget {
                     tabType: controller.tabType,
                     selectedIcon: tab.selectedIcon,
                     unselectedIcon: tab.unselectedIcon,
+                    selectionProgress: controller.tabType == DesktopTabType.main
+                        ? state.value.pageController.progress
+                        : null,
                     closable: tab.closable,
                     selected: state.value.selected,
                     onClose: () {
@@ -1010,6 +1014,7 @@ class _Tab extends StatefulWidget {
   final DesktopTabType tabType;
   final IconData? selectedIcon;
   final IconData? unselectedIcon;
+  final ValueListenable<double>? selectionProgress;
   final bool closable;
   final int selected;
   final Function() onClose;
@@ -1029,6 +1034,7 @@ class _Tab extends StatefulWidget {
     required this.tabType,
     this.selectedIcon,
     this.unselectedIcon,
+    this.selectionProgress,
     this.tabBuilder,
     this.tabMenuBuilder,
     required this.closable,
@@ -1054,14 +1060,22 @@ class _TabState extends State<_Tab> with RestorationMixin {
     bool isSelected = widget.index == widget.selected;
     final colors = Theme.of(context).colorScheme;
 
-    final icon = Offstage(
-        offstage: !showIcon,
-        child: Icon(
-          isSelected ? widget.selectedIcon : widget.unselectedIcon,
-          size: _kIconSize,
-          fill: isSelected ? 1 : 0,
-          color: isSelected ? colors.primary : colors.onSurfaceVariant,
-        ).paddingOnly(right: 5));
+    final progress = widget.selectionProgress;
+    final glyph = progress != null &&
+            widget.selectedIcon == widget.unselectedIcon
+        ? ViewerSelectionIcon(
+            position: progress,
+            index: widget.index,
+            selectedColor: colors.primary,
+            child: Icon(widget.selectedIcon, size: _kIconSize),
+          )
+        : Icon(
+            isSelected ? widget.selectedIcon : widget.unselectedIcon,
+            size: _kIconSize,
+            fill: isSelected ? 1 : 0,
+            color: isSelected ? colors.primary : colors.onSurfaceVariant,
+          );
+    final icon = Offstage(offstage: !showIcon, child: glyph.paddingOnly(right: 5));
     final labelWidget = Obx(() {
       return ConstrainedBox(
           constraints: BoxConstraints(maxWidth: widget.maxLabelWidth ?? 200),

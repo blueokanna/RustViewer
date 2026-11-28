@@ -607,18 +607,11 @@ class OverlayDialogManager {
               ? AuroraEntrance(
                   visible: !closing,
                   onDismissed: dialog.remove,
-                  builder: (context, progress) {
-                    return ValueListenableBuilder<double>(
-                      valueListenable: progress,
-                      child: content,
-                      builder: (_, value, child) => ColoredBox(
-                        color: barrier.withValues(
-                          alpha: barrier.a * value.clamp(0.0, 1.0),
-                        ),
-                        child: ViewerMotion.surface(child, value),
-                      ),
-                    );
-                  },
+                  builder: (_, progress) => ViewerMotion.surface(
+                    content,
+                    Animation.fromValueListenable(progress),
+                    backdrop: barrier,
+                  ),
                 )
               : ColoredBox(color: barrier, child: content));
     });

@@ -10,4 +10,4 @@ courierust.workspace = true
 nextjson.workspace = true
 recurse-x.workspace = true
 rustbinary.workspace = true
-libp2p.workspace = true
+multiaddr.workspace = true

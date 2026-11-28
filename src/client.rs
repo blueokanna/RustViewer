@@ -3790,7 +3790,7 @@ impl LoginConfigHandler {
             .collect::<Vec<_>>()
             .join(" ");
         #[cfg(not(target_os = "android"))]
-        let my_platform = hbb_common::whoami::platform().to_string();
+        let my_platform = crate::common::platform_name();
         #[cfg(target_os = "android")]
         let my_platform = "Android".into();
         let hwid = if self.get_option("trust-this-device") == "Y" {
