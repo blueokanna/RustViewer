@@ -109,7 +109,7 @@ fn ui(args: Vec<String>) {
     let username = Arc::new(Mutex::new(crate::platform::get_active_username()));
     let username_clone = username.clone();
 
-    application.connect_activate(glib::clone!(@weak application =>move |_| {
+    application.connect_activate(move |_| {
         let rx_to_ui = rx_to_ui_clone.clone();
         let tx_from_ui = tx_from_ui_clone.clone();
         let last_password = Arc::new(Mutex::new(String::new()));
@@ -121,14 +121,17 @@ fn ui(args: Vec<String>) {
                     Message::PasswordPrompt((err_msg, show_edit)) => {
                         let last_pwd = last_password.lock().unwrap().clone();
                         let username = username.lock().unwrap().clone();
-                        if let Some((username, password)) = password_prompt(&username, &last_pwd, &err_msg, show_edit) {
-                                *last_password.lock().unwrap() = password.clone();
-                                if let Err(e) = tx_from_ui
-                                    .lock()
-                                    .unwrap()
-                                    .send(Message::Password((username, password))) {
-                                        error_dialog_and_exit(&format!("Channel error: {e:?}"), EXIT_CODE);
-                                    }
+                        if let Some((username, password)) =
+                            password_prompt(&username, &last_pwd, &err_msg, show_edit)
+                        {
+                            *last_password.lock().unwrap() = password.clone();
+                            if let Err(e) = tx_from_ui
+                                .lock()
+                                .unwrap()
+                                .send(Message::Password((username, password)))
+                            {
+                                error_dialog_and_exit(&format!("Channel error: {e:?}"), EXIT_CODE);
+                            }
                         } else {
                             if let Err(e) = tx_from_ui.lock().unwrap().send(Message::Cancel) {
                                 error_dialog_and_exit(&format!("Channel error: {e:?}"), EXIT_CODE);
@@ -147,7 +150,7 @@ fn ui(args: Vec<String>) {
             }
             glib::ControlFlow::Continue
         });
-    }));
+    });
 
     let tx_to_ui_clone = tx_to_ui.clone();
     std::thread::spawn(move || {
@@ -624,16 +627,21 @@ fn password_prompt(
     user_box.set_vexpand(true);
     content_area.add(&user_box);
 
-    edit_button.connect_clicked(
-        glib::clone!(@weak user_label, @weak edit_button, @weak user_entry=>  move |_| {
+    edit_button.connect_clicked(glib::clone!(
+        #[weak]
+        user_label,
+        #[weak]
+        user_entry,
+        #[upgrade_or_default]
+        move |edit_button| {
             let username = user_label.text().to_string();
             user_entry.set_text(&username);
             user_label.hide();
             edit_button.hide();
             user_entry.show();
             user_entry.grab_focus();
-        }),
-    );
+        }
+    ));
 
     let password_input = gtk::Entry::builder()
         .visibility(false)
@@ -647,31 +655,47 @@ fn password_prompt(
         .build();
     password_input.set_alignment(0.5);
     // https://docs.gtk.org/gtk3/signal.Entry.activate.html
-    password_input.connect_activate(glib::clone!(@weak dialog => move |_| {
-        dialog.response(gtk::ResponseType::Ok);
-    }));
+    password_input.connect_activate(glib::clone!(
+        #[weak]
+        dialog,
+        #[upgrade_or_default]
+        move |_| dialog.response(gtk::ResponseType::Ok)
+    ));
     content_area.add(&password_input);
 
-    user_entry.connect_focus_out_event(
-        glib::clone!(@weak user_label, @weak edit_button, @weak user_entry, @weak password_input => @default-return glib::Propagation::Proceed,  move |_, _| {
+    user_entry.connect_focus_out_event(glib::clone!(
+        #[weak]
+        user_label,
+        #[weak]
+        edit_button,
+        #[upgrade_or]
+        glib::Propagation::Proceed,
+        move |user_entry, _| {
             let username = user_entry.text().to_string();
             user_label.set_text(&username);
             user_entry.hide();
             user_label.show();
             edit_button.show();
             glib::Propagation::Proceed
-        }),
-    );
-    user_entry.connect_activate(
-        glib::clone!(@weak user_label, @weak edit_button, @weak user_entry, @weak password_input => move |_| {
+        }
+    ));
+    user_entry.connect_activate(glib::clone!(
+        #[weak]
+        user_label,
+        #[weak]
+        edit_button,
+        #[weak]
+        password_input,
+        #[upgrade_or_default]
+        move |user_entry| {
             let username = user_entry.text().to_string();
             user_label.set_text(&username);
             user_entry.hide();
             user_label.show();
             edit_button.show();
             password_input.grab_focus();
-        }),
-    );
+        }
+    ));
 
     if !err.is_empty() {
         let err_label = gtk::Label::new(None);
@@ -687,16 +711,22 @@ fn password_prompt(
         .label(translate("Cancel".to_string()))
         .hexpand(true)
         .build();
-    cancel_button.connect_clicked(glib::clone!(@weak dialog => move |_| {
-        dialog.response(gtk::ResponseType::Cancel);
-    }));
+    cancel_button.connect_clicked(glib::clone!(
+        #[weak]
+        dialog,
+        #[upgrade_or_default]
+        move |_| dialog.response(gtk::ResponseType::Cancel)
+    ));
     let authenticate_button = gtk::Button::builder()
         .label(translate("Authenticate".to_string()))
         .hexpand(true)
         .build();
-    authenticate_button.connect_clicked(glib::clone!(@weak dialog => move |_| {
-        dialog.response(gtk::ResponseType::Ok);
-    }));
+    authenticate_button.connect_clicked(glib::clone!(
+        #[weak]
+        dialog,
+        #[upgrade_or_default]
+        move |_| dialog.response(gtk::ResponseType::Ok)
+    ));
     let button_box = gtk::Box::builder()
         .orientation(gtk::Orientation::Horizontal)
         .hexpand(true)

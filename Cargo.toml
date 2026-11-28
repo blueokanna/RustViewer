@@ -186,7 +186,8 @@ input-linux = "=0.7.1"
 dbus = "0.9.12"
 dbus-crossroads = "0.5.3"
 nix = { version = "0.32", features = ["term", "process"] }
-# tray-icon and libappindicator use the same GTK 3 sys crate.
+# Keep the AppIndicator backend when tray-icon's default features are disabled.
+tray-icon = { version = "0.27.0", default-features = false, features = ["libappindicator"] }
 gtk = "0.19"
 termios = "0.3"
 terminfo = "0.9"

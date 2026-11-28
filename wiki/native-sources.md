@@ -20,20 +20,24 @@ The following local snapshots replace their former Git entries in Cargo. The rev
 | `third_party/webrtc` | [`49c89bd`](https://github.com/rustdesk-org/webrtc/tree/49c89bd8d30e6e62e4c1a96cee38fdc11f79ef63) | WebRTC and SCTP integration · WebRTC 与 SCTP 集成 |
 | `third_party/hwcodec` | [`778df1f`](https://github.com/rustdesk-org/hwcodec/tree/778df1f99597722473b29443bac22ae6c23946fe), [`externals 8903740`](https://github.com/rustdesk-org/externals/tree/8903740a1f47884906a6e347ad3d8d56304d9771) | Optional hardware codecs. Redistribution terms for the crate snapshot are unverified · 可选硬件编解码，crate 快照的再分发许可尚待确认 |
 
-The AMF and Intel Media SDK directories include their upstream license files. The NVIDIA sources carry terms in their file headers. The `hwcodec` snapshot still lacks a crate-level license. Windows signed-driver names and legacy serialized identifiers are compatibility data. The default Cargo features use software codecs. [AMF license](../third_party/hwcodec/externals/AMF_v1.4.35/LICENSE.txt) · [Media SDK license](../third_party/hwcodec/externals/MediaSDK_22.5.4/LICENSE)
+The AMF and Intel Media SDK directories include their upstream license files. The NVIDIA sources carry terms in their file headers. The pinned `hwcodec` crate has no license file or Cargo license field. Its upstream licensing question was open without replies on November 28, 2026. Windows signed-driver names and legacy serialized identifiers are compatibility data. The default Cargo features use software codecs. [AMF license](../third_party/hwcodec/externals/AMF_v1.4.35/LICENSE.txt) · [Media SDK license](../third_party/hwcodec/externals/MediaSDK_22.5.4/LICENSE) · [Pinned crate manifest](https://github.com/rustdesk-org/hwcodec/blob/778df1f99597722473b29443bac22ae6c23946fe/Cargo.toml) · [Upstream licensing question](https://github.com/rustdesk-org/hwcodec/issues/10)
 
-AMF 和 Intel Media SDK 目录附有上游许可证。NVIDIA 源码的许可条款见各文件头部。`hwcodec` 快照仍缺少覆盖该 crate 的许可证。Windows 签名驱动名称及历史序列化标识属于兼容数据。Cargo 默认特性使用软件编解码。[AMF 许可证](../third_party/hwcodec/externals/AMF_v1.4.35/LICENSE.txt) · [Media SDK 许可证](../third_party/hwcodec/externals/MediaSDK_22.5.4/LICENSE)
+AMF 和 Intel Media SDK 目录附有上游许可证。NVIDIA 源码的许可条款见各文件头部。固定版本的 `hwcodec` crate 缺少许可证文件及 Cargo 许可字段。截至 2026 年 11 月 28 日，上游许可问题仍处于开放状态且无回复。Windows 签名驱动名称及历史序列化标识属于兼容数据。Cargo 默认特性使用软件编解码。[AMF 许可证](../third_party/hwcodec/externals/AMF_v1.4.35/LICENSE.txt) · [Media SDK 许可证](../third_party/hwcodec/externals/MediaSDK_22.5.4/LICENSE) · [固定版本的 crate 清单](https://github.com/rustdesk-org/hwcodec/blob/778df1f99597722473b29443bac22ae6c23946fe/Cargo.toml) · [上游许可问题](https://github.com/rustdesk-org/hwcodec/issues/10)
 
-The Cargo lockfile lists 1,003 packages, down from 1,044 at `9c104b9`, and has SHA-256 `39c0e686506ba2d4ecb7ec0c10fde894aa5f05651d13f4c2a091c6b05fa2a3fa` with LF line endings. Its Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. The audit found zero references to the original project across 42 Cargo manifests. All eight default runtime trees resolved offline and include `tzcraft 0.1.2`, `courierust 1.1.3`, `nextjson 0.1.5`, `recurse-x 0.2.6`, `rustbinary 0.1.10` and `libp2p 0.57.1`. They also include `ureq 3.5.2`, the local WebSocket stack at 0.30.0 and the local WebRTC 0.13.0 source. The lockfile contains no `reqwest`, `hyper`, `hyper-util` or `h2`. [Cargo lockfile](../Cargo.lock) · [Address parser](../libs/peer-address/src/lib.rs)
+The Cargo lockfile lists 1,003 packages, down from 1,044 at `9c104b9`, and has SHA-256 `021ca8df5475c8c88b4ec4d96bbd039174dc51cb25ac421f023242ee9824d986` with LF line endings. Its Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. The audit found no RustDesk Git sources across 42 Cargo manifests. All eight default runtime trees resolved offline and include `tzcraft 0.1.2`, `courierust 1.1.3`, `nextjson 0.1.5`, `recurse-x 0.2.6`, `rustbinary 0.1.10` and `libp2p 0.57.1`. They also include `ureq 3.5.2`, the local WebSocket stack at 0.30.0 and the local WebRTC 0.13.0 source. The lockfile contains no `reqwest`, `hyper`, `hyper-util` or `h2`. [Cargo lockfile](../Cargo.lock) · [Address parser](../libs/peer-address/src/lib.rs)
 
-Cargo 锁文件从 `9c104b9` 的 1,044 个包降至 1,003 个。按 LF 换行计算，SHA-256 为 `39c0e686506ba2d4ecb7ec0c10fde894aa5f05651d13f4c2a091c6b05fa2a3fa`。Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。已扫描全部 42 份 Cargo 清单，未发现原项目引用。八个默认运行时依赖树均通过锁定离线解析，并包含 `tzcraft 0.1.2`、`courierust 1.1.3`、`nextjson 0.1.5`、`recurse-x 0.2.6`、`rustbinary 0.1.10` 和 `libp2p 0.57.1`。各树也包含 `ureq 3.5.2`、本地 0.30.0 WebSocket 栈及本地 WebRTC 0.13.0 源码。锁文件不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。[Cargo 锁文件](../Cargo.lock) · [地址解析](../libs/peer-address/src/lib.rs)
+Cargo 锁文件从 `9c104b9` 的 1,044 个包降至 1,003 个。按 LF 换行计算，SHA-256 为 `021ca8df5475c8c88b4ec4d96bbd039174dc51cb25ac421f023242ee9824d986`。Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。已扫描全部 42 份 Cargo 清单，未发现 RustDesk Git 来源。八个默认运行时依赖树均通过锁定离线解析，并包含 `tzcraft 0.1.2`、`courierust 1.1.3`、`nextjson 0.1.5`、`recurse-x 0.2.6`、`rustbinary 0.1.10` 和 `libp2p 0.57.1`。各树也包含 `ureq 3.5.2`、本地 0.30.0 WebSocket 栈及本地 WebRTC 0.13.0 源码。锁文件不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。[Cargo 锁文件](../Cargo.lock) · [地址解析](../libs/peer-address/src/lib.rs)
+
+The application and its `libs` crates declare no direct `serde`, `serde_derive` or `serde_json` dependencies. The `arboard`, `hwcodec`, `rdev` and WebRTC snapshots retain Serde declarations, including optional and test dependencies. [Workspace manifest](../Cargo.toml) · [Cargo lockfile](../Cargo.lock)
+
+应用及 `libs` 下的 crate 未直接声明 `serde`、`serde_derive` 或 `serde_json`。`arboard`、`hwcodec`、`rdev` 和 WebRTC 快照仍有 Serde 声明，其中包含可选依赖及测试依赖。[工作区清单](../Cargo.toml) · [Cargo 锁文件](../Cargo.lock)
 
 | Rust target · Rust 目标 | Default runtime packages by name and version · 默认运行时包数（按名称及版本） |
 | --- | ---: |
-| `x86_64-pc-windows-msvc` | 491 |
-| `x86_64-unknown-linux-gnu` | 587 |
-| `x86_64-apple-darwin` | 513 |
-| `aarch64-apple-darwin` | 512 |
+| `x86_64-pc-windows-msvc` | 481 |
+| `x86_64-unknown-linux-gnu` | 600 |
+| `x86_64-apple-darwin` | 512 |
+| `aarch64-apple-darwin` | 511 |
 | `aarch64-apple-ios` | 408 |
 | `aarch64-linux-android` | 430 |
 | `armv7-linux-androideabi` | 428 |
@@ -43,17 +47,33 @@ The archived Android API 21 snapshot used a 999-package lockfile, SHA-256 `89fd6
 
 Android API 21 归档快照使用含 999 个包的锁文件，SHA-256 为 `89fd686057c18e3eacc5f121bb4a2f5edcad7ca0a871a06fe729cded63058e0e`。该快照在相同八个目标上通过离线解析，并通过 `libp2p 0.57.1` 使用 `multiaddr` 类型。后续锁文件 `d4f0a94e…aaf` 和 `39c0e686…a3fa` 也通过了八目标离线解析。使用锁文件 `9f3acc17…56ae` 时，Windows 的 `hbb_common` 库默认特性通过 103 项测试，启用 WebRTC 后通过 135 项，两轮各有 1 项 DNS64 测试被忽略。
 
-The production address parser uses the `Multiaddr` and `Protocol` types re-exported by `libp2p 0.57.1` with default features disabled. Its four address tests passed with the restored lock. The local WebSocket forks keep live frame and message limits and bounded read growth. Their MIT notices are included in the Flutter assets. [Native dependency notices](../flutter/assets/licenses/native-dependency-notices.txt)
+The production address parser uses the `Multiaddr` and `Protocol` types re-exported by `libp2p 0.57.1` with default features disabled. Its four address tests passed at locks `39c0e686…a3fa` and `0758b434…1297`. The local WebSocket forks keep live frame and message limits and bounded read growth. Their MIT notices are included in the Flutter assets. [Native dependency notices](../flutter/assets/licenses/native-dependency-notices.txt)
 
-生产地址解析器使用 `libp2p 0.57.1` 重新导出的 `Multiaddr` 和 `Protocol` 类型，并关闭默认特性。恢复该依赖后，四项地址测试均通过。WebSocket 本地分支保留运行中调整帧和消息上限的能力，以及有界的接收缓冲区增长。Flutter 资源已附上 MIT 声明。[原生依赖声明](../flutter/assets/licenses/native-dependency-notices.txt)
+生产地址解析器使用 `libp2p 0.57.1` 重新导出的 `Multiaddr` 和 `Protocol` 类型，并关闭默认特性。锁 `39c0e686…a3fa` 和 `0758b434…1297` 均通过四项地址测试。WebSocket 本地分支保留运行中调整帧和消息上限的能力，以及有界的接收缓冲区增长。Flutter 资源已附上 MIT 声明。[原生依赖声明](../flutter/assets/licenses/native-dependency-notices.txt)
 
 ## Build verification · 构建验证
 
 ### Current source · 当前源码
 
-`libs/hbb_common` is included as regular source files. An isolated copy of the working source at lock `39c0e686…a3fa` contained all 42 Cargo manifests and resolved the locked Windows x64, Android ARM64 and Android x86_64 dependency trees offline using that local source directory.
+A Git index export with the `libs/hbb_common` source migration at lock `0758b434…1297` contained all 42 Cargo manifests. It resolved the locked Windows x64, Linux x86_64, Android ARM64 and Android x86_64 trees offline using the local shared source.
 
-`libs/hbb_common` 以普通源码文件纳入仓库。锁 `39c0e686…a3fa` 的隔离工作源码副本包含全部 42 份 Cargo 清单。Windows x64、Android ARM64 和 Android x86_64 均使用该本地目录通过锁定离线解析。
+使用锁 `0758b434…1297` 并纳入 `libs/hbb_common` 源码迁移的 Git 索引导出包含全部 42 份 Cargo 清单。Windows x64、Linux x86_64、Android ARM64 和 Android x86_64 均使用该本地目录通过锁定离线解析。
+
+An export of the Git index with the current working-tree changes applied contained the same 42 manifests and 31 ordinary `hbb_common` files. The four target graphs resolved again at lock `021ca8df…d986` without a submodule checkout. The local export path is recorded in `rv-expressive-index-current.txt`.
+
+将当前工作树的改动应用到 Git 索引导出后，源码仍包含 42 份 Cargo 清单及 31 份 `hbb_common` 普通文件。四个目标的依赖图均使用锁 `021ca8df…d986` 再次完成离线解析，无需检出子模块。本机导出路径记录在 `rv-expressive-index-current.txt`。
+
+The workspace index later showed the original gitlink again. The 31 files in the working tree matched the verified export after line-ending normalization. The migration patch, SHA-256 `6006741bfea656dab00d6707a18f3eee55ad506c980fdcb1c41d29e25892d732`, reapplied cleanly to a separate index loaded from `a68e3f3` and created all 31 regular entries. The local patch is `rv-hbb-common-migration-eubms9gi/hbb-common-source-migration.patch`.
+
+后续检查时，工作区索引再次显示原 gitlink。统一换行符后，工作树中的 31 份文件与已验证的导出一致。迁移补丁成功应用到以 `a68e3f3` 初始化的独立索引，并创建了全部 31 份普通文件条目。补丁的 SHA-256 为 `6006741bfea656dab00d6707a18f3eee55ad506c980fdcb1c41d29e25892d732`，本机路径为 `rv-hbb-common-migration-eubms9gi/hbb-common-source-migration.patch`。
+
+At lock `0758b434…1297`, the normal Windows x64 CMake entry point rebuilt the Rust core and virtual display library. The rebuilt Flutter Debug bundle opened a responsive window, loaded the core with SHA-256 `9d953e9b2e3037daf4578fbb1f89d644b02626dc0a8f5f1863843bfd7e171d48`, and opened an authenticated TCP session with the four-color VP8 fixture. The packaged dependency notices matched the source asset. The local launch and session receipts are `rv-expressive-windows-0758b434/verified-launch.json` and `rv-expressive-windows-0758b434/verified-session/verification.json`.
+
+锁 `0758b434…1297` 通过常规 Windows x64 CMake 入口重新构建了 Rust 核心和虚拟显示库。重新构建的 Flutter Debug 应用打开可响应的窗口，加载 SHA-256 为 `9d953e9b2e3037daf4578fbb1f89d644b02626dc0a8f5f1863843bfd7e171d48` 的核心，并通过 TCP 完成认证，显示四色 VP8 测试画面。包内依赖声明与源码一致。本机启动和会话记录为 `rv-expressive-windows-0758b434/verified-launch.json` 及 `rv-expressive-windows-0758b434/verified-session/verification.json`。
+
+The same Windows core passed all 115 Flutter tests and the separate native-backed HTTP concurrency test. The Rust suites passed 336 core tests, 135 shared-library tests, four address tests and ten portable packer tests, with five ignored. Flutter analysis found zero errors, 19 warnings and 273 informational findings. The logs in `rv-expressive-windows-0758b434` are `flutter-tests.log`, `http-ffi.log`, `tests.log`, `packer.log` and `flutter-analyze.log`.
+
+使用同一 Windows 核心，通过全部 115 项 Flutter 测试及独立的原生 HTTP 并发测试。Rust 套件通过 336 项核心测试、135 项共享库测试、4 项地址测试和 10 项便携打包器测试，另有 5 项忽略。Flutter 静态分析报告 0 条错误、19 条警告和 273 条提示。`rv-expressive-windows-0758b434` 下的日志为 `flutter-tests.log`、`http-ffi.log`、`tests.log`、`packer.log` 和 `flutter-analyze.log`。
 
 The Windows x64 Debug core and virtual display library at lock `39c0e686…a3fa` built through the normal CMake entry point. The Debug runner launched with the rebuilt libraries and verified the loaded core SHA-256 `13045b79f87beed255a1f452118dab9c9eb80ae1783bb6e89cf2aa05eabc2918`. It authenticated over loopback TCP and displayed all four colors of the VP8 fixture. The local launch and session receipts are `rv-expressive-libp2p-windows/launch.json` and `rv-expressive-libp2p-windows/session/verification.json`.
 
@@ -75,9 +95,130 @@ Flutter Rust Bridge 2.13.0 regenerated the Rust bridge and five Dart bridge file
 
 Flutter Rust Bridge 2.13.0 在独立源码副本中重新生成了 Rust 桥接文件和五份 Dart 桥接文件。重新生成的各文件 SHA-256 均与工作树一致。Android 资源通过 AAPT2 编译，两份 Android 构建脚本均通过 `bash -n`。iOS 资源目录中的 18 张图片均可解码，其中声明了尺寸的图片也通过尺寸校验。
 
+The bundled Material Symbols Rounded font contains all 166 distinct codepoints declared in `viewer_symbols.dart`. Its variation table includes fill, weight, optical size and grade. All three Android Release APKs at lock `021ca8df…d986` retain the four axes after icon tree shaking. [Icon declarations](../flutter/lib/common/viewer_symbols.dart) · [Bundled font](../flutter/assets/symbols/MaterialSymbolsRounded.ttf)
+
+包内 Material Symbols Rounded 字体覆盖 `viewer_symbols.dart` 声明的全部 166 个不同码位。其可变字体表包含填充、字重、光学尺寸和笔画粗细四个轴。锁 `021ca8df…d986` 的三个 Android Release APK 在裁剪未使用图标后均保留四个轴。[图标声明](../flutter/lib/common/viewer_symbols.dart) · [包内字体](../flutter/assets/symbols/MaterialSymbolsRounded.ttf)
+
 The Windows x64 working tree at lock `39c0e686…a3fa` passed `cargo check --lib --locked --offline -p rustviewer --features flutter,hwcodec,vram` with 165 RustViewer library warnings. With WebRTC enabled and unit-test file I/O directed to a temporary configuration directory, `hbb_common` passed 135 tests serially and with eight test threads. Both runs ignored one DNS64 test. The logs under `rv-api21-recovery` are `windows-restored-libp2p-production.log`, `windows-isolated-config-common-webrtc-tests.log` and `windows-isolated-config-common-webrtc-parallel.log`.
 
 Windows x64 工作树使用锁 `39c0e686…a3fa` 通过 `cargo check --lib --locked --offline -p rustviewer --features flutter,hwcodec,vram`，并报告 165 条 RustViewer 库警告。启用 WebRTC、将单元测试文件读写指向临时配置目录后，`hbb_common` 串行和八线程运行均通过 135 项测试，各忽略 1 项 DNS64 测试。日志位于 `rv-api21-recovery` 下的 `windows-restored-libp2p-production.log`、`windows-isolated-config-common-webrtc-tests.log` 和 `windows-isolated-config-common-webrtc-parallel.log`。
+
+The Windows x64 production check with `flutter,hwcodec,vram` also passed at lock `0758b434…1297`, with 165 RustViewer library warnings. The eight-thread WebRTC-enabled `hbb_common` run passed 135 tests, ignored one DNS64 test and left the user configuration hash unchanged. The lock uses `dirs 7.0.0`, `tao 0.38.0` and `tray-icon 0.27.0`. The Tao and tray-icon license files match the earlier versions byte for byte. Logs under `rv-api21-recovery` are `windows-production-0758b434.log` and `windows-a68e3f3-common-webrtc-tests.log`.
+
+锁 `0758b434…1297` 同样通过 Windows x64 的 `flutter,hwcodec,vram` 生产特性检查，并报告 165 条 RustViewer 库警告。启用 WebRTC 的 `hbb_common` 八线程测试通过 135 项，忽略 1 项 DNS64 测试，用户配置哈希一致。该锁使用 `dirs 7.0.0`、`tao 0.38.0` 和 `tray-icon 0.27.0`，Tao 与 tray-icon 的许可文件和早期版本逐字节一致。日志位于 `rv-api21-recovery` 下的 `windows-production-0758b434.log` 和 `windows-a68e3f3-common-webrtc-tests.log`。
+
+The working tree at lock `021ca8df…d986` explicitly enables the AppIndicator backend for Linux, which `tray-icon 0.27.0` requires when its default features are disabled. Its two AppIndicator packages appear only in the Linux graph. GTK 0.19 uses GLib 0.22 and GStreamer 0.21 uses GLib 0.18. On macOS, the whiteboard borrows the AppKit graphics context using the type required by Piet, which uses Core Graphics 0.24 alongside the application's 0.25 dependency. The context conversion passed an offline ARM64 macOS compile probe. A full cross-check requires the Apple SDK headers. [Manifest](../Cargo.toml) · [Whiteboard drawing code](../src/whiteboard/macos.rs)
+
+锁 `021ca8df…d986` 的工作树为 Linux 显式启用 AppIndicator 后端。`tray-icon 0.27.0` 关闭默认特性时需要这项配置，两项 AppIndicator 依赖仅出现在 Linux 图中。GTK 0.19 使用 GLib 0.22，GStreamer 0.21 使用 GLib 0.18。macOS 白板按 Piet 接口的类型借用 AppKit 绘图上下文。Piet 使用 Core Graphics 0.24，应用直接依赖 0.25。上下文转换通过 ARM64 macOS 离线编译探针，全量交叉检查需要 Apple SDK 头文件。[清单](../Cargo.toml) · [白板绘制代码](../src/whiteboard/macos.rs)
+
+The unchanged copy of `gtk_sudo.rs` from this working tree passed a standalone locked offline Linux check with GTK 0.19.0. The source hash and result are in `rv-expressive-gtk-complete.log`. The Noble rerun archived its inputs and build log in `rv-api21-recovery/noble-gtk-019-021ca8df.tar.gz`, SHA-256 `6b1c12c518bd8db797cf544c4c1018f7be4ac8a9be07579643a351bdbc133c1d`. [GTK dialog source](../src/platform/gtk_sudo.rs)
+
+从该工作树逐字节复制的 `gtk_sudo.rs` 使用 GTK 0.19.0，通过了独立的 Linux 锁定离线编译检查。源码哈希及结果见 `rv-expressive-gtk-complete.log`。Noble 复跑的输入及编译日志归档为 `rv-api21-recovery/noble-gtk-019-021ca8df.tar.gz`，SHA-256 为 `6b1c12c518bd8db797cf544c4c1018f7be4ac8a9be07579643a351bdbc133c1d`。[GTK 对话框源码](../src/platform/gtk_sudo.rs)
+
+The Ubuntu guest loaded `libayatana-appindicator3.so.1` and resolved the tray creation, menu, status and icon symbols. A standalone Xvfb and D-Bus probe created an Ayatana indicator with a GTK menu, verified its active state and deactivated it. The probe logs are `rv-expressive-linux-tray-runtime-library.log` and `rv-expressive-linux-tray-xvfb.log`.
+
+Ubuntu 来宾机加载了 `libayatana-appindicator3.so.1`，并解析了托盘创建、菜单、状态和图标所需的符号。独立的 Xvfb 与 D-Bus 探针创建了含 GTK 菜单的 Ayatana 指示器，核验其活动状态后将其停用。探针日志为 `rv-expressive-linux-tray-runtime-library.log` 和 `rv-expressive-linux-tray-xvfb.log`。
+
+Windows x64 passed the same `flutter,hwcodec,vram` production check at lock `021ca8df…d986` with 165 RustViewer library warnings. Nine `dirs` queries, including the user configuration and local data directories, returned identical paths with versions 6.0.0 and 7.0.0. The build log is `rv-api21-recovery/windows-production-021ca8df.log`.
+
+锁 `021ca8df…d986` 同样通过 Windows x64 的 `flutter,hwcodec,vram` 生产特性检查，并报告 165 条 RustViewer 库警告。`dirs` 6.0.0 和 7.0.0 的九项路径查询结果一致，包括用户配置及本地数据目录。构建日志为 `rv-api21-recovery/windows-production-021ca8df.log`。
+
+The Windows x64 Release bundle at lock `021ca8df…d986` was built from one source snapshot with `flutter,hwcodec,vram`. All 38 files matched the bundle manifest. The native core SHA-256 is `9320223ab92601d73b9f759cead5d130a7e5aee7963f7cdf4978c4825cea8d10`, and the Flutter AOT SHA-256 is `45680d36a2cdfeb6fba656f4efee31cd3681d4a4a7fa55e15998fe9accd7c1c4`. The bundle includes Material Symbols Rounded, Google Sans and all three HarmonyOS Sans weights. The native build reported 169 library warnings. Its logs and manifest are in `rv-api21-recovery/windows-release-021ca8df`.
+
+锁 `021ca8df…d986` 的 Windows x64 Release 工件由同一源码快照构建，启用 `flutter,hwcodec,vram`。38 个文件均与清单匹配。原生核心 SHA-256 为 `9320223ab92601d73b9f759cead5d130a7e5aee7963f7cdf4978c4825cea8d10`，Flutter AOT SHA-256 为 `45680d36a2cdfeb6fba656f4efee31cd3681d4a4a7fa55e15998fe9accd7c1c4`。包内包含 Material Symbols Rounded、Google Sans 和三种字重的 HarmonyOS Sans。原生构建报告 169 条库警告。日志和清单位于 `rv-api21-recovery/windows-release-021ca8df`。
+
+The Release source manifest lists 2,182 inputs from `rv-api21-recovery/snapshot-yzkc48x5`. The post-build comparison to the working tree found six WiX inputs rendered by the MSI preprocessor. The Rust, Flutter and asset inputs matched after line-ending normalization.
+
+Release 源码清单记录了 `rv-api21-recovery/snapshot-yzkc48x5` 中的 2,182 个输入。构建后与工作树比较发现，六个 WiX 输入经 MSI 预处理器生成，Rust、Flutter 及资源输入在归一化换行后均匹配。
+
+The MSI reports `ProductVersion=1.0.0.68`. Its administrative extraction and the portable executable's embedded payload each matched all 38 bundle files. The case difference in the runner filename leaves its bytes identical. The MSI license dialog contains the root AGPLv3 `LICENCE` rendered as RTF. Package hashes are recorded in `package-verification.json` under the Release directory.
+
+MSI 的 `ProductVersion` 为 `1.0.0.68`。MSI 管理解包和便携程序内嵌载荷均与工件清单的 38 个文件匹配。解包和工件目录中的应用文件名大小写有别，内容逐字节一致。MSI 许可证对话框包含从根目录 AGPLv3 `LICENCE` 生成的 RTF 文本。产物哈希记录在 Release 目录下的 `package-verification.json`。
+
+| Unsigned Windows x64 Release artifact · Windows x64 未签名 Release 产物 | SHA-256 |
+| --- | --- |
+| [rustviewer-1.0.0-x64.msi](../flutter/build/windows/x64/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-x64.msi) | `f16ba60542c075eea244e891541e6527308a0224cf08a0fea876fa52c3165c3a` |
+| [rustviewer-1.0.0-portable.exe](../flutter/build/windows/x64/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-portable.exe) | `adf9578dffe72c3c298623d7197f567b11601ae40d4c706ccb1bf51f2dfeaeb7` |
+
+[Package verification · 打包校验](../flutter/build/windows/x64/1.0.0+68-material-expressive-021ca8df/package-verification.json) · [Connection verification · 连接校验](../flutter/build/windows/x64/1.0.0+68-material-expressive-021ca8df/msi-routes-verified/routes.json)
+
+The administratively extracted Windows runner passed four loopback cases. Direct IP, forced relay and fallback after a refused direct connection authenticated and each displayed 19,200 pixels of each VP8 marker color. The two relay sessions completed an encrypted peer handshake. The wrong-password case displayed the rejection dialog with zero marker pixels. The relay-pairing counts were `0, 1, 1, 0`. Each process loaded the core beside the extracted executable and exited with code 0. The user configuration hashes matched before and after the verified run. Earlier fixture attempts changed local window and recent-peer settings. The verified report is `msi-routes-verified/routes.json` alongside the screenshots in the Release directory.
+
+Windows MSI 管理解包后的客户端通过四项回环验收。IP 直连、强制中继和直连被拒后的自动中继均通过认证，每种 VP8 色标各有 19,200 个像素。两条中继会话均完成对端加密握手。错密用例显示密码错误对话框，色标像素数均为 0。中继配对次数依次为 `0、1、1、0`。四次进程都加载了解包目录的核心并以状态 0 退出。正式验收前后的用户配置哈希一致。较早的夹具调试曾写入本地窗口位置和最近连接记录。验收报告为 Release 目录下的 `msi-routes-verified/routes.json`，截图位于同一目录。
+
+The first eight-thread shared-library run at this lock failed two encrypted-ID tests after a credential fallback test started a background write to the temporary configuration. Keeping the generated test key in memory allowed all 135 shared-library and four address tests to pass, with one DNS64 test ignored. A second eight-thread run passed all 135 shared-library tests again. The user configuration hash matched before and after all three runs. The logs under `rv-api21-recovery` are `windows-021ca8df-common-address-tests.log`, `windows-021ca8df-isolated-credentials.log` and `windows-021ca8df-isolated-credentials-repeat.log`.
+
+该锁的首次八线程共享库测试中，凭据回退测试启动了对临时配置的后台写入，随后两项加密 ID 测试失败。让测试生成的密钥留在内存后，135 项共享库测试和 4 项地址测试全部通过，忽略 1 项 DNS64 测试。第二次八线程复跑再次通过 135 项共享库测试。三轮前后的用户配置哈希均一致。日志位于 `rv-api21-recovery`，分别为 `windows-021ca8df-common-address-tests.log`、`windows-021ca8df-isolated-credentials.log` 和 `windows-021ca8df-isolated-credentials-repeat.log`。
+
+An isolated copy of the current working tree at lock `021ca8df…d986` built the Windows x64 Debug runner, Rust core and virtual display DLL through `flutter build windows --debug --no-pub`. The runner loaded the core with SHA-256 `e9da901fec613b24fc539e3002ee08227108241f103b114357f18dbf2a263834` and displayed all four VP8 color markers after TCP authentication. Both DLLs, seven bundled fonts and dependency notices matched the build inputs. The fresh core passed all 115 Flutter tests and the separate HTTP FFI concurrency test. The original incremental bundle opened a responsive main window, then reported a missing `window_manager` plugin when opening the session window. Evidence in `rv-expressive-windows-021ca8df` includes `fresh-flutter-build.log`, `fresh-launch.json`, `fresh-session/verification.json`, `fresh-flutter-tests.log`, `fresh-http-ffi.log` and `working-tree-stderr.log`.
+
+锁 `021ca8df…d986` 的当前工作树独立副本使用 `flutter build windows --debug --no-pub` 构建 Windows x64 Debug 应用、Rust 核心和虚拟显示 DLL。应用加载 SHA-256 为 `e9da901fec613b24fc539e3002ee08227108241f103b114357f18dbf2a263834` 的核心，通过 TCP 认证后显示全部四种 VP8 色标。两份 DLL、七个包内字体及依赖声明均与构建输入一致。新核心通过全部 115 项 Flutter 测试及独立 HTTP FFI 并发测试。原有增量包打开了可响应的主窗口，但在打开会话窗口时报告 `window_manager` 插件缺失。证据位于 `rv-expressive-windows-021ca8df` 下的 `fresh-flutter-build.log`、`fresh-launch.json`、`fresh-session/verification.json`、`fresh-flutter-tests.log`、`fresh-http-ffi.log` 和 `working-tree-stderr.log`。
+
+Regenerating the workspace's Windows x64 CMake output resolved the session failure. The rebuilt runner loaded the same core SHA-256 as the original incremental bundle, `79f2d9dd2af24fc5f2b34fb16ab941016583a6bd4eb0ad4d2e61f2b070c2b9f9`, authenticated over local TCP and displayed all four VP8 markers. The original generated directory was moved to `flutter/build/windows/x64-incremental-021ca8df`. The build log and session receipt in `rv-expressive-windows-021ca8df` are `workspace-rebuilt-build.log` and `workspace-rebuilt-session/verification.json`.
+
+重新生成工作区的 Windows x64 CMake 输出后，会话验证通过。重建应用加载的核心与原有增量包的 SHA-256 一致，为 `79f2d9dd2af24fc5f2b34fb16ab941016583a6bd4eb0ad4d2e61f2b070c2b9f9`。应用通过本机 TCP 认证并显示全部四色 VP8 标记。原生成目录已移至 `flutter/build/windows/x64-incremental-021ca8df`。构建日志及会话回执位于 `rv-expressive-windows-021ca8df` 下的 `workspace-rebuilt-build.log` 和 `workspace-rebuilt-session/verification.json`。
+
+A subsequent incremental build through the same Flutter command loaded the same core hash and repeated the authenticated four-color VP8 session. Its logs are `workspace-incremental-build.log` and `workspace-incremental-session/verification.json` in the same directory. The Debug link reported mixed CRT default-library and import-symbol warnings.
+
+随后使用同一条 Flutter 命令进行增量构建，应用加载了相同哈希的核心，再次通过认证并显示四色 VP8 画面。日志位于同一目录下的 `workspace-incremental-build.log` 和 `workspace-incremental-session/verification.json`。Debug 链接阶段报告了 CRT 默认库混用及导入符号警告。
+
+Flutter analysis of `lib` and `test` in the same isolated current source copy reported zero errors, 19 warnings and 273 informational findings. The log is `fresh-flutter-analyze.log` in the same directory.
+
+同一份当前源码副本的 `lib` 和 `test` 目录通过 Flutter 静态分析，报告 0 条错误、19 条警告和 273 条提示。日志为同一目录下的 `fresh-flutter-analyze.log`。
+
+A separate Debug session used the current-lock core `a75a61229278db81824e7461b81f8e5ac8c149989fffd3fbf293c2a819a736a8` and the Flutter build from `rv-expressive-final-de722hev`, whose Rust lock is `4b2a6937…9ba9`. Its 350 Flutter source and asset files matched the working tree after line-ending normalization. The session authenticated over TCP and displayed all four VP8 markers. The records are `verified-launch.json` and `verified-session/verification.json` in `rv-expressive-windows-021ca8df`.
+
+另一次 Debug 会话使用当前锁核心 `a75a61229278db81824e7461b81f8e5ac8c149989fffd3fbf293c2a819a736a8` 和来自 `rv-expressive-final-de722hev` 的 Flutter 工件，该快照的 Rust 锁为 `4b2a6937…9ba9`。其中 350 个 Flutter 源码与资源文件在归一化换行后均与工作树匹配。该会话通过 TCP 认证并显示四种 VP8 色标。记录位于 `rv-expressive-windows-021ca8df` 下的 `verified-launch.json` 和 `verified-session/verification.json`。
+
+At Rust lock `021ca8df…d986`, the Rust suites passed 336 core tests, 135 shared-library tests, four address tests, ten portable packer tests, 19 base tests and two clipboard tests. Six tests were ignored. The base suite verified resuming a legacy partial download and committing the exact bytes. The local logs are `tests.log`, `packer-current.log` and `transfer-clipboard-tests.log` under `rv-expressive-windows-021ca8df`.
+
+Rust 套件在锁 `021ca8df…d986` 上通过 336 项核心测试、135 项共享库测试、4 项地址测试、10 项便携打包器测试、19 项 base 测试和 2 项剪贴板测试，另有 6 项忽略。base 套件验证了旧版部分下载文件可以续传并逐字节正确写入。本机日志位于 `rv-expressive-windows-021ca8df` 下的 `tests.log`、`packer-current.log` 和 `transfer-clipboard-tests.log`。
+
+The unsigned Android x86_64 Release APK at lock `021ca8df…d986` has SHA-256 `75a9e6ff6242497fee06d08748de47a76bea0c0821aece1335f36e24cf7dd49f`. It passed the application ID, SDK 24/36, and 16 KiB ZIP and ELF alignment checks. The native core's 257 strong imports resolve at API 21. The dependency notices match the current source asset. The local report is `rv-expressive-android-021ca8df/x86_64-apk-verification.json`.
+
+锁 `021ca8df…d986` 的 Android x86_64 Release 未签名 APK 的 SHA-256 为 `75a9e6ff6242497fee06d08748de47a76bea0c0821aece1335f36e24cf7dd49f`。该包通过应用 ID、最低 SDK 24、目标 SDK 36 以及 16 KiB ZIP 和 ELF 对齐校验。原生核心的 257 个强导入符号均可在 API 21 环境下解析，包内依赖声明与当前源码资源一致。本机报告为 `rv-expressive-android-021ca8df/x86_64-apk-verification.json`。
+
+At the same lock, the unsigned ARM64 Release APK has SHA-256 `2b68a3cab6394864b4320ceb6e81f712b17c6406770387f3d9f4e6e41dac6c14`. It passed the same package checks, including 16 KiB ZIP and ELF alignment. The native core's 326 strong imports resolve at API 21. The packaged notices match the current source asset. The local report is `rv-expressive-android-021ca8df/arm64-v8a-apk-verification.json`.
+
+同一份锁构建的 ARM64 Release 未签名 APK 的 SHA-256 为 `2b68a3cab6394864b4320ceb6e81f712b17c6406770387f3d9f4e6e41dac6c14`。该包通过相同的打包检查，包括 16 KiB ZIP 和 ELF 对齐。原生核心的 326 个强导入符号均可在 API 21 环境下解析，包内依赖声明与当前源码资源一致。本机报告为 `rv-expressive-android-021ca8df/arm64-v8a-apk-verification.json`。
+
+At the same lock, the unsigned ARMv7 Release APK has SHA-256 `8f5270b5b2897e4281174e5d3a3901b4f82759c3c82b250afca7163ad75cd61a`. It passed the application ID, SDK 24/36 and 16 KiB ZIP alignment checks. The native libraries have ELF load alignment of at least 4 KiB. All 329 strong imports from the core resolve at API 21. The packaged notices match the current source asset. The local report is `rv-expressive-android-021ca8df/armeabi-v7a-apk-verification.json`.
+
+同一份锁构建的 ARMv7 Release 未签名 APK 的 SHA-256 为 `8f5270b5b2897e4281174e5d3a3901b4f82759c3c82b250afca7163ad75cd61a`。该包通过应用 ID、最低 SDK 24、目标 SDK 36 和 16 KiB ZIP 对齐校验。原生库的 ELF 加载段至少按 4 KiB 对齐。核心的 329 个强导入符号均可在 API 21 环境下解析，包内依赖声明与当前源码资源一致。本机报告为 `rv-expressive-android-021ca8df/armeabi-v7a-apk-verification.json`。
+
+| Android Release APK · Android Release 归档 | Verification · 校验报告 |
+| --- | --- |
+| [ARM64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | [arm64-v8a](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/arm64-v8a-apk-verification.json) |
+| [ARMv7](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-armeabi-v7a-unsigned.apk) | [armeabi-v7a](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/armeabi-v7a-apk-verification.json) |
+| [x86_64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-x86_64-unsigned.apk) | [x86_64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/x86_64-apk-verification.json) |
+
+On the API 24 ARMv7 emulator, the test-signed copy of the ARMv7 APK retained every original ZIP entry. The installed SHA-256 `158bbe437bc642690087d5858e84cff48bd6fc4f4fd04872c51485d5a2b14b07` was checked at launch and again before decoding. Flutter completed FFI initialization. RustViewer owned the MediaProjection session with `MainActivity` in the foreground as PID 2156 before the marker activity opened. The current Windows MSI core `9320223a…8d10` received four `540×960` VP8 frames over a direct connection and decoded both marker layouts. The evidence archive has SHA-256 `18043a786e37a1efb469a670de0b45ab127f70a134b7b5cf0bb749b3f2ffa21a`. [Projection evidence](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/api24-projection-current-021ca8df.tar.gz)
+
+在 API 24 ARMv7 模拟器上，ARMv7 APK 的测试签名副本保留了全部原始 ZIP 条目。启动时和解码前均核对了已安装包的 SHA-256 `158bbe437bc642690087d5858e84cff48bd6fc4f4fd04872c51485d5a2b14b07`。Flutter 完成了 FFI 初始化。标记活动打开前，RustViewer 持有 MediaProjection 会话，`MainActivity` 以 PID 2156 位于前台。当前 Windows MSI 核心 `9320223a…8d10` 通过直连接收四张 `540×960` VP8 帧，并解出两种标记布局。证据归档的 SHA-256 为 `18043a786e37a1efb469a670de0b45ab127f70a134b7b5cf0bb749b3f2ffa21a`。[投屏证据](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/api24-projection-current-021ca8df.tar.gz)
+
+The first synchronous launch command timed out despite Android reporting a resumed `MainActivity` and Flutter logging `_globalFFI init end`. The first screenshot showed an Android system ANR dialog. The launch receipt, retrieved APK, activity report and logs are in `rv-expressive-android-021ca8df/api24-projection-current-msi-r2`.
+
+首次同步启动命令超时，但 Android 报告 `MainActivity` 已恢复，Flutter 日志记录了 `_globalFFI init end`。首次截图中出现 Android 系统无响应对话框。启动回执、读回 APK、活动报告和日志位于 `rv-expressive-android-021ca8df/api24-projection-current-msi-r2`。
+
+A separate API 24 ARMv7 emulator run read back the same installed APK and verified native initialization and the resumed activity. After dismissing a system dialog, the fixture opened Settings from Connection, verified the `ID/Relay server` accessibility label, and returned to Connection using Android Back. The archive contains the receipt, accessibility trees, screenshots and launch logs. Its SHA-256 is `e6cdc0ed5ca1e0f0f0223d73fb12606493f9cf7fc16c2a33d4665102b6dfe5cd`. [Navigation evidence](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/api24-navigation-021ca8df.zip)
+
+另一轮 API 24 ARMv7 模拟器测试读回了相同的已安装 APK，并核验了原生核心初始化和前台活动。夹具关闭系统对话框后从「连接」进入「设置」，核验 `ID/Relay server` 无障碍标签，再用 Android 返回键回到「连接」。归档包含回执、无障碍树、截图和启动日志，SHA-256 为 `e6cdc0ed5ca1e0f0f0223d73fb12606493f9cf7fc16c2a33d4665102b6dfe5cd`。[导航证据](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/api24-navigation-021ca8df.zip)
+
+The local test-signed x86_64 APK at that lock has SHA-256 `693fa983ca1d92878bbbac50f4033a859beebcb7bd265d3b27cf667e5ece6f27`. Signing preserved every original ZIP entry, and both APK hashes were verified on the Linux emulator host. The API 34 emulator reached first-stage Android init and remained offline in ADB until the readiness check expired before installation. The local evidence is `rv-expressive-android-021ca8df/api34-runtime/runtime.log` and `emulator.log` in the same directory.
+
+同一份锁的 x86_64 本地测试签名 APK 的 SHA-256 为 `693fa983ca1d92878bbbac50f4033a859beebcb7bd265d3b27cf667e5ece6f27`。签名保留了全部原始 ZIP 条目，两份 APK 的哈希也在 Linux 模拟器宿主机上通过校验。API 34 模拟器进入 Android 第一阶段初始化，但 ADB 持续显示设备离线，安装前的就绪检查超时。本机证据位于 `rv-expressive-android-021ca8df/api34-runtime` 下的 `runtime.log` 和 `emulator.log`。
+
+The Windows x86_64 API 34 emulator also remained offline through its ten-minute readiness check. The emulator and ADB logs are `emulator-gpu-off.log` and `readiness.txt` under `rv-expressive-android-021ca8df/api34-windows-runtime`.
+
+Windows 上的 x86_64 API 34 模拟器在十分钟的就绪检查期间也持续离线。模拟器及 ADB 日志位于 `rv-expressive-android-021ca8df/api34-windows-runtime` 下的 `emulator-gpu-off.log` 和 `readiness.txt`。
+
+The Linux x86_64 Release `cargo check` with `linux-pkg-config,flutter` verified lock `021ca8df…d986` and timed out in the dependency compilation phase after 27 minutes inside the Ubuntu guest. A reuse attempt timed out waiting for the shared target directory lock. The isolated retry uses its own target directory. After line-ending normalization, the guest matched 1,657 of 1,658 checked Rust and native files in the working tree. The difference is the shared configuration change that disables a background key write in unit tests. The logs and input receipt are `rv-expressive-linux-021ca8df-retry.log`, `rv-expressive-linux-021ca8df-incremental.log` and `rv-expressive-guest-source-verification.json`.
+
+Linux x86_64 以 `linux-pkg-config,flutter` 执行 Release `cargo check`，通过锁 `021ca8df…d986` 的哈希校验，并在 Ubuntu 来宾机编译依赖时达到 27 分钟时限。复用构建目录的尝试在等待目录锁时超时，独立重试改用自己的构建目录。统一换行符后，来宾快照与工作树核对的 1,658 份 Rust 及原生文件中有 1,657 份匹配。差异来自共享配置中的单元测试隔离改动，用于停用后台密钥写入。日志与输入回执为 `rv-expressive-linux-021ca8df-retry.log`、`rv-expressive-linux-021ca8df-incremental.log` 和 `rv-expressive-guest-source-verification.json`。
+
+The shared-target retry reached its timeout while waiting for Cargo's build-directory lock. The isolated retry entered dependency compilation with its own target directory. The shared-target log is `rv-api21-recovery/noble-linux-021ca8df-shared-target-check.log`, SHA-256 `256920d31a6e3c8c7b7c6e25b6976dd361363b398cfdd33869c4affe88178eb2`.
+
+复用构建目录的复测在等待 Cargo 目录锁时超时。使用独立构建目录的复测已进入依赖编译。共享目录复测日志为 `rv-api21-recovery/noble-linux-021ca8df-shared-target-check.log`，SHA-256 为 `256920d31a6e3c8c7b7c6e25b6976dd361363b398cfdd33869c4affe88178eb2`。
 
 At lock `39c0e686…a3fa`, the Rust tests passed 336 tests in the core, 135 in `hbb_common`, four in the address parser and ten in the portable packer. Five tests were ignored. Coverage includes HTTP CONNECT framing, bounded WebSocket receive buffers, WebRTC session lifecycle, concurrent data-channel sends, and recording upload and replacement. The log is `rv-expressive-libp2p-windows.log`. Runtime validation of GPU codecs, the elevated portable service and signed-driver replacement remains pending.
 
@@ -87,9 +228,25 @@ At lock `4b2a6937…9ba9`, the Flutter suite passed 115 tests. A separate FFI te
 
 在锁 `4b2a6937…9ba9` 上，Flutter 测试套件通过 115 项。独立 FFI 测试加载此次构建的 DLL，确认发往同一 URL 的两条并发 HTTP 请求各自收到对应的状态码及响应体。Flutter 对 `lib` 和 `test` 的静态分析报告 19 条警告、273 条提示和 0 条错误。动效测试覆盖双向文字布局中的不等宽标签指示器、图标填充和字重、页面重绘隔离，以及菜单与对话框过渡中断。
 
+At lock `0758b434…1297`, the unsigned Android ARM64 Release APK has SHA-256 `a99988242b75659690f1d7e27da66ad0425d4dbc480f6faf6212d09ad4fbc076`. It passed the application ID, min SDK 24, target SDK 36 and 16 KiB ZIP and ELF alignment checks. All 326 strong imports from the native core resolve against NDK API 21 stubs and the packaged C++ runtime. The bundled dependency notices match the build snapshot. The API 27 emulator's `pm path android` query timed out before installation of the locally test-signed copy. The local package report is `rv-expressive-android-0758b434/arm64-v8a-apk-verification.json`.
+
+锁 `0758b434…1297` 的 Android ARM64 Release 未签名 APK 的 SHA-256 为 `a99988242b75659690f1d7e27da66ad0425d4dbc480f6faf6212d09ad4fbc076`。该包通过应用 ID、最低 SDK 24、目标 SDK 36 和 16 KiB ZIP 与 ELF 对齐校验。原生核心的全部 326 个强导入符号均可在 NDK API 21 存根及包内 C++ 运行库中解析。包内依赖声明与构建快照一致。安装本地测试签名副本前，API 27 模拟器的 `pm path android` 查询超时。本机打包报告为 `rv-expressive-android-0758b434/arm64-v8a-apk-verification.json`。
+
+The unsigned x86_64 Release APK at lock `0758b434…1297` has SHA-256 `42a848f9d1366a1bde47eea4de753c916c6a859ba1a9d05455dee9f1f3825d2f`. It passed the same package checks, resolved 257 strong imports at API 21 and contains the dependency notices from the build snapshot. The local report is `rv-expressive-android-0758b434/x86_64-apk-verification.json`.
+
+锁 `0758b434…1297` 的 x86_64 Release 未签名 APK 的 SHA-256 为 `42a848f9d1366a1bde47eea4de753c916c6a859ba1a9d05455dee9f1f3825d2f`。该包通过相同的打包校验，在 API 21 环境下解析了 257 个强导入符号，并包含构建快照中的依赖声明。本机报告为 `rv-expressive-android-0758b434/x86_64-apk-verification.json`。
+
+The unsigned ARMv7 Release APK at lock `0758b434…1297` has SHA-256 `69e7b31ef523b2e01b0fadc247cf5bd32c2bf8ef6ccd84d3286b28d6c7cfdb07`. It passed the SDK 24/36 and 16 KiB ZIP alignment checks. Its native libraries have ELF load alignment of at least 4 KiB. All 329 strong imports resolve at API 21 and the packaged notices match the build snapshot. The local report is `rv-expressive-android-0758b434/armeabi-v7a-apk-verification.json`.
+
+锁 `0758b434…1297` 的 ARMv7 Release 未签名 APK 的 SHA-256 为 `69e7b31ef523b2e01b0fadc247cf5bd32c2bf8ef6ccd84d3286b28d6c7cfdb07`。该包通过最低 SDK 24、目标 SDK 36 和 16 KiB ZIP 对齐校验，原生库的 ELF 加载段至少按 4 KiB 对齐。全部 329 个强导入符号均可在 API 21 环境下解析，包内依赖声明与构建快照一致。本机报告为 `rv-expressive-android-0758b434/armeabi-v7a-apk-verification.json`。
+
 The Android ARM64 Release APK built with lock `4b2a6937…9ba9` has SHA-256 `e97b2977944c03dabd2946e19b3799123a7cf7ab29e5a8f1731fb4f0296e6fd9`. The unsigned package passed the application ID, min SDK 24, target SDK 36, 16 KiB ZIP and ELF alignment checks. The core’s 326 strong imports resolved against NDK API 21 stubs and the packaged C++ runtime. Its bundled notices matched the source asset. The API 27 package service did not respond before installation. The local package report is `rv-expressive-android/arm64-v8a-apk-verification.json`.
 
 使用锁 `4b2a6937…9ba9` 构建的 Android ARM64 Release APK 的 SHA-256 为 `e97b2977944c03dabd2946e19b3799123a7cf7ab29e5a8f1731fb4f0296e6fd9`。未签名 APK 通过应用 ID、最低 SDK 24、目标 SDK 36 及 16 KiB ZIP 和 ELF 对齐校验。核心的 326 个强导入符号均可在 NDK API 21 存根及包内 C++ 运行库中解析。包内依赖声明与源码一致。API 27 软件包服务在安装前无响应。本机打包报告为 `rv-expressive-android/arm64-v8a-apk-verification.json`。
+
+The x86_64 Release APK at the same lock has SHA-256 `5aaa2303441b2146ae7c919449d753a660f0cc100a63ae8946a8406e101c6a86`. It passed the same package checks and resolved all 257 strong imports at API 21. The API 34 emulator remained offline before installation. The Linux F-Droid x86_64 prebuild timed out while compiling `cargo-expand`, after 15 minutes on the first run and 28 minutes on the reboot retry. The retry log is `rv-expressive-fdroid/reboot-retry.log`. The local x86_64 package report is `rv-expressive-android-x64/x86_64-apk-verification.json`.
+
+同一份锁下的 x86_64 Release APK 的 SHA-256 为 `5aaa2303441b2146ae7c919449d753a660f0cc100a63ae8946a8406e101c6a86`。APK 通过相同的打包检查，在 API 21 环境下解析了全部 257 个强导入符号。API 34 模拟器在安装前一直处于离线状态。Linux 上的 F-Droid x86_64 预构建在编译 `cargo-expand` 时超时，首次时限为 15 分钟，重启后重试时限为 28 分钟。重试日志为 `rv-expressive-fdroid/reboot-retry.log`。本机 x86_64 打包报告为 `rv-expressive-android-x64/x86_64-apk-verification.json`。
 
 ### Archived checks · 历史验证
 
@@ -123,6 +280,26 @@ The same API 27 installation opened a direct session via a warm URI and displaye
 
 同一 API 27 安装副本在应用运行时通过 URI 建立直连会话，并显示本地 VP8 测试源。Android 无障碍树读到了收到的回复和发出的消息。输入时键盘弹出，按返回键后收起，本地对端收到保留的完整草稿。证据位于 `rv-api21-recovery/api21-current-api27-runtime` 和 `rv-api21-recovery/api21-chat-peer-r5.log`。
 
+The API 27 screen-sharing probe reached the consent screen with no active MediaProjection. After a single-core cold boot, the package manager listed the installed APK while user 0 remained in `BOOTING`. Activity resolution and the UI hierarchy were unavailable. The Cortex-A57 retry logged `sys.boot_completed=1` and then exited before the host probe could resolve `MainActivity`. The restart evidence is in `rv-api21-recovery/api27-arm64-projection-restart-evidence.tar.gz`, SHA-256 `737dafcba7232a55f577ced93666d401ed8e34d5a71f6aa9d39439fe9b634345`.
+
+API 27 投屏探针到达授权界面，MediaProjection 当时尚未启动。单核冷启动后，包管理器列出已安装的 APK，但用户 0 仍处于 `BOOTING`，无法解析 Activity 或读取界面层级。Cortex-A57 复测记录了 `sys.boot_completed=1`，随后模拟器退出，宿主探针未能解析 `MainActivity`。重启证据位于 `rv-api21-recovery/api27-arm64-projection-restart-evidence.tar.gz`，SHA-256 为 `737dafcba7232a55f577ced93666d401ed8e34d5a71f6aa9d39439fe9b634345`。
+
+The host-GPU retry with QEMU's `virt` machine and host audio disabled reported `sys.boot_completed=1`. The package readiness check expired before APK installation, and Android logged signal 11 in the `omx@1.0-service` media codec process. The three host-GPU attempts are archived in `rv-api21-recovery/api27-arm64-host-gpu-projection-evidence.tar.gz`, SHA-256 `bd542a7e649618f75dabcedbfe4c5eaaeac08948d2f38a2ad530541023fe8067`.
+
+改用宿主 GPU、QEMU `virt` 机型并关闭宿主音频后，API 27 复测记录了 `sys.boot_completed=1`。软件包就绪检查在安装 APK 前超时，Android 日志记录了媒体编解码进程 `omx@1.0-service` 的信号 11。三轮宿主 GPU 测试归档为 `rv-api21-recovery/api27-arm64-host-gpu-projection-evidence.tar.gz`，SHA-256 为 `bd542a7e649618f75dabcedbfe4c5eaaeac08948d2f38a2ad530541023fe8067`。
+
+The longer API 27 host-GPU retry verified all 410 original ZIP entries in the installed test-signed ARM64 APK. `MainActivity` resumed and Flutter completed FFI initialization as PID 3059. The probe enabled Direct IP Access and reached the screen-capture confirmation after approving the overlay permission. The emulator reported unresponsive vCPU threads and ADB disconnected at the confirmation tap. MediaProjection still showed `null` in the last capture. The evidence archive is `rv-api21-recovery/api27-arm64-host-gpu-r8-evidence.tar.gz`, SHA-256 `1a43d194940287fb1c23de0aaad5ed8109a26b8170b28495f71d5503ba4ca527`.
+
+延长 API 27 宿主 GPU 复测窗口后，安装的 ARM64 测试签名 APK 与原包的 410 个 ZIP 条目全部匹配。`MainActivity` 恢复到前台，Flutter 在 PID 3059 完成 FFI 初始化。探针开启直连，并在同意悬浮窗权限后到达投屏确认界面。模拟器报告 vCPU 线程无响应，ADB 在点击确认时断开。最后一次采样中的 MediaProjection 仍为 `null`。证据归档为 `rv-api21-recovery/api27-arm64-host-gpu-r8-evidence.tar.gz`，SHA-256 为 `1a43d194940287fb1c23de0aaad5ed8109a26b8170b28495f71d5503ba4ca527`。
+
+The second Cortex-A57 retry resolved `MainActivity` while user 0 was `RUNNING_UNLOCKING`. The display still showed “Android is starting…” and the activity service became unavailable before the app could resume. The kernel and Android logs record audio service crashes and system ANRs. The logs and screenshot are in `rv-api21-recovery/api27-arm64-projection-boot-evidence.tar.gz`, SHA-256 `dbfcb4856a0757fde43a5fd4b8722d08c8013e32d35685fa71adfb53f7d8c73f`.
+
+第二次 Cortex-A57 复测在用户 0 处于 `RUNNING_UNLOCKING` 时解析到 `MainActivity`。界面仍显示“Android is starting…”，应用进入前台前，Activity 服务已无法访问。内核和 Android 日志记录了音频服务崩溃及系统 ANR。日志和截图位于 `rv-api21-recovery/api27-arm64-projection-boot-evidence.tar.gz`，SHA-256 为 `dbfcb4856a0757fde43a5fd4b8722d08c8013e32d35685fa71adfb53f7d8c73f`。
+
+A retry with host audio disabled reported `sys.boot_completed=1`. Android's Watchdog killed `system_server` while ActivityManager was blocked. The package and activity services disappeared, and the guest audio HAL logged `SIGSEGV`. A later readiness probe briefly resolved `MainActivity` with user 0 `RUNNING_UNLOCKED`, then `wm size` failed before the projection flow could start. The startup and service probes are in `rv-api21-recovery/api27-arm64-projection-no-audio-evidence.tar.gz`, SHA-256 `d67ad802e1a7cb85898fcf86aa003a4d1ef48a6d468c266c12c8bd3220612bda`. The readiness transcript is in `rv-api21-recovery/api27-arm64-projection-no-audio-readiness.zip`, SHA-256 `a6b01514f5a2b62db8c624fb2bc35e7730ab262f6646fa3b32c76304537b10e8`.
+
+关闭宿主音频后复测，模拟器报告 `sys.boot_completed=1`。ActivityManager 阻塞后，Android Watchdog 终止 `system_server`，软件包及 Activity 服务消失，来宾音频 HAL 也记录了 `SIGSEGV`。随后探针曾在用户 0 处于 `RUNNING_UNLOCKED` 时解析到 `MainActivity`，但启动投屏流程前 `wm size` 调用失败。启动与服务探针位于 `rv-api21-recovery/api27-arm64-projection-no-audio-evidence.tar.gz`，SHA-256 为 `d67ad802e1a7cb85898fcf86aa003a4d1ef48a6d468c266c12c8bd3220612bda`。就绪记录位于 `rv-api21-recovery/api27-arm64-projection-no-audio-readiness.zip`，SHA-256 为 `a6b01514f5a2b62db8c624fb2bc35e7730ab262f6646fa3b32c76304537b10e8`。
+
 The ARMv7 Release APK has SHA-256 `2d684d6d24d5b8af201a5cf0d4ec4146588938eaddfcf4cc68722a7c1bc0b03d`. It passed the same APK checks and all 329 core strong imports resolved at API 21. Its core and C++ runtime have 4 KiB ELF load alignment. The API 24 emulator matched installed SHA-256 `bf83076944117ecd37050adb079a6ac53cfc39063f6eafc16564c9ba633624a3`. `MainActivity` resumed as PID 2353, Flutter completed FFI initialization, and Android exposed the Connection screen after dismissing a system ANR dialog. The startup log contains no `UnsatisfiedLinkError`. Evidence is in `rv-api21-recovery/api21-current-api24-runtime`.
 
 ARMv7 Release APK 的 SHA-256 为 `2d684d6d24d5b8af201a5cf0d4ec4146588938eaddfcf4cc68722a7c1bc0b03d`。APK 通过了相同的校验，核心的 329 个强导入符号均在 API 21 环境下得到解析。其核心与 C++ 运行库的 ELF 加载段按 4 KiB 对齐。API 24 模拟器上的安装副本 SHA-256 为 `bf83076944117ecd37050adb079a6ac53cfc39063f6eafc16564c9ba633624a3`，与测试签名输入一致。`MainActivity` 以 PID 2353 恢复，Flutter 完成 FFI 初始化。关闭系统的无响应弹窗后，Android 可访问连接页，启动日志未出现 `UnsatisfiedLinkError`。证据位于 `rv-api21-recovery/api21-current-api24-runtime`。
@@ -138,6 +315,10 @@ x86_64 Release APK 的 SHA-256 为 `742e0885477dfa85953af6360d2acbde6c8319480b0e
 The Noble API 34 run verified the test APK SHA-256 `a055ed853d7a3056395d8954d00b21e6782f9c8230a249380bebbea1408d5ea9` on the host. Android reached `init`, and ADB remained offline. The outer Noble guest rebooted before installation or playback capture. The recovery archive `rv-api21-recovery/noble-reboot-r2-evidence.tar.gz` contains the Android, kernel and build logs and has SHA-256 `550f1b05562921e367dc5452562812294c456ad6b7933a044b95e0b90b806f39`.
 
 Noble 的 API 34 测试在宿主核对了测试 APK 的 SHA-256 `a055ed853d7a3056395d8954d00b21e6782f9c8230a249380bebbea1408d5ea9`。Android 启动至 `init`，ADB 仍处于离线状态。外层 Noble 来宾在安装和播放采集之前重启。恢复归档 `rv-api21-recovery/noble-reboot-r2-evidence.tar.gz` 收录了 Android、内核及构建日志，SHA-256 为 `550f1b05562921e367dc5452562812294c456ad6b7933a044b95e0b90b806f39`。
+
+The first Noble KVM retry stopped before boot because it selected an older APK and failed the input hash check. Its log archive is `rv-api21-recovery/android34-rustviewer-kvm-r7-evidence.tar.gz`, SHA-256 `8802fbad5a664a6bc9c6ab46426a793e9a0b5b13a29db91f6aedfff93ec57d64`. The next run verified the current x86_64 test-signed APK, SHA-256 `693fa983ca1d92878bbbac50f4033a859beebcb7bd265d3b27cf667e5ece6f27`, and started the API 34 kernel with KVM 12. Android reached `post-fs`, logged read-only `/cache` errors and remained offline in ADB when the 1,800-second readiness check expired before installation. The evidence archive has SHA-256 `56b8a4bc02cbdd81c1ddaa4e21e94b4969f71a1c60df4522da4665b81aac46db`. [API 34 KVM evidence](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/android34-rustviewer-kvm-r8-evidence.tar.gz)
+
+Noble 首轮 KVM 复测选中了较早的 APK，输入哈希校验失败，模拟器未启动。日志归档为 `rv-api21-recovery/android34-rustviewer-kvm-r7-evidence.tar.gz`，SHA-256 为 `8802fbad5a664a6bc9c6ab46426a793e9a0b5b13a29db91f6aedfff93ec57d64`。下一轮核对了当前 x86_64 测试签名 APK 的 SHA-256 `693fa983ca1d92878bbbac50f4033a859beebcb7bd265d3b27cf667e5ece6f27`，并用 KVM 12 启动 API 34 内核。Android 进入 `post-fs`，日志出现 `/cache` 只读错误。1,800 秒就绪检查结束时 ADB 仍离线，尚未安装 APK。证据归档的 SHA-256 为 `56b8a4bc02cbdd81c1ddaa4e21e94b4969f71a1c60df4522da4665b81aac46db`。[API 34 KVM 证据](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/android34-rustviewer-kvm-r8-evidence.tar.gz)
 
 On the Windows x86_64 host, the API 34 ARM64 system image matched Google's SHA-1 `d9f2011131919abe952814e041f16f317242c3fa`. The Emulator 35.1.21 launcher rejected the cross-architecture AVD. Direct TCG runs with engines 35.1.21 and 37.2.13 reached `/init`, which exited with signal 11 before package service or APK installation. The boot log archive `rv-api21-recovery/api34-arm64-windows-boot-evidence.tar.gz` has SHA-256 `72461c77fbc006e0877dad6c07364d4fd078441142e331c122864c8b820bff9d`.
 
@@ -677,7 +858,7 @@ The legacy configuration reader and writer now use `toml_edit 0.19.15` with its 
 | System and process information / 系统和进程信息 | [`sysinfo 0.40.4`](https://crates.io/crates/sysinfo/0.40.4) |
 | Flutter chat / Flutter 聊天 | [`dash_chat_2 0.0.18`](https://pub.dev/packages/dash_chat_2/versions/0.0.18) · [Chat page](../flutter/lib/common/widgets/chat_page.dart) |
 | Address book tags / 通讯录标签 | [Flutter `TextPainter` and `ListView.builder`](../flutter/lib/common/widgets/address_book.dart) |
-| Tray and drawing overlay event loop / 托盘和画笔窗口事件循环 | [`tao 0.35.0`](https://crates.io/crates/tao/0.35.0) · [macOS URL and reopen events](../src/platform/macos.rs) |
+| Tray and drawing overlay event loop / 托盘和画笔窗口事件循环 | [`tao 0.38.0`](https://crates.io/crates/tao/0.38.0) · [macOS URL and reopen events](../src/platform/macos.rs) |
 | Deep links after r4 / r4 之后的深链接 | [`app_links 7.2.2`](https://pub.dev/packages/app_links/versions/7.2.2) · [Flutter link handling](../flutter/lib/common.dart) · [Windows runner](../flutter/windows/runner/main.cpp) |
 | Remote desktop cursors / 远程桌面光标 | [Flutter Windows cursor channel](../flutter/lib/native/custom_cursor.dart) · [GTK 3](../flutter/linux/remote_cursor.cc) · [AppKit](../flutter/macos/Runner/MainFlutterWindow.swift) |
 | Linux virtual keyboard / Linux 虚拟键盘 | [`input-linux 0.7.1`](https://crates.io/crates/input-linux/0.7.1) · [`evdev 0.12.2`](https://crates.io/crates/evdev/0.12.2) |
@@ -1096,9 +1277,9 @@ The same authenticated loopback transfer ran twice per direction and per core. A
 
 同一认证回环文件传输对每个核心和每个方向各运行两轮。八轮均核对了 128 个相对路径、文件大小、SHA-256 和秒级修改时间。128 MiB 下载在重建核心与 slim 上分别耗时 6.99–7.48 秒和 7.68–7.81 秒，上传分别耗时 10.26–10.66 秒和 11.09–11.18 秒。八轮采样峰值 RSS 为 253–268 MB。[逐轮测量](windows-measurements.json)
 
-The root manifest names seven `rustdesk-org` repositories. The source audit records the behavior each replacement needs to preserve.
+The root manifest at this stage of the migration named seven `rustdesk-org` repositories. The source audit recorded the behavior each replacement needed to preserve.
 
-根清单仍引用七个 `rustdesk-org` 仓库。来源核对记录了每项替换需保留的行为。
+迁移到这一阶段时，根清单引用了七个 `rustdesk-org` 仓库。来源核对记录了每项替换需保留的行为。
 
 | Source / 来源 | Required behavior / 需保留的行为 |
 | --- | --- |
@@ -1330,6 +1511,14 @@ The first run with the new Linux core and AOT passed two X11 sessions before hos
 
 使用新 Linux 核心和 AOT 的首轮通过两次 X11 会话，宿主 QEMU 在 Weston 验收期间以状态 1 退出。复测核对同一组核心及 AOT 哈希，并使用匹配的诊断 runner 及插件，通过两次 X11 和两次 Weston 会话。四次均绘制 Flutter 首帧和 `1600×900` 直连 VP8 画面，释放会话纹理、收到 `Peer close` 并以状态 0 退出。来宾写出 `RUSTVIEWER_LINUX_SMOKE_FINISHED`。日志仍有 GTK 无障碍及 Flutter 引擎隐式视图移除警告。串口证据位于 `rv-linux-flutter-release/guest-sddax74n/serial.log` 和 `rv-linux-flutter-release/guest-vxi9w7h6/serial.log`。逐轮报告位于 `rv-gstreamer-021-linux-release-3747ce5e030140b59fa4907237a24599/runtime-session-verification.json`。
 
+The Noble rebuild at lock `89fd6860…8e0e` was interrupted when the host QEMU exited with status 1. The Linux Release core and the F-Droid `cargo-expand` prebuild were compiling. The recording example was waiting for the core build lock. The interrupted logs were recovered from the persistent disk and checked against SHA-256 `829847c8cf0f919c99566d01c25458ee8b1232f9557df272259a85e7115bd344` in `rv-api21-recovery/noble-r3-partial.tar.gz`. The restart verified both source locks and resumed all three tasks from that disk.
+
+锁 `89fd6860…8e0e` 的 Noble 重建因宿主 QEMU 以状态 1 退出而中断。当时 Linux Release 核心和 F-Droid 预构建的 `cargo-expand` 正在编译，录屏示例仍在等待核心构建锁。中断日志已从持久盘恢复，归档 `rv-api21-recovery/noble-r3-partial.tar.gz` 通过 SHA-256 `829847c8cf0f919c99566d01c25458ee8b1232f9557df272259a85e7115bd344` 校验。重启后核对两份源码锁，并从同一磁盘续跑三个任务。
+
+The R4 Noble guest rebooted while the host QEMU process stayed running. Linux was compiling its Release core, F-Droid was compiling `cargo-expand`, and the recording task had produced no output. The restarts and locks are recorded in `rv-api21-recovery/noble-r4-partial.tar.gz`, SHA-256 `8f8134323c159865c17536a6dc6b886e055bdddb0c1c9a05355b0c6ec8c8761b`. The subsequent run uses the same disk with 4 GiB of temporary swap and runs the heavy tasks in sequence.
+
+Noble R4 期间宿主 QEMU 继续运行，来宾系统发生重启。当时 Linux 正在编译 Release 核心，F-Droid 正在编译 `cargo-expand`，录屏任务尚无输出。重启记录和锁文件哈希位于 `rv-api21-recovery/noble-r4-partial.tar.gz`，SHA-256 为 `8f8134323c159865c17536a6dc6b886e055bdddb0c1c9a05355b0c6ec8c8761b`。后续使用同一持久盘，启用 4 GiB 临时交换空间，并依次运行耗资源的任务。
+
 ## Registry replacements · 独立上游发行版
 
 | Crate | License declared by crate / 清单声明 | Source / 来源 |
@@ -1341,7 +1530,7 @@ The first run with the new Linux core and AOT passed two X11 sessions before hos
 | clipboard-master 4.1.0 | MIT | [DoumanAsh/clipboard-master](https://crates.io/crates/clipboard-master/4.1.0) |
 | wl-clipboard-rs 0.9.5 | MIT OR Apache-2.0 | [YaLTeR/wl-clipboard-rs](https://crates.io/crates/wl-clipboard-rs/0.9.5) |
 | x11rb 0.13.1 | MIT OR Apache-2.0 | [psychon/x11rb](https://crates.io/crates/x11rb/0.13.1) |
-| tray-icon 0.22.0 | MIT OR Apache-2.0 | [tauri-apps/tray-icon](https://crates.io/crates/tray-icon/0.22.0) |
+| tray-icon 0.27.0 | MIT OR Apache-2.0 | [tauri-apps/tray-icon](https://crates.io/crates/tray-icon/0.27.0) |
 | winresource 0.1.34 | MIT | [BenjaminRi/winresource](https://crates.io/crates/winresource/0.1.34) |
 
 The bundled libwebm C++ code carries Google's BSD notice and a separate patent grant. The app includes both texts alongside the notices for the replacement crates. [Bundled notices](../flutter/assets/licenses/native-dependency-notices.txt)

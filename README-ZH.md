@@ -15,15 +15,19 @@ RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应
 
 ## 界面
 
-浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。
+浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
 
 Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目标变化时延续当前位置和速度。导航指示器与图标选中状态共享进度，指示器根据标签的实测边界拉伸。移动页面保留状态并设有独立的重绘边界，由 Flutter 渲染层合成位移、缩放与透明度。对话框和菜单在渲染对象层更新透明度及变换。Aurora 遵循系统的减少动态效果设置，并在从右向左的界面中镜像有方向的过渡。[动效实现](flutter/lib/common/viewer_motion.dart) · [主题](flutter/lib/common/viewer_theme.dart)
 
+归档的 Windows Profile 基准在宽 408 逻辑像素的视口中滚动包含 1,000 台设备的网格八次。Expressive 的帧构建耗时 P95 为 23.94–28.60 毫秒，slim 基线为 23.62–27.81 毫秒。加载网格后的进程常驻内存分别为 226–229 MB 和 215–222 MB。[原始测量与构建哈希](wiki/windows-measurements.json)
+
 ## 构建归档
 
-本地 Material 3 Expressive `1.0.0+68` 协议归档包含 Windows x64 MSI、便携版及 Android ARM64、ARMv7、x86_64 未签名 APK。归档记录 SHA-256、各平台验收结果及历史构建链接，其中包括 `1.5.0+68`。[归档安装包](wiki/native-sources.md#archived-packages--归档安装包) · [Windows 原始测量](wiki/windows-measurements.json)
+本地 `1.0.0+68` Release 归档包含未签名的 Windows x64 MSI、便携版及 Android ARM64、ARMv7、x86_64 APK。Wiki 记录 SHA-256、各平台验收结果及包括 `1.5.0+68` 在内的历史构建。[当前构建](wiki/native-sources.md#build-verification--构建验证) · [历史归档](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## 原生依赖
+
+RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗时，并用 Tokio 执行异步超时。[时钟实现](libs/hbb_common/src/clock.rs)
 
 Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件流式传输。Cargo 锁文件的包数从 1,044 降至 1,003，不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。地址导入使用 `libp2p 0.57.1` 重导出的 `multiaddr` 类型，并关闭其默认特性。共享 WebSocket 栈使用同一套 Tungstenite 实现，支持在连接期间调整接收限额。
 
@@ -59,6 +63,7 @@ Pop-Location
 ```text
 cargo test --locked -p rustviewer -p hbb_common -p rustviewer-address --lib -- --test-threads=1
 cargo test --locked -p rustviewer-portable-packer
+cargo test --locked -p base -p clipboard --lib -- --test-threads=1
 flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 flutter test --no-pub
 flutter test --no-pub test/native_http_concurrency_test.dart
@@ -66,7 +71,9 @@ flutter test --no-pub test/native_http_concurrency_test.dart
 
 配置测试共享文件，因此 Rust 库测试采用串行执行。将 `RUSTVIEWER_TEST_CORE` 设为本次构建的原生库绝对路径，即可执行依赖 Rust 核心的 Flutter 测试。动效测试覆盖两种文字方向下的指示器几何、图标插值、页面重绘隔离、菜单与对话框过渡中断、减少动态效果以及 ticker 清理。
 
-使用当前 Cargo 锁文件，Windows x64 Debug 验收通过 485 项 Rust 测试及 115 项 Flutter 测试，另有 5 项 Rust 测试被忽略。独立 FFI 测试使用本轮构建的核心验证了 HTTP 并发响应。应用通过本机 TCP 直连完成认证，并显示对端的 VP8 画面及桌面会话工具栏。[构建验证](wiki/native-sources.md#build-verification--构建验证) · [归档安装包](wiki/native-sources.md#archived-packages--归档安装包)
+使用 Cargo 锁 `021ca8df…d986`，Windows x64 Rust 套件通过 506 项测试，另有 6 项忽略。Flutter 套件通过 115 项测试。独立 FFI 测试验证了 HTTP 并发响应。从 Windows Release MSI 解出的应用通过本机 TCP 直连、强制中继、自动回退到中继及错误密码拒绝四项验证，三条通过认证的路径均显示了 VP8 画面。
+
+Android ARM64、ARMv7 和 x86_64 未签名 Release APK 均通过打包对齐和原生导入检查。ARMv7 的本地测试签名副本在 API 24 上完成安装及原生核心初始化，并通过「连接 → 设置 → 连接」导航验证。当前 Windows MSI 解出的原生核心通过 TCP 直连解出了投屏的两种 VP8 标记。[构建验证](wiki/native-sources.md#build-verification--构建验证)
 
 ## 许可证
 

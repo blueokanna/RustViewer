@@ -1,5 +1,4 @@
 use super::{server::EVENT_PROXY, Cursor, CustomEvent, Ripple};
-use core_graphics::context::CGContextRef;
 use foreign_types::ForeignTypeRef;
 use hbb_common::{bail, log, ResultType};
 use objc::{class, msg_send, runtime::Object, sel, sel_impl};
@@ -131,10 +130,8 @@ fn draw_cursors(
                         let cg_context_ptr: *mut std::ffi::c_void =
                             msg_send![current_context, CGContext];
                         if !cg_context_ptr.is_null() {
-                            let cg_context_ref =
-                                CGContextRef::from_ptr_mut(cg_context_ptr as *mut _);
                             let mut context = CoreGraphicsContext::new_y_up(
-                                cg_context_ref,
+                                ForeignTypeRef::from_ptr_mut(cg_context_ptr.cast()),
                                 window.logical_size.height,
                                 None,
                             );

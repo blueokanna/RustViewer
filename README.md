@@ -15,17 +15,21 @@ A source build has empty rendezvous defaults unless the distributor defines `RUS
 
 ## Interface
 
-Light and dark themes use Material 3 color roles and Expressive control shapes. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons.
+Light and dark themes use Material 3 color roles and Expressive control shapes. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons. [Icon definitions](flutter/lib/common/viewer_symbols.dart) · [Android launcher resources](flutter/android/app/src/main/res)
 
 Aurora schedules active springs on one Flutter ticker per isolate and preserves their position and velocity when the destination changes. Navigation uses shared progress for the moving indicator and selected icon states. The indicator stretches between the measured tab bounds. Mobile pages retain their state in separate repaint boundaries, and Flutter’s render flow composites their translation, scale and opacity. Dialog and menu transitions update opacity and transforms at the render-object level. Aurora respects reduced motion and mirrors directional transitions for right-to-left layouts. [Motion implementation](flutter/lib/common/viewer_motion.dart) · [Theme](flutter/lib/common/viewer_theme.dart)
 
+The archived Windows Profile benchmark scrolled a 1,000-device grid eight times at a viewport width of 408 logical pixels. Build-frame P95 was 23.94–28.60 ms for Expressive and 23.62–27.81 ms for the slim baseline. Resident memory after loading the grid was 226–229 MB and 215–222 MB, respectively. [Raw measurements and build hashes](wiki/windows-measurements.json)
+
 ## Build archives
 
-The local Material 3 Expressive `1.0.0+68` protocol archive contains the Windows x64 MSI and portable executable and unsigned APKs for Android ARM64, ARMv7 and x86_64. The archive records SHA-256 checksums, platform validation, and links to earlier builds, including `1.5.0+68`. [Archived packages](wiki/native-sources.md#archived-packages--归档安装包) · [Original Windows measurements](wiki/windows-measurements.json)
+The local `1.0.0+68` Release archives include unsigned Windows x64 MSI and portable packages and unsigned APKs for Android ARM64, ARMv7 and x86_64. The wiki records SHA-256 checksums, platform validation and earlier builds, including `1.5.0+68`. [Current builds](wiki/native-sources.md#build-verification--构建验证) · [Historical archives](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## Native dependencies
 
-Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded streaming transfers for recordings. The Cargo lockfile went from 1,044 to 1,003 packages and contains no `reqwest`, `hyper`, `hyper-util` or `h2`. Address import uses the `multiaddr` types re-exported by `libp2p 0.57.1` with its default features disabled. The shared WebSocket stack uses a single Tungstenite implementation with live receive limits.
+RustViewer uses `tzcraft 0.1.2` for calendar time, `Instant` for elapsed time and Tokio for asynchronous deadlines. [Clock implementation](libs/hbb_common/src/clock.rs)
+
+Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded streaming transfers for recordings. The Cargo lockfile contains 1,003 packages, down from 1,044, and has no `reqwest`, `hyper`, `hyper-util` or `h2`. Address import uses the `multiaddr` types re-exported by `libp2p 0.57.1` with its default features disabled. The shared WebSocket stack uses a single Tungstenite implementation with live receive limits.
 
 The workspace uses local source snapshots for platform and protocol integrations, including the ICE and SCTP extensions used by WebRTC sessions. The Cargo lockfile retains independent Git revisions for `cidre` and `x11`. Optional `hwcodec` and `vram` builds use a local codec snapshot whose redistribution terms remain unverified. [Dependency provenance](wiki/native-sources.md#current-source-layout) · [Cargo lockfile](Cargo.lock)
 
@@ -59,6 +63,7 @@ Run the locked Rust library tests from the repository root. Generate the bridge 
 ```text
 cargo test --locked -p rustviewer -p hbb_common -p rustviewer-address --lib -- --test-threads=1
 cargo test --locked -p rustviewer-portable-packer
+cargo test --locked -p base -p clipboard --lib -- --test-threads=1
 flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 flutter test --no-pub
 flutter test --no-pub test/native_http_concurrency_test.dart
@@ -66,7 +71,9 @@ flutter test --no-pub test/native_http_concurrency_test.dart
 
 Run the Rust library tests serially because configuration tests share files. Set `RUSTVIEWER_TEST_CORE` to the absolute path of the built native library to enable the native-backed Flutter tests. The motion suite checks indicator geometry in both text directions, icon interpolation, page repaint isolation, interrupted menu and dialog transitions, reduced motion and ticker cleanup.
 
-With the current Cargo lock, Windows x64 Debug passed 485 Rust tests, with five ignored, and 115 Flutter tests. A separate FFI run verified concurrent HTTP responses with the newly built core. The running app authenticated to a local TCP peer and displayed its VP8 video and the desktop session toolbar. [Build verification](wiki/native-sources.md#build-verification--构建验证) · [Archived packages](wiki/native-sources.md#archived-packages--归档安装包)
+At Cargo lock `021ca8df…d986`, the Windows x64 Rust suites passed 506 tests, with six ignored. The Flutter suite passed 115 tests. A separate FFI test verified concurrent HTTP responses. The runner extracted from the Windows Release MSI passed local TCP, forced relay, automatic relay fallback and incorrect-password rejection. It displayed VP8 video on all three authenticated routes.
+
+The unsigned Android ARM64, ARMv7 and x86_64 Release APKs passed package alignment and native import checks. On API 24, the test-signed ARMv7 copy installed, initialized its native core and completed the Connection → Settings → Connection navigation check. The native core extracted from the current Windows MSI decoded both VP8 screen-sharing markers over direct TCP. [Build verification](wiki/native-sources.md#build-verification--构建验证)
 
 ## License
 
