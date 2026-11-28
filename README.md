@@ -25,7 +25,7 @@ The local Material 3 Expressive `1.0.0+68` protocol archive contains the Windows
 
 ## Native dependencies
 
-Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded streaming transfers for recordings. The Cargo lockfile went from 1,044 to 984 packages and contains no `reqwest`, `hyper`, `hyper-util`, `h2` or `libp2p`. Address import depends directly on `multiaddr`. The shared WebSocket stack uses a single Tungstenite implementation with live receive limits.
+Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded streaming transfers for recordings. The Cargo lockfile went from 1,044 to 1,003 packages and contains no `reqwest`, `hyper`, `hyper-util` or `h2`. Address import uses the `multiaddr` types re-exported by `libp2p 0.57.1` with its default features disabled. The shared WebSocket stack uses a single Tungstenite implementation with live receive limits.
 
 The workspace uses local source snapshots for platform and protocol integrations, including the ICE and SCTP extensions used by WebRTC sessions. The Cargo lockfile retains independent Git revisions for `cidre` and `x11`. Optional `hwcodec` and `vram` builds use a local codec snapshot whose redistribution terms remain unverified. [Dependency provenance](wiki/native-sources.md#current-source-layout) · [Cargo lockfile](Cargo.lock)
 
@@ -66,7 +66,7 @@ flutter test --no-pub test/native_http_concurrency_test.dart
 
 Run the Rust library tests serially because configuration tests share files. Set `RUSTVIEWER_TEST_CORE` to the absolute path of the built native library to enable the native-backed Flutter tests. The motion suite checks indicator geometry in both text directions, icon interpolation, page repaint isolation, interrupted menu and dialog transitions, reduced motion and ticker cleanup.
 
-Windows x64 Debug passed 485 Rust tests, with five ignored, and 115 Flutter tests. A separate FFI run verified concurrent HTTP responses with the newly built core. The running app authenticated to a local TCP peer and displayed its VP8 video and the desktop session toolbar. [Build verification](wiki/native-sources.md#build-verification--构建验证) · [Archived packages](wiki/native-sources.md#archived-packages--归档安装包)
+With the current Cargo lock, Windows x64 Debug passed 485 Rust tests, with five ignored, and 115 Flutter tests. A separate FFI run verified concurrent HTTP responses with the newly built core. The running app authenticated to a local TCP peer and displayed its VP8 video and the desktop session toolbar. [Build verification](wiki/native-sources.md#build-verification--构建验证) · [Archived packages](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## License
 
