@@ -52,7 +52,7 @@ ndk-context = "0.1"
 
 [target.'cfg(not(target_os = "android"))'.dev-dependencies]
 repng = "0.2"
-clap = "=4.5.53"
+clap = "4.6.10"
 quest = "0.3"
 
 [build-dependencies]
