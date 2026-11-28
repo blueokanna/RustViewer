@@ -1,0 +1,89 @@
+[package]
+name = "hbb_common"
+version = "0.1.0"
+authors = [
+    "open-trade <info@opentradesolutions.com>",
+    "blueokanna",
+    "HyphenTeam",
+]
+edition = "2021"
+
+[features]
+default = []
+webrtc = ["dep:webrtc"]
+
+[dependencies]
+courierust.workspace = true
+nextjson.workspace = true
+tempfile = "3"
+protobuf.workspace = true
+tokio = { version = "1.44", features = ["full"] }
+tokio-util = { version = "0.7", features = ["full"] }
+futures = "0.3"
+bytes = "1.10"
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = [
+    "regex",
+] }
+socket2 = { version = "0.6.5", features = ["all"] }
+zstd = "0.14"
+anyhow = "1.0"
+futures-util = "0.3"
+rand = "0.10.4"
+lazy_static = "1.5"
+dirs.workspace = true
+sodiumoxide = { version = "0.2", default-features = false, features = ["std"] }
+regex = "1.11"
+tokio-socks = "0.5.3"
+fast-socks5 = "1.0.0"
+tzcraft.workspace = true
+libc = "0.2"
+dlopen = "0.1"
+toml_edit = "0.19.15"
+uuid = { version = "1.16", features = ["v4"] }
+sysinfo = { version = "=0.40.4", default-features = false, features = [
+    "system",
+    "multithread",
+] }
+base64 = "0.23"
+url = "2.5"
+percent-encoding = "2"
+sha2 = "0.11"
+whoami = "2.1"
+
+tokio-rustls = { version = "0.26", features = [
+    "logging",
+    "tls12",
+    "ring",
+], default-features = false }
+tokio-native-tls = "0.3"
+tokio-tungstenite = { path = "../../third_party/tokio-tungstenite", features = [
+    "native-tls",
+    "rustls-tls-native-roots",
+    "rustls-tls-webpki-roots",
+] }
+rustls-platform-verifier = "0.7"
+rustls-pki-types = "1.11"
+rustls-native-certs = "0.8"
+webpki-roots = "1.0.12"
+webrtc = { path = "../../third_party/webrtc/webrtc", optional = true }
+libloading = "0.9"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+mac_address = "1.1"
+machine-uid = "0.6"
+
+[build-dependencies]
+protobuf-codegen.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Time"] }
+
+[dev-dependencies]
+clap = "4.5.51"
+webrtc = { path = "../../third_party/webrtc/webrtc" }
+
+
+[target.'cfg(target_os = "linux")'.dependencies]
+users = { version = "0.11" }
+x11 = "2.21"
