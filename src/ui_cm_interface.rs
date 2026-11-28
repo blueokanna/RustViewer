@@ -719,7 +719,7 @@ impl<T: InvokeUiCM> IpcTaskRunner<T> {
                     }
                 }
                 Some(data) = self.rx.recv() => {
-                    // For FileBlockFromCM, data is sent separately via send_raw (data field has #[serde(skip)]).
+                    // FileBlockFromCM carries metadata first, then sends the file bytes via send_raw.
                     // This avoids JSON encoding overhead for large binary data.
                     // This mirrors the WriteBlock pattern in start_ipc (see rx_to_cm handler).
                     //
@@ -727,11 +727,11 @@ impl<T: InvokeUiCM> IpcTaskRunner<T> {
                     // (the default for IPC connections) adds a length prefix, so send_raw(Bytes::new())
                     // sends a 1-byte frame that next_raw() can correctly receive as empty data.
                     if let Data::FileBlockFromCM { id, file_num, ref data, compressed, conn_id } = data {
-                        // Send metadata first (data field is skipped by serde), then raw data bytes
+                        // The IPC metadata frame omits the data field.
                         if let Err(e) = self.stream.send(&Data::FileBlockFromCM {
                             id,
                             file_num,
-                            data: bytes::Bytes::new(), // placeholder, skipped by serde
+                            data: bytes::Bytes::new(),
                             compressed,
                             conn_id,
                         }).await {

@@ -6346,8 +6346,7 @@ async fn start_ipc(
                                 stream.send(&data).await?;
                             }
                             // FileBlockFromCM: data is always sent separately via send_raw.
-                            // The data field has #[serde(skip)], so it's empty after deserialization.
-                            // Read the raw data bytes following this message.
+                            // The IPC metadata frame omits the data field. Read the following raw frame.
                             //
                             // Note: Empty data (for empty files) is correctly handled. BytesCodec with
                             // raw=false adds a length prefix, so next_raw() returns empty BytesMut for

@@ -63,9 +63,9 @@ An export of the Git index with the current working-tree changes applied contain
 
 将当前工作树的改动应用到 Git 索引导出后，源码仍包含 42 份 Cargo 清单及 31 份 `hbb_common` 普通文件。四个目标的依赖图均使用锁 `021ca8df…d986` 再次完成离线解析，无需检出子模块。本机导出路径记录在 `rv-expressive-index-current.txt`。
 
-The workspace index later showed the original gitlink again. The 31 files in the working tree matched the verified export after line-ending normalization. The migration patch, SHA-256 `6006741bfea656dab00d6707a18f3eee55ad506c980fdcb1c41d29e25892d732`, reapplied cleanly to a separate index loaded from `a68e3f3` and created all 31 regular entries. The local patch is `rv-hbb-common-migration-eubms9gi/hbb-common-source-migration.patch`.
+The 31 shared files are staged as regular entries against `b48404f`. Each matches the verified export after line-ending normalization. The migration patch applied cleanly to separate indexes loaded from `a68e3f3` and `b48404f` before application to the workspace index. The local patch is `rv-hbb-common-migration-eubms9gi/hbb-common-source-migration.patch`, SHA-256 `6006741bfea656dab00d6707a18f3eee55ad506c980fdcb1c41d29e25892d732`.
 
-后续检查时，工作区索引再次显示原 gitlink。统一换行符后，工作树中的 31 份文件与已验证的导出一致。迁移补丁成功应用到以 `a68e3f3` 初始化的独立索引，并创建了全部 31 份普通文件条目。补丁的 SHA-256 为 `6006741bfea656dab00d6707a18f3eee55ad506c980fdcb1c41d29e25892d732`，本机路径为 `rv-hbb-common-migration-eubms9gi/hbb-common-source-migration.patch`。
+31 份共享文件已作为普通条目暂存于 `b48404f` 之上。统一换行符后，每份文件均与已验证的导出一致。迁移补丁在分别从 `a68e3f3` 和 `b48404f` 初始化的独立索引中通过应用验证，随后应用到工作区索引。本机补丁为 `rv-hbb-common-migration-eubms9gi/hbb-common-source-migration.patch`，SHA-256 为 `6006741bfea656dab00d6707a18f3eee55ad506c980fdcb1c41d29e25892d732`。
 
 At lock `0758b434…1297`, the normal Windows x64 CMake entry point rebuilt the Rust core and virtual display library. The rebuilt Flutter Debug bundle opened a responsive window, loaded the core with SHA-256 `9d953e9b2e3037daf4578fbb1f89d644b02626dc0a8f5f1863843bfd7e171d48`, and opened an authenticated TCP session with the four-color VP8 fixture. The packaged dependency notices matched the source asset. The local launch and session receipts are `rv-expressive-windows-0758b434/verified-launch.json` and `rv-expressive-windows-0758b434/verified-session/verification.json`.
 
@@ -186,11 +186,11 @@ At the same lock, the unsigned ARMv7 Release APK has SHA-256 `8f5270b5b2897e4281
 
 同一份锁构建的 ARMv7 Release 未签名 APK 的 SHA-256 为 `8f5270b5b2897e4281174e5d3a3901b4f82759c3c82b250afca7163ad75cd61a`。该包通过应用 ID、最低 SDK 24、目标 SDK 36 和 16 KiB ZIP 对齐校验。原生库的 ELF 加载段至少按 4 KiB 对齐。核心的 329 个强导入符号均可在 API 21 环境下解析，包内依赖声明与当前源码资源一致。本机报告为 `rv-expressive-android-021ca8df/armeabi-v7a-apk-verification.json`。
 
-| Android Release APK · Android Release 归档 | Verification · 校验报告 |
-| --- | --- |
-| [ARM64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | [arm64-v8a](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/arm64-v8a-apk-verification.json) |
-| [ARMv7](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-armeabi-v7a-unsigned.apk) | [armeabi-v7a](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/armeabi-v7a-apk-verification.json) |
-| [x86_64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-x86_64-unsigned.apk) | [x86_64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/x86_64-apk-verification.json) |
+| Android Release APK · Android Release 归档 | SHA-256 | Verification · 校验报告 |
+| --- | --- | --- |
+| [ARM64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-arm64-v8a-unsigned.apk) | `2b68a3cab6394864b4320ceb6e81f712b17c6406770387f3d9f4e6e41dac6c14` | [arm64-v8a](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/arm64-v8a-apk-verification.json) |
+| [ARMv7](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-armeabi-v7a-unsigned.apk) | `8f5270b5b2897e4281174e5d3a3901b4f82759c3c82b250afca7163ad75cd61a` | [armeabi-v7a](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/armeabi-v7a-apk-verification.json) |
+| [x86_64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/rustviewer-1.0.0-x86_64-unsigned.apk) | `75a9e6ff6242497fee06d08748de47a76bea0c0821aece1335f36e24cf7dd49f` | [x86_64](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/x86_64-apk-verification.json) |
 
 On the API 24 ARMv7 emulator, the test-signed copy of the ARMv7 APK retained every original ZIP entry. The installed SHA-256 `158bbe437bc642690087d5858e84cff48bd6fc4f4fd04872c51485d5a2b14b07` was checked at launch and again before decoding. Flutter completed FFI initialization. RustViewer owned the MediaProjection session with `MainActivity` in the foreground as PID 2156 before the marker activity opened. The current Windows MSI core `9320223a…8d10` received four `540×960` VP8 frames over a direct connection and decoded both marker layouts. The evidence archive has SHA-256 `18043a786e37a1efb469a670de0b45ab127f70a134b7b5cf0bb749b3f2ffa21a`. [Projection evidence](../flutter/build/app/outputs/flutter-apk/1.0.0+68-material-expressive-021ca8df/api24-projection-current-021ca8df.tar.gz)
 
@@ -244,9 +244,13 @@ The Android ARM64 Release APK built with lock `4b2a6937…9ba9` has SHA-256 `e97
 
 使用锁 `4b2a6937…9ba9` 构建的 Android ARM64 Release APK 的 SHA-256 为 `e97b2977944c03dabd2946e19b3799123a7cf7ab29e5a8f1731fb4f0296e6fd9`。未签名 APK 通过应用 ID、最低 SDK 24、目标 SDK 36 及 16 KiB ZIP 和 ELF 对齐校验。核心的 326 个强导入符号均可在 NDK API 21 存根及包内 C++ 运行库中解析。包内依赖声明与源码一致。API 27 软件包服务在安装前无响应。本机打包报告为 `rv-expressive-android/arm64-v8a-apk-verification.json`。
 
-The x86_64 Release APK at the same lock has SHA-256 `5aaa2303441b2146ae7c919449d753a660f0cc100a63ae8946a8406e101c6a86`. It passed the same package checks and resolved all 257 strong imports at API 21. The API 34 emulator remained offline before installation. The Linux F-Droid x86_64 prebuild timed out while compiling `cargo-expand`, after 15 minutes on the first run and 28 minutes on the reboot retry. The retry log is `rv-expressive-fdroid/reboot-retry.log`. The local x86_64 package report is `rv-expressive-android-x64/x86_64-apk-verification.json`.
+The x86_64 Release APK at the same lock has SHA-256 `5aaa2303441b2146ae7c919449d753a660f0cc100a63ae8946a8406e101c6a86`. It passed the same package checks and resolved all 257 strong imports at API 21. The API 34 emulator remained offline before installation. The local x86_64 package report is `rv-expressive-android-x64/x86_64-apk-verification.json`.
 
-同一份锁下的 x86_64 Release APK 的 SHA-256 为 `5aaa2303441b2146ae7c919449d753a660f0cc100a63ae8946a8406e101c6a86`。APK 通过相同的打包检查，在 API 21 环境下解析了全部 257 个强导入符号。API 34 模拟器在安装前一直处于离线状态。Linux 上的 F-Droid x86_64 预构建在编译 `cargo-expand` 时超时，首次时限为 15 分钟，重启后重试时限为 28 分钟。重试日志为 `rv-expressive-fdroid/reboot-retry.log`。本机 x86_64 打包报告为 `rv-expressive-android-x64/x86_64-apk-verification.json`。
+同一份锁下的 x86_64 Release APK 的 SHA-256 为 `5aaa2303441b2146ae7c919449d753a660f0cc100a63ae8946a8406e101c6a86`。APK 通过相同的打包检查，在 API 21 环境下解析了全部 257 个强导入符号。API 34 模拟器在安装前一直处于离线状态。本机 x86_64 打包报告为 `rv-expressive-android-x64/x86_64-apk-verification.json`。
+
+The Linux F-Droid x86_64 `prebuild` at lock `4b2a6937…9ba9` timed out while compiling `cargo-expand 1.0.127` at the 15-, 28- and 50-minute limits. The 50-minute run verified the lock and exited 124 before the `build` stage. Its log is `rv-expressive-fdroid/incremental.log`, SHA-256 `490eba3da917e19ae85d32fe28a0b699a363fc6c47d87f6b66f1912cfa6e096f`. The earlier reboot retry is `rv-expressive-fdroid/reboot-retry.log`.
+
+Linux 上使用锁 `4b2a6937…9ba9` 的 F-Droid x86_64 `prebuild` 三次在编译 `cargo-expand 1.0.127` 时超时，时限分别为 15、28 和 50 分钟。50 分钟的复跑通过锁文件校验，并在进入 `build` 阶段前以状态码 124 退出。日志位于 `rv-expressive-fdroid/incremental.log`，SHA-256 为 `490eba3da917e19ae85d32fe28a0b699a363fc6c47d87f6b66f1912cfa6e096f`。此前重启后的复跑日志为 `rv-expressive-fdroid/reboot-retry.log`。
 
 ### Archived checks · 历史验证
 
@@ -291,6 +295,10 @@ The host-GPU retry with QEMU's `virt` machine and host audio disabled reported `
 The longer API 27 host-GPU retry verified all 410 original ZIP entries in the installed test-signed ARM64 APK. `MainActivity` resumed and Flutter completed FFI initialization as PID 3059. The probe enabled Direct IP Access and reached the screen-capture confirmation after approving the overlay permission. The emulator reported unresponsive vCPU threads and ADB disconnected at the confirmation tap. MediaProjection still showed `null` in the last capture. The evidence archive is `rv-api21-recovery/api27-arm64-host-gpu-r8-evidence.tar.gz`, SHA-256 `1a43d194940287fb1c23de0aaad5ed8109a26b8170b28495f71d5503ba4ca527`.
 
 延长 API 27 宿主 GPU 复测窗口后，安装的 ARM64 测试签名 APK 与原包的 410 个 ZIP 条目全部匹配。`MainActivity` 恢复到前台，Flutter 在 PID 3059 完成 FFI 初始化。探针开启直连，并在同意悬浮窗权限后到达投屏确认界面。模拟器报告 vCPU 线程无响应，ADB 在点击确认时断开。最后一次采样中的 MediaProjection 仍为 `null`。证据归档为 `rv-api21-recovery/api27-arm64-host-gpu-r8-evidence.tar.gz`，SHA-256 为 `1a43d194940287fb1c23de0aaad5ed8109a26b8170b28495f71d5503ba4ca527`。
+
+The multithreaded TCG retry with a writable AVD matched the same installed APK hash and resumed `MainActivity` as PID 2677. It hit the same emulator vCPU hang at the screen-capture confirmation. ADB exited with status 255 and the last MediaProjection sample was `null`. The evidence archive is `rv-api21-recovery/api27-arm64-host-gpu-r9-evidence.tar.gz`, SHA-256 `babc1cb702dd6970d29d985ed7b608b37a4d72e745824a66bebab7b6654cf1f4`.
+
+改用多线程 TCG 及可写 AVD 后，复核了同一安装包哈希，`MainActivity` 以 PID 2677 恢复到前台。投屏确认时再次出现模拟器 vCPU 无响应，ADB 以状态 255 退出，最后一次采样的 MediaProjection 为 `null`。证据归档为 `rv-api21-recovery/api27-arm64-host-gpu-r9-evidence.tar.gz`，SHA-256 为 `babc1cb702dd6970d29d985ed7b608b37a4d72e745824a66bebab7b6654cf1f4`。
 
 The second Cortex-A57 retry resolved `MainActivity` while user 0 was `RUNNING_UNLOCKING`. The display still showed “Android is starting…” and the activity service became unavailable before the app could resume. The kernel and Android logs record audio service crashes and system ANRs. The logs and screenshot are in `rv-api21-recovery/api27-arm64-projection-boot-evidence.tar.gz`, SHA-256 `dbfcb4856a0757fde43a5fd4b8722d08c8013e32d35685fa71adfb53f7d8c73f`.
 
