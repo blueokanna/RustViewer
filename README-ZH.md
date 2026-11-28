@@ -31,6 +31,8 @@ RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗�
 
 Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件流式传输。Cargo 锁文件的包数从 1,044 降至 1,003，不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。地址导入使用 `libp2p 0.57.1` 重导出的 `multiaddr` 类型，并关闭其默认特性。共享 WebSocket 栈使用同一套 Tungstenite 实现，支持在连接期间调整接收限额。[HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [地址解析器](libs/peer-address/src/lib.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
 
+Windows 回环 HTTP 对照通过生产 FFI 对两份 MSI 核心各运行两轮，每轮执行 64 次请求，每次返回 16 KiB。请求延迟 P95 在当前核心上为 18.12–22.81 毫秒，在归档的 slim 核心上为 16.03–23.32 毫秒。[原始测量与构建哈希](wiki/windows-measurements.json)
+
 工作区使用本地源码快照实现平台和协议集成，包括 WebRTC 会话使用的 ICE 与 SCTP 扩展。Cargo 锁文件保留 `cidre` 和 `x11` 的独立 Git 修订。可选的 `hwcodec` 和 `vram` 构建使用本地编解码组件快照，其再分发许可尚待确认。[依赖来源](wiki/native-sources.md#current-source-layout) · [Cargo 锁文件](Cargo.lock)
 
 ## 构建 Windows x64 客户端
@@ -74,6 +76,8 @@ flutter test --no-pub test/native_http_concurrency_test.dart
 使用 Cargo 锁 `021ca8df…d986`，Windows x64 Rust 套件通过 506 项测试，另有 6 项忽略。Flutter 套件通过 115 项测试。独立 FFI 测试验证了 HTTP 并发响应。Flutter 静态分析报告 0 条错误、19 条警告和 273 条提示。从 Windows Release MSI 解出的应用通过本机 TCP 直连、强制中继、自动回退到中继及错误密码拒绝四项验证，三条通过认证的路径均显示了 VP8 画面。
 
 Android ARM64、ARMv7 和 x86_64 未签名 Release APK 均通过打包对齐和原生导入检查。ARMv7 的本地测试签名副本在 API 24 上完成安装及原生核心初始化，并通过「连接 → 设置 → 连接」导航验证。当前 Windows MSI 解出的原生核心通过 TCP 直连解出了投屏的两种 VP8 标记。[构建验证](wiki/native-sources.md#build-verification--构建验证)
+
+Linux x86_64 Release 核心使用 `linux-pkg-config,flutter` 和 Ubuntu 24.04 系统库通过锁定离线交叉构建。Ubuntu 来宾通过原生入口验证了 `--version`。同一份核心在 Xvfb 和 Weston 上均注册了 Ayatana 托盘，菜单和图标像素符合预期。独立探针通过更新后的 `libxdo` 加载器读取了 Xvfb 的指针坐标。[Linux 验证](wiki/native-sources.md#build-verification--构建验证)
 
 ## 许可证
 

@@ -31,6 +31,8 @@ RustViewer uses `tzcraft 0.1.2` for calendar time, `Instant` for elapsed time an
 
 Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded streaming transfers for recordings. The Cargo lockfile contains 1,003 packages, down from 1,044, and has no `reqwest`, `hyper`, `hyper-util` or `h2`. Address import uses the `multiaddr` types re-exported by `libp2p 0.57.1` with its default features disabled. The shared WebSocket stack uses a single Tungstenite implementation with live receive limits. [HTTP client](src/hbbs_http/http_client.rs) · [Session proxy](libs/hbb_common/src/proxy.rs) · [Address parser](libs/peer-address/src/lib.rs) · [WebSocket transport](libs/hbb_common/src/websocket.rs)
 
+In a Windows loopback HTTP comparison through the production FFI, each MSI core ran twice with 64 requests for a 16 KiB response per run. Request latency P95 was 18.12–22.81 ms for the current core and 16.03–23.32 ms for the archived slim core. [Raw measurements and build hashes](wiki/windows-measurements.json)
+
 The workspace uses local source snapshots for platform and protocol integrations, including the ICE and SCTP extensions used by WebRTC sessions. The Cargo lockfile retains independent Git revisions for `cidre` and `x11`. Optional `hwcodec` and `vram` builds use a local codec snapshot whose redistribution terms remain unverified. [Dependency provenance](wiki/native-sources.md#current-source-layout) · [Cargo lockfile](Cargo.lock)
 
 ## Build for Windows x64
@@ -74,6 +76,8 @@ Run the Rust library tests serially because configuration tests share files. Set
 At Cargo lock `021ca8df…d986`, the Windows x64 Rust suites passed 506 tests, with six ignored. The Flutter suite passed 115 tests. A separate FFI test verified concurrent HTTP responses. Flutter analysis reported zero errors, 19 warnings and 273 informational findings. The runner extracted from the Windows Release MSI passed local TCP, forced relay, automatic relay fallback and incorrect-password rejection. It displayed VP8 video on all three authenticated routes.
 
 The unsigned Android ARM64, ARMv7 and x86_64 Release APKs passed package alignment and native import checks. On API 24, the test-signed ARMv7 copy installed, initialized its native core and completed the Connection → Settings → Connection navigation check. The native core extracted from the current Windows MSI decoded both VP8 screen-sharing markers over direct TCP. [Build verification](wiki/native-sources.md#build-verification--构建验证)
+
+The Linux x86_64 Release core passed a locked, offline cross-build with `linux-pkg-config,flutter` and Ubuntu 24.04 system libraries. The Ubuntu guest verified `--version` through the native entry point. The same core registered the Ayatana tray on Xvfb and Weston with the expected menu and icon pixels. A separate probe read the Xvfb pointer position through the updated `libxdo` loader. [Linux verification](wiki/native-sources.md#build-verification--构建验证)
 
 ## License
 
