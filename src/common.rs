@@ -1150,6 +1150,17 @@ fn get_api_server_(api: String, custom: String) -> String {
 
 #[inline]
 pub fn is_public(url: &str) -> bool {
+    option_env!("RUSTVIEWER_PUBLIC_SERVICE_DOMAIN")
+        .is_some_and(|domain| matches_service_domain(url, domain))
+}
+
+fn matches_service_domain(url: &str, domain: &str) -> bool {
+    let Ok(domain) = url::Host::parse(domain.trim().trim_end_matches('.')) else {
+        return false;
+    };
+    let url::Host::Domain(domain) = domain else {
+        return false;
+    };
     let parsed = url::Url::parse(url)
         .ok()
         .filter(|parsed| parsed.has_host())
@@ -1158,7 +1169,10 @@ pub fn is_public(url: &str) -> bool {
         return false;
     };
     let host = host.strip_suffix('.').unwrap_or(host);
-    host == "rustdesk.com" || host.ends_with(".rustdesk.com")
+    host == domain
+        || host
+            .strip_suffix(&domain)
+            .is_some_and(|prefix| prefix.ends_with('.'))
 }
 
 pub fn get_tcp_punch_enabled() -> bool {
@@ -2870,38 +2884,26 @@ mod tests {
     }
 
     #[test]
-    fn test_is_public() {
-        // Test URLs containing "rustdesk.com/"
-        assert!(is_public("https://rustdesk.com/"));
-        assert!(is_public("https://www.rustdesk.com/"));
-        assert!(is_public("https://api.rustdesk.com/v1"));
-        assert!(is_public("https://API.RUSTDESK.COM/v1"));
-        assert!(is_public("https://rustdesk.com/path"));
-
-        // Test URLs ending with "rustdesk.com"
-        assert!(is_public("rustdesk.com"));
-        assert!(is_public("https://rustdesk.com"));
-        assert!(is_public("https://RustDesk.com"));
-        assert!(is_public("http://www.rustdesk.com"));
-        assert!(is_public("https://api.rustdesk.com"));
-
-        // Test non-public URLs
-        assert!(!is_public("https://example.com"));
-        assert!(!is_public("https://custom-server.com"));
-        assert!(!is_public("http://192.168.1.1"));
-        assert!(!is_public("localhost"));
-        assert!(!is_public("https://rustdesk.computer.com"));
-        assert!(!is_public("rustdesk.comhello.com"));
-    }
-
-    #[test]
-    fn test_is_public_matches_rustdesk_root_domain() {
-        assert!(is_public("rustdesk.com/"));
-        assert!(is_public("rustdesk.com:21117"));
-        assert!(is_public("api.rustdesk.com:21117"));
-        assert!(!is_public("hello-rustdesk.com"));
-        assert!(!is_public("api.rustdesk.com.evil.test"));
-        assert!(!is_public("https://rustdesk.com@evil.test"));
+    fn test_matches_service_domain() {
+        for host in [
+            "https://services.example.org/",
+            "https://API.SERVICES.EXAMPLE.ORG/v1",
+            "services.example.org:21117",
+            "api.services.example.org:21117",
+            "https://services.example.org./path",
+        ] {
+            assert!(matches_service_domain(host, "Services.Example.Org."));
+        }
+        for host in [
+            "https://example.org",
+            "http://192.168.1.1",
+            "localhost",
+            "other-services.example.org",
+            "api.services.example.org.example.com",
+            "https://services.example.org@example.com",
+        ] {
+            assert!(!matches_service_domain(host, "services.example.org"));
+        }
     }
 
     #[test]
@@ -2917,10 +2919,6 @@ mod tests {
         assert!(!should_use_tcp_proxy_for_api_url(
             "https://api.telegram.org/bot123/sendMessage",
             "https://admin.example.com"
-        ));
-        assert!(!should_use_tcp_proxy_for_api_url(
-            "https://admin.rustdesk.com/api/login",
-            "https://admin.rustdesk.com"
         ));
         assert!(!should_use_tcp_proxy_for_api_url(
             "https://admin.example.com/api/login",

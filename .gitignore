@@ -17,10 +17,17 @@ cert.pfx
 !fastlane/metadata/android/*/images/icon.png
 *svg
 !res/rustviewer-mark.svg
+!res/icon.png
+!res/mac-icon.png
+!res/32x32.png
+!res/128x128.png
+!res/128x128@2x.png
 !flutter/assets/icon.svg
 !flutter/assets/icon.png
 !flutter/assets/kb_layout_iso.svg
 !flutter/assets/kb_layout_not_iso.svg
+!flutter/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png
+!flutter/ios/Runner/Assets.xcassets/LaunchImage.imageset/*.png
 *jpg
 **pdb
 src/bridge_generated.rs

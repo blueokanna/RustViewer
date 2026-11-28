@@ -571,6 +571,11 @@ unsafe extern "C" {
         show: BOOL,
         token_pid: &mut DWORD,
     ) -> HANDLE;
+    fn LaunchPortableProcessWin(
+        executable: *const u16,
+        command: *mut u16,
+        session_id: DWORD,
+    ) -> DWORD;
     fn GetSessionUserTokenWin(
         lphUserToken: LPHANDLE,
         dwSessionId: DWORD,
@@ -2395,10 +2400,24 @@ pub fn elevate(arg: &str) -> ResultType<bool> {
     )
 }
 
-pub fn run_as_system(arg: &str) -> ResultType<()> {
-    let exe = std::env::current_exe()?.to_string_lossy().to_string();
-    if impersonate_system::run_as_system(&exe, arg).is_err() {
-        bail!(format!("Failed to run {} as system", exe));
+fn run_as_system(arg: &str) -> ResultType<()> {
+    use std::os::windows::ffi::OsStrExt;
+
+    let exe = std::env::current_exe()?;
+    let session_id = get_current_process_session_id()
+        .ok_or_else(|| anyhow!("Windows session is unavailable"))?;
+    let executable: Vec<u16> = exe.as_os_str().encode_wide().chain([0]).collect();
+    let mut command: Vec<u16> = "\""
+        .encode_utf16()
+        .chain(exe.as_os_str().encode_wide())
+        .chain("\" ".encode_utf16())
+        .chain(arg.encode_utf16())
+        .chain([0])
+        .collect();
+    let error =
+        unsafe { LaunchPortableProcessWin(executable.as_ptr(), command.as_mut_ptr(), session_id) };
+    if error != 0 {
+        return Err(io::Error::from_raw_os_error(error as i32).into());
     }
     Ok(())
 }
@@ -2449,13 +2468,9 @@ pub fn elevate_or_run_as_system(is_setup: bool, is_elevate: bool, is_run_as_syst
             Ok(elevated) => {
                 if elevated {
                     if !is_run_as_system {
-                        if run_as_system(arg_run_as_system.as_str()).is_ok() {
-                            std::process::exit(0);
-                        } else {
-                            log::error!(
-                                "Failed to run as system, error {}",
-                                io::Error::last_os_error()
-                            );
+                        match run_as_system(&arg_run_as_system) {
+                            Ok(()) => std::process::exit(0),
+                            Err(error) => log::error!("Failed to run as system: {error}"),
                         }
                     }
                 } else {

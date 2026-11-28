@@ -34,7 +34,7 @@ cache="${XDG_CACHE_HOME:-$HOME/.cache}/rustviewer-fdroid"
 flutter_sdk="$cache/flutter-$flutter_version"
 baseline=$(python3 -c 'import json; print(json.load(open("vcpkg.json"))["vcpkg-configuration"]["default-registry"]["baseline"])')
 # vcpkg manifest installs remove packages outside the selected dependency graph.
-# Keep a separate root because hwcodec resolves its includes beneath VCPKG_ROOT.
+# Keep each ABI's installation independent.
 export VCPKG_ROOT="$cache/vcpkg-$baseline-$abi"
 export VCPKG_INSTALLED_ROOT="$VCPKG_ROOT/installed"
 export PATH="$flutter_sdk/bin:${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
@@ -97,26 +97,7 @@ PY
     exit 0
 fi
 
-cargo_options=()
-if [[ $features == flutter,hwcodec ]]; then
-    # hwcodec 0.7.1 otherwise selects its C++ sources using the build host OS.
-    hwcodec_rev=778df1f99597722473b29443bac22ae6c23946fe
-    hwcodec_source=$(cargo metadata --locked --offline --format-version 1 --filter-platform "$rust_target" --features "$features" |
-        python3 -c 'import json, pathlib, sys
-revision = sys.argv[1]
-source = "git+https://github.com/rustdesk-org/hwcodec#" + revision
-package = next(p for p in json.load(sys.stdin)["packages"] if p["name"] == "hwcodec" and p["source"] == source)
-print(pathlib.Path(package["manifest_path"]).parent)' "$hwcodec_rev")
-    hwcodec_stage=$(mktemp -d "$cache/hwcodec-$abi.XXXXXXXX")
-    trap 'rm -r -- "$hwcodec_stage"' EXIT
-    mkdir "$hwcodec_stage/source"
-    git -C "$hwcodec_source" archive "$hwcodec_rev" | tar -x -C "$hwcodec_stage/source"
-    git -C "$hwcodec_stage/source" apply "$PWD/res/fdroid/patches/hwcodec-android-target.patch"
-    python3 -c 'import json, sys; print("paths = " + json.dumps([sys.argv[1]], ensure_ascii=False))' \
-        "$hwcodec_stage/source" > "$hwcodec_stage/cargo.toml"
-    cargo_options+=(--config "$hwcodec_stage/cargo.toml")
-fi
-cargo ndk --platform 21 --target "$rust_target" build --release --locked --lib -p rustviewer --features "$features" "${cargo_options[@]}"
+cargo ndk --platform 21 --target "$rust_target" build --release --locked --lib -p rustviewer --features "$features"
 toolchain="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
 jni="flutter/android/app/src/main/jniLibs/$abi"
 mkdir -p "$jni"

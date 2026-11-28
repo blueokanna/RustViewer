@@ -10,6 +10,14 @@ const viewerPanelShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(28)),
 );
 
+final _actionShape = WidgetStateProperty.resolveWith<OutlinedBorder>(
+  (states) => states.contains(WidgetState.pressed)
+      ? const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        )
+      : const StadiumBorder(),
+);
+
 ThemeData viewerTheme(
   Brightness brightness, {
   required Iterable<ThemeExtension<dynamic>> extensions,
@@ -39,6 +47,13 @@ ThemeData viewerTheme(
     dialogTheme: DialogThemeData(
       backgroundColor: colors.surfaceContainerHigh,
       shape: viewerPanelShape,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: colors.surfaceContainerLow,
+      modalBackgroundColor: colors.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
     ),
     menuTheme: MenuThemeData(
       submenuIcon: const WidgetStatePropertyAll(
@@ -77,7 +92,14 @@ ThemeData viewerTheme(
       style: ElevatedButton.styleFrom(
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
-      ),
+        elevation: 0,
+      ).copyWith(shape: _actionShape),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: ButtonStyle(shape: _actionShape),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(shape: _actionShape),
     ),
     textTheme: base.textTheme.copyWith(
       titleLarge: base.textTheme.titleLarge?.copyWith(

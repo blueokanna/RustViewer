@@ -14,7 +14,7 @@ wayland_probe = []
 
 [dependencies]
 hbb_common = { path = "../hbb_common" }
-protobuf = { version = "3.7", features = ["with-bytes"] }
+protobuf.workspace = true
 # the generated protobuf code refers to `::bytes::Bytes` (tokio_bytes codegen)
 bytes = "1.10"
 tokio = { version = "1.44", features = ["full"] }
@@ -27,7 +27,7 @@ lazy_static = "1.5"
 anyhow = "1.0"
 
 [build-dependencies]
-protobuf-codegen = { version = "3.7" }
+protobuf-codegen.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # Every module the moved sources name, spelled out rather than left to feature

@@ -117,25 +117,10 @@ class HomePageState extends State<HomePage> {
                                 width: 64,
                                 height: 32,
                                 child: Center(
-                                  child: ValueListenableBuilder<double>(
-                                    valueListenable: position,
+                                  child: ViewerSelectionIcon(
+                                    position: position,
+                                    index: i,
                                     child: _pages[i].icon,
-                                    builder: (_, value, icon) {
-                                      final fill =
-                                          1.0 -
-                                          (value - i).abs().clamp(0.0, 1.0);
-                                      return IconTheme.merge(
-                                        data: IconThemeData(
-                                          fill: fill,
-                                          color: Color.lerp(
-                                            colors.onSurfaceVariant,
-                                            colors.onSecondaryContainer,
-                                            fill,
-                                          ),
-                                        ),
-                                        child: icon!,
-                                      );
-                                    },
                                   ),
                                 ),
                               ),
@@ -144,10 +129,10 @@ class HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
-            body: ViewerTabTransition(
+            body: AuroraTabDeck(
               position: position,
               index: _selectedIndex,
-              child: _pages[_selectedIndex],
+              children: List.unmodifiable(_pages),
             ),
           );
         },

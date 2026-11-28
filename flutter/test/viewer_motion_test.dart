@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:rustviewer/common.dart'
+    show CustomAlertDialog, OverlayDialogManager, OverlayKeyState;
 import 'package:rustviewer/common/viewer_motion.dart';
 import 'package:rustviewer/common/viewer_theme.dart';
 import 'package:rustviewer/common/widgets/animated_rotation_widget.dart';
@@ -152,6 +154,163 @@ void main() {
     await tester.pumpAndSettle();
     expect(pages.hasClients, isFalse);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('mobile destinations retain state through a redirected fade', (
+    tester,
+  ) async {
+    const first = SizedBox(key: ValueKey('first'));
+    const second = ColoredBox(color: Colors.blue, key: ValueKey('second'));
+    Future<void> open(int index, {bool reduced = false}) => tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: AuroraSelection(
+            index: index,
+            builder: (_, position) => AuroraTabDeck(
+              position: position,
+              index: index,
+              children: const [first, second],
+            ),
+          ),
+        ),
+      ),
+    );
+    final firstFinder = find.byWidget(first);
+    final secondFinder = find.byWidget(second);
+    await open(0);
+    final firstElement = tester.element(firstFinder);
+    final rest = tester.getTopLeft(firstFinder);
+    await open(1);
+    expect(tester.getTopLeft(secondFinder).dx, lessThan(rest.dx));
+    await tester.pump(const Duration(milliseconds: 80));
+    final during = tester.getTopLeft(firstFinder);
+    final opacity = tester
+        .widget<Opacity>(
+          find.ancestor(of: firstFinder, matching: find.byType(Opacity)),
+        )
+        .opacity;
+    await open(0);
+    expect(tester.getTopLeft(firstFinder), during);
+    expect(
+      tester
+          .widget<Opacity>(
+            find.ancestor(of: firstFinder, matching: find.byType(Opacity)),
+          )
+          .opacity,
+      opacity,
+    );
+    await open(0, reduced: true);
+    expect(tester.element(firstFinder), same(firstElement));
+    expect(tester.getTopLeft(firstFinder), rest);
+    expect(secondFinder, findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('programmatic dismissal reverses an entering dialog', (
+    tester,
+  ) async {
+    final key = OverlayKeyState();
+    final manager = OverlayDialogManager()..setOverlayState(key);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final semantics = tester.ensureSemantics();
+    var backgroundTaps = 0;
+    Future<void> showOverlay({bool reduced = false}) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: Overlay(key: key.key),
+        ),
+      ),
+    );
+    await showOverlay();
+    final background = OverlayEntry(
+      builder: (_) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          child: TextButton(
+            onPressed: () => backgroundTaps++,
+            child: const Text('Background action'),
+          ),
+        ),
+      ),
+    );
+    key.state!.insert(background);
+    addTearDown(() {
+      background.remove();
+      background.dispose();
+    });
+    final result = manager.show<int>(
+      (_, close, _) => CustomAlertDialog(
+        content: TextButton(
+          autofocus: true,
+          focusNode: focus,
+          onPressed: close,
+          child: const Text('Dialog body'),
+        ),
+      ),
+      tag: 'test',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final findDialog = find.text('Dialog body');
+    final entering = tester.getSize(findDialog);
+    expect(tester.hasRunningAnimations, isTrue);
+    expect(focus.hasFocus, isTrue);
+    final dialogSemantics = find.semantics.byLabel('Dialog body');
+    expect(dialogSemantics, findsOne);
+    final backgroundAction = find.text('Background action');
+    await tester.tap(backgroundAction, warnIfMissed: false);
+    expect(backgroundTaps, 0);
+    manager.dismissByTag('test');
+    await tester.pump();
+    expect(await result, isNull);
+    expect(manager.existing('test'), isFalse);
+    expect(tester.getSize(findDialog), entering);
+    expect(focus.hasFocus, isFalse);
+    expect(dialogSemantics, findsNothing);
+    semantics.dispose();
+    await tester.tap(backgroundAction);
+    expect(backgroundTaps, 1);
+    await showOverlay(reduced: true);
+    await tester.pumpAndSettle();
+    expect(findDialog, findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('replacing a tagged dialog keeps the new close callback', (
+    tester,
+  ) async {
+    final key = OverlayKeyState();
+    final manager = OverlayDialogManager()..setOverlayState(key);
+    await tester.pumpWidget(MaterialApp(home: Overlay(key: key.key)));
+    final first = manager.show<int>(
+      (_, _, _) => const CustomAlertDialog(content: Text('First dialog')),
+      tag: 'shared',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final second = manager.show<int>(
+      (_, close, _) => CustomAlertDialog(
+        content: TextButton(
+          onPressed: () => close(42),
+          child: const Text('OK'),
+        ),
+      ),
+      tag: 'shared',
+    );
+    await tester.pumpAndSettle();
+    expect(await first, isNull);
+    expect(find.text('First dialog'), findsNothing);
+    expect(manager.existing('shared'), isTrue);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(await second, 42);
+    expect(manager.existing('shared'), isFalse);
+    expect(find.text('OK'), findsNothing);
   });
 
   testWidgets('refresh rotation follows the reduced motion setting', (

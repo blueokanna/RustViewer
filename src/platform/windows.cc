@@ -206,7 +206,7 @@ extern "C"
     {
         BOOL bResult = FALSE;
         DWORD Id = GetLogonPid(dwSessionId, as_user);
-        if (Id == 0)
+        if (Id == 0 && as_user)
         {
             Id = GetFallbackUserPid(dwSessionId);
         }
@@ -271,6 +271,63 @@ extern "C"
                 DestroyEnvironmentBlock(lpEnvironment);
         }
         return hProcess;
+    }
+
+    // The portable launcher is already elevated by UAC but runs in the user's
+    // session. Use the token API available to that caller.
+    DWORD LaunchPortableProcessWin(LPCWSTR executable, LPWSTR command, DWORD sessionId)
+    {
+        using Handle = std::unique_ptr<void, decltype(&CloseHandle)>;
+        const DWORD processId = GetLogonPid(sessionId, FALSE);
+        if (!processId)
+            return ERROR_NOT_FOUND;
+
+        HANDLE rawCallerToken = NULL;
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &rawCallerToken))
+            return GetLastError();
+        Handle callerToken(rawCallerToken, CloseHandle);
+
+        TOKEN_PRIVILEGES debugPrivilege = {};
+        debugPrivilege.PrivilegeCount = 1;
+        debugPrivilege.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+        if (!LookupPrivilegeValueW(NULL, L"SeDebugPrivilege", &debugPrivilege.Privileges[0].Luid))
+            return GetLastError();
+        TOKEN_PRIVILEGES previousPrivileges = {};
+        DWORD previousSize = 0;
+        if (!AdjustTokenPrivileges(callerToken.get(), FALSE, &debugPrivilege,
+                                   sizeof(previousPrivileges), &previousPrivileges, &previousSize) ||
+            GetLastError() != ERROR_SUCCESS)
+            return GetLastError();
+
+        Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId), CloseHandle);
+        HANDLE rawSystemToken = NULL;
+        DWORD tokenError = ERROR_SUCCESS;
+        if (!process || !OpenProcessToken(process.get(), TOKEN_QUERY | TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY,
+                                          &rawSystemToken))
+            tokenError = GetLastError();
+        Handle systemToken(rawSystemToken, CloseHandle);
+        if (!AdjustTokenPrivileges(callerToken.get(), FALSE, &previousPrivileges, 0, NULL, NULL))
+            return GetLastError();
+        if (tokenError != ERROR_SUCCESS)
+            return tokenError;
+
+        alignas(TOKEN_USER) BYTE userBuffer[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+        DWORD userSize = 0;
+        if (!GetTokenInformation(systemToken.get(), TokenUser, userBuffer, sizeof(userBuffer), &userSize))
+            return GetLastError();
+        auto user = reinterpret_cast<const TOKEN_USER*>(userBuffer);
+        if (!IsWellKnownSid(user->User.Sid, WinLocalSystemSid))
+            return ERROR_ACCESS_DENIED;
+
+        STARTUPINFOW startup = {};
+        startup.cb = sizeof(startup);
+        PROCESS_INFORMATION child = {};
+        if (!CreateProcessWithTokenW(systemToken.get(), LOGON_WITH_PROFILE, executable, command,
+                                     0, NULL, NULL, &startup, &child))
+            return GetLastError();
+        CloseHandle(child.hThread);
+        CloseHandle(child.hProcess);
+        return ERROR_SUCCESS;
     }
 
     // Switch the current thread to the specified desktop

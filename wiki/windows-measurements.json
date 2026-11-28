@@ -5,6 +5,52 @@
     "new2",
     "old2"
   ],
+  "material_expressive_protocol_build": {
+    "archive": "1.0.0+68-material-expressive-protocol",
+    "baseline_archive": "1.0.0+68-slim",
+    "baseline_dll_sha256": "c0b6933500a2441abbfc17f109e72f68cbfdbd841d4c899c85e8dcc4c0a91d36",
+    "release_dll_sha256": "7fd0819dc53ec9d6ceda91bbfa95eb28c0e831b301abb37eb32e0ba2b777c561",
+    "evidence_directory": "rv-protocol-benchmark-jd6qj91p",
+    "conditions": "One Windows host with active F-Droid and Android emulation and an Android cross-build. Both cores used the same isolated profile and saved viewport geometry.",
+    "grid": {
+      "input": "1,000 peers, 408 px logical viewport and eight 350 ms scrolls. Both Release cores used the same baseline Flutter Profile snapshot and engine.",
+      "app_so_sha256": "029fd7db444f424f22b49cf136f5d3f6a5b00af4275ae44042185d21363e0453",
+      "engine_sha256": "062bc2428d2bc018413d799a09b6c661be7a4dea63dac7bbe4ffa4a96d4b9e5d",
+      "runs": {
+        "old1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 211828736, "rssLoaded": 229343232, "rssAfterScroll": 249180160, "frameCount": 98, "buildP95us": 50007, "rasterP95us": 5810},
+        "new1": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 206409728, "rssLoaded": 210456576, "rssAfterScroll": 229994496, "frameCount": 97, "buildP95us": 42489, "rasterP95us": 12598},
+        "new2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 210157568, "rssLoaded": 216752128, "rssAfterScroll": 254984192, "frameCount": 100, "buildP95us": 42096, "rasterP95us": 15636},
+        "old2": {"peers": 1000, "pageSize": [408.0, 48350.0], "initialCards": 15, "finalCards": 15, "rssEmpty": 209674240, "rssLoaded": 214081536, "rssAfterScroll": 231161856, "frameCount": 94, "buildP95us": 44762, "rasterP95us": 10988}
+      }
+    },
+    "http": {
+      "input": "Four warmup GETs and 64 timed loopback GETs through the production FFI. The server closed each connection after returning the same 16 KiB body. RSS was sampled after each request.",
+      "runs": {
+        "old1": {"count": 64, "elapsed_us": 298555, "p95_us": 8903, "rss_start": 265756672, "rss_max_sampled": 283627520, "rss_end": 251604992},
+        "new1": {"count": 64, "elapsed_us": 456256, "p95_us": 13718, "rss_start": 247500800, "rss_max_sampled": 248229888, "rss_end": 247652352},
+        "new2": {"count": 64, "elapsed_us": 415921, "p95_us": 14018, "rss_start": 247091200, "rss_max_sampled": 247648256, "rss_end": 246812672},
+        "old2": {"count": 64, "elapsed_us": 3342920, "p95_us": 101286, "rss_start": 254623744, "rss_max_sampled": 255639552, "rss_end": 255295488}
+      }
+    },
+    "file_transfer_session": {
+      "input": "The same peer executable and Dart FFI driver served every authenticated loopback transfer. Timing spans the request through job_done. RSS was sampled every 15 ms. Every run matched all relative paths, sizes, SHA-256 values and second-resolution modification times.",
+      "peer_sha256": "1db1b50730b6a163661a1c0c54f5dacac3de4cb625b5341840b9506efd9f164a",
+      "files_per_run": 128,
+      "bytes_per_run": 134217728,
+      "download_runs": {
+        "old1": {"elapsed_us": 7678695, "rss_start": 262070272, "rss_max_sampled": 267337728, "rss_end": 266346496, "mtime_matches": 128},
+        "new1": {"elapsed_us": 6989750, "rss_start": 258936832, "rss_max_sampled": 263213056, "rss_end": 262242304, "mtime_matches": 128},
+        "new2": {"elapsed_us": 7482094, "rss_start": 262987776, "rss_max_sampled": 268062720, "rss_end": 267370496, "mtime_matches": 128},
+        "old2": {"elapsed_us": 7805698, "rss_start": 253997056, "rss_max_sampled": 258846720, "rss_end": 258269184, "mtime_matches": 128}
+      },
+      "upload_runs": {
+        "old1": {"elapsed_us": 11094599, "rss_start": 261177344, "rss_max_sampled": 265936896, "rss_end": 265830400, "mtime_matches": 128},
+        "new1": {"elapsed_us": 10662632, "rss_start": 248033280, "rss_max_sampled": 253300736, "rss_end": 252731392, "mtime_matches": 128},
+        "new2": {"elapsed_us": 10262767, "rss_start": 260136960, "rss_max_sampled": 265048064, "rss_end": 264941568, "mtime_matches": 128},
+        "old2": {"elapsed_us": 11177617, "rss_start": 262909952, "rss_max_sampled": 268079104, "rss_end": 267354112, "mtime_matches": 128}
+      }
+    }
+  },
   "material_expressive_build": {
     "archive": "1.0.0+68-material-expressive",
     "baseline_archive": "1.0.0+68-slim",

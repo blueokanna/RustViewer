@@ -17,6 +17,10 @@ use dbus::{
 };
 
 use gstreamer as gst;
+use gstreamer::glib::{
+    self,
+    translate::{ToGlibPtr, ToGlibPtrMut},
+};
 use gstreamer::prelude::*;
 use gstreamer_app::AppSink;
 
@@ -236,12 +240,12 @@ fn get_res(capturable: PipeWireCapturable) -> Result<(usize, usize), Box<dyn Err
         .try_pull_sample(gst::ClockTime::from_mseconds(300))
     {
         let cap = sample
-            .get_caps()
+            .caps()
             .ok_or("Failed get caps")?
-            .get_structure(0)
+            .structure(0)
             .ok_or("Failed to get structure")?;
-        let w: i32 = cap.get_value("width")?.get_some()?;
-        let h: i32 = cap.get_value("height")?.get_some()?;
+        let w: i32 = cap.get("width")?;
+        let h: i32 = cap.get("height")?;
         let w = w as usize;
         let h = h as usize;
         Ok((w, h))
@@ -268,24 +272,50 @@ pub struct PipeWireRecorder {
 // broken, so the tag does not claim which. Only the name travels to the peer -- it is what
 // says which package to look at -- and the factory's own error stays here in the log.
 fn gst_element(name: &str) -> ResultType<gst::Element> {
-    gst::ElementFactory::make(name, None).map_err(|e| {
+    gst::ElementFactory::make(name).build().map_err(|e| {
         error!("Failed to create GStreamer element {}: {}", name, e);
         anyhow!(stage_err("gst-plugin", "unavailable", name))
     })
 }
 
+// PipeWire plugins come from the host. Keep property mismatches fallible across plugin versions.
+fn set_gst_property(element: &gst::Element, name: &str, mut value: glib::Value) -> ResultType<()> {
+    let property = element
+        .find_property(name)
+        .ok_or_else(|| anyhow!("{} has no property {name}", element.type_()))?;
+    let flags = property.flags();
+    if !flags.contains(glib::ParamFlags::WRITABLE)
+        || flags.contains(glib::ParamFlags::CONSTRUCT_ONLY)
+        || value.type_() != property.value_type()
+    {
+        return Err(anyhow!("{} rejected property {name}", element.type_()));
+    }
+    // GLib validates the owned value against the property spec and may adjust it in place.
+    let changed = unsafe {
+        glib::gobject_ffi::g_param_value_validate(
+            property.to_glib_none().0,
+            value.to_glib_none_mut().0,
+        )
+    } != 0;
+    if changed && !flags.contains(glib::ParamFlags::LAX_VALIDATION) {
+        return Err(anyhow!("{} rejected value for {name}", element.type_()));
+    }
+    element.set_property_from_value(name, &value);
+    Ok(())
+}
+
 impl PipeWireRecorder {
     pub fn new(capturable: PipeWireCapturable) -> ResultType<Self> {
-        let pipeline = gst::Pipeline::new(None);
+        let pipeline = gst::Pipeline::new();
 
         let src = gst_element("pipewiresrc")?;
-        src.set_property("fd", &capturable.fd.as_raw_fd())?;
-        src.set_property("path", &format!("{}", capturable.path))?;
-        src.set_property("keepalive_time", &1_000.as_raw_fd())?;
+        set_gst_property(&src, "fd", capturable.fd.as_raw_fd().into())?;
+        set_gst_property(&src, "path", capturable.path.to_string().into())?;
+        set_gst_property(&src, "keepalive-time", 1_000i32.into())?;
 
         // For some reason pipewire blocks on destruction of AppSink if this is not set to true,
         // see: https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/982
-        src.set_property("always-copy", &true)?;
+        set_gst_property(&src, "always-copy", true.into())?;
 
         // COSMIC/Wayland fix: insert videoconvert between pipewiresrc and appsink.
         // xdg-desktop-portal-cosmic's modifier negotiation fails when the downstream
@@ -296,25 +326,28 @@ impl PipeWireRecorder {
         let convert = gst_element("videoconvert")?;
 
         let sink = gst_element("appsink")?;
-        sink.set_property("drop", &true)?;
-        sink.set_property("max-buffers", &1u32)?;
 
-        pipeline.add_many(&[&src, &convert, &sink])?;
+        pipeline.add_many([&src, &convert, &sink])?;
         src.link(&convert)?;
         convert.link(&sink)?;
 
         let appsink = sink
             .dynamic_cast::<AppSink>()
             .map_err(|_| GStreamerError("Sink element is expected to be an appsink!".into()))?;
-        let mut caps = gst::Caps::new_empty();
-        caps.merge_structure(gst::structure::Structure::new(
-            "video/x-raw",
-            &[("format", &"BGRx")],
-        ));
-        caps.merge_structure(gst::structure::Structure::new(
-            "video/x-raw",
-            &[("format", &"RGBx")],
-        ));
+        appsink.set_drop(true);
+        appsink.set_max_buffers(1);
+        let caps = gst::Caps::builder_full()
+            .structure(
+                gst::Structure::builder("video/x-raw")
+                    .field("format", "BGRx")
+                    .build(),
+            )
+            .structure(
+                gst::Structure::builder("video/x-raw")
+                    .field("format", "RGBx")
+                    .build(),
+            )
+            .build();
         appsink.set_caps(Some(&caps));
 
         // [Workaround]
@@ -333,7 +366,7 @@ impl PipeWireRecorder {
         if is_server_running() {
             // Wait for the state change to actually complete before proceeding.
             // The 2000ms timeout for pipeline state change was chosen based on empirical testing.
-            let state_change = pipeline.get_state(gst::ClockTime::from_mseconds(2000));
+            let state_change = pipeline.state(gst::ClockTime::from_mseconds(2000));
             match state_change {
                 (Ok(_), gst::State::Playing, _) => {
                     debug!(
@@ -372,25 +405,22 @@ impl Recorder for PipeWireRecorder {
             .try_pull_sample(gst::ClockTime::from_mseconds(timeout_ms))
         {
             let cap = sample
-                .get_caps()
+                .caps()
                 .ok_or("Failed get caps")?
-                .get_structure(0)
+                .structure(0)
                 .ok_or("Failed to get structure")?;
-            let w: i32 = cap.get_value("width")?.get_some()?;
-            let h: i32 = cap.get_value("height")?.get_some()?;
+            let w: i32 = cap.get("width")?;
+            let h: i32 = cap.get("height")?;
             let w = w as usize;
             let h = h as usize;
-            self.pix_fmt = cap
-                .get::<&str>("format")?
-                .ok_or("Failed to get pixel format")?
-                .to_string();
+            self.pix_fmt = cap.get::<&str>("format")?.to_string();
 
             let buf = sample
-                .get_buffer_owned()
+                .buffer_owned()
                 .ok_or_else(|| GStreamerError("Failed to get owned buffer.".into()))?;
             let mut crop = buf
-                .get_meta::<gstreamer_video::VideoCropMeta>()
-                .map(|m| m.get_rect());
+                .meta::<gstreamer_video::VideoCropMeta>()
+                .map(|m| m.rect());
             // only crop if necessary
             if Some((0, 0, w as u32, h as u32)) == crop {
                 crop = None;
@@ -401,7 +431,7 @@ impl Recorder for PipeWireRecorder {
             if let Err(..) = crate::would_block_if_equal(&mut self.saved_raw_data, buf.as_slice()) {
                 return Ok(PixelProvider::NONE);
             }
-            let buf_size = buf.get_size();
+            let buf_size = buf.size();
             // BGRx is 4 bytes per pixel
             if buf_size != (w * h * 4) {
                 // for some reason the width and height of the caps do not guarantee correct buffer
@@ -470,7 +500,7 @@ impl Drop for PipeWireRecorder {
             warn!("Failed to stop GStreamer pipeline: {}.", err);
         }
         // Wait for state change to complete to avoid races during PipeWire teardown.
-        let _ = self.pipeline.get_state(gst::ClockTime::from_mseconds(2000));
+        let _ = self.pipeline.state(gst::ClockTime::from_mseconds(2000));
     }
 }
 

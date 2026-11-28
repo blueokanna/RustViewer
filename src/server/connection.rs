@@ -65,8 +65,10 @@ use std::{
         mpsc as std_mpsc,
     },
 };
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-use system_shutdown;
+#[cfg(target_os = "linux")]
+use crate::platform::linux::power;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use system_shutdown as power;
 #[cfg(target_os = "windows")]
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 
@@ -3868,12 +3870,12 @@ impl Connection {
                         if self.restart {
                             // force_reboot, not work on linux vm and macos 14
                             #[cfg(any(target_os = "linux", target_os = "windows"))]
-                            match system_shutdown::force_reboot() {
+                            match power::force_reboot() {
                                 Ok(_) => log::info!("Restart by the peer"),
                                 Err(e) => log::error!("Failed to restart: {}", e),
                             }
                             #[cfg(any(target_os = "linux", target_os = "macos"))]
-                            match system_shutdown::reboot() {
+                            match power::reboot() {
                                 Ok(_) => log::info!("Restart by the peer"),
                                 Err(e) => log::error!("Failed to restart: {}", e),
                             }

@@ -124,6 +124,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if target_os == "android" {
         build_android_ifaddrs();
+        // Reject native archives that import symbols newer than the NDK target.
+        println!("cargo:rustc-link-arg-cdylib=-Wl,--no-undefined");
     }
     println!("cargo:rerun-if-changed=build.rs");
     Ok(())

@@ -16,14 +16,15 @@
 | --- | --- | --- |
 | `RUSTVIEWER_RENDEZVOUS_SERVER` | 编译 Rust 核心时的环境变量 | 默认会合主机，可含端口 |
 | `RUSTVIEWER_RENDEZVOUS_KEY` | Rust 构建环境 | 对应服务器的公钥 |
+| `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN` | Rust 构建环境 | 参与 API 路由判断的公共服务域名 |
 | `RUSTVIEWER_RELEASE_REPOSITORY` | Rust 构建环境 | 发现发行包使用的 GitHub `所有者/仓库名` |
 | `RUSTVIEWER_DOCS_URL` | Rust 构建环境 | 文档首页的 HTTPS 地址 |
 | `RUSTVIEWER_WAYLAND_KEYBOARD_HELP_URL` | Flutter 的 `--dart-define` | Wayland 键盘授权对话框所链接的 HTTPS 帮助页 |
 
-服务器端口、构建说明、归档包和实测数据见[项目说明](../README-ZH.md)。
+项目说明提供构建步骤和验证命令。[项目说明](../README-ZH.md)
 
 ## 保留已有配置升级
 
 升级时保留 TOML 配置和对端配置文件。RustViewer 可以读取已有选项、加密通讯录和可信设备记录。未完成的传输应把 `.download` 和 `.digest` 保留在目标文件旁边。接收端核对源文件大小和修改时间后，才会提示是否续传。
 
-Windows x64 便携 EXE、MSI 和 Android ARM64 未签名 Release APK 均已归档到对应平台的 `1.0.0+68-slim` 目录。APK 供发行方签名。README 列有各个包的 SHA-256。[安装包与实测结果](../README-ZH.md#依赖精简构建-10068) · [Android Debug 和 Profile 测试包](../README-ZH.md#10068-配置与-ipc-构建)
+历史安装包与对应的验证结果见原生依赖记录。[验证历史](native-sources.md)

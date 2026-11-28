@@ -366,7 +366,7 @@ Description: RustViewer remote desktop client
     file.close()
 
 
-# libdrmtap is fetched at build time from the rustdesk-org fork at a pinned
+# libdrmtap is fetched at build time from its upstream repository at a pinned
 # commit — the same way rustviewer sources its other native build deps (vcpkg,
 # flutter_rust_bridge, ...), rather than carrying a git submodule. It is the ONLY
 # pin for the drm backend: rustviewer dlopens this .so at runtime and does not depend on
@@ -377,7 +377,7 @@ Description: RustViewer remote desktop client
 # build_libdrmtap_so(). This is the SINGLE source of truth for the pin, deliberately not duplicated in
 # any workflow, so a bump is one edit here (plus the informational version comment in
 # libs/scrap/Cargo.toml). This commit is libdrmtap v0.5.6.
-LIBDRMTAP_REPO_PINNED = 'https://github.com/rustdesk-org/libdrmtap'
+LIBDRMTAP_REPO_PINNED = 'https://github.com/fxd0h/libdrmtap'
 LIBDRMTAP_SHA_PINNED = '49b204f275af1a2d6dfead94effb4036c7d50a3a'
 LIBDRMTAP_REPO = os.environ.get('DRMTAP_REPO', LIBDRMTAP_REPO_PINNED)
 LIBDRMTAP_SHA = os.environ.get('DRMTAP_SHA', LIBDRMTAP_SHA_PINNED)
@@ -457,7 +457,7 @@ def _single_real_so(paths, where):
 
 
 def build_libdrmtap_so():
-    # Build libdrmtap.so from the rustdesk-org fork, fetched at the pinned LIBDRMTAP_SHA. The
+    # Build libdrmtap.so from the pinned LIBDRMTAP_SHA. The
     # pivot dlopen-s this .so in-process in the root service (which already holds
     # CAP_SYS_ADMIN) — no setcap helper, no privileged child. Only the shared
     # library target is built (the source also carries a helper binary we do not
@@ -521,7 +521,7 @@ def build_libdrmtap_so():
         # this the library still carries the fallback: a fork/exec that walks six hardcoded paths,
         # two of them under /usr/local, and execs the first that passes access(X_OK) with no check
         # of its owner or mode -- inside the ROOT process. The option compiles that path out
-        # entirely. Requested by the maintainer on rustdesk#16242.
+        # entirely.
         system2(f'meson setup "{build_dir}" "{src}" --buildtype=release -Dhelper=disabled')
     else:
         system2(f'meson configure "{build_dir}" -Dhelper=disabled')

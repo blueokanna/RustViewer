@@ -1032,10 +1032,7 @@ class _PinMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(
       () => _IconMenuButton(
-        icon: Icon(
-          state.pin ? Symbols.keep : Symbols.keep_off,
-          fill: state.pin ? 1 : 0,
-        ),
+        icon: Icon(state.pin ? Symbols.keep : Symbols.keep_off),
         tooltip: state.pin ? 'Unpin Toolbar' : 'Pin Toolbar',
         onPressed: state.switchPin,
         selected: state.pin,
@@ -3217,14 +3214,31 @@ class _IconMenuButton extends StatelessWidget {
         SizedBox(
           width: width ?? _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
-          child: MenuItemButton(
-            style: _ToolbarTheme.iconButtonStyle(
-              context,
-              selection: selected ? 1 : 0,
-              destructive: destructive,
+          child: AuroraSelection(
+            index: selected ? 1 : 0,
+            builder: (_, progress) => ValueListenableBuilder<double>(
+              valueListenable: progress,
+              child: Center(child: icon),
+              builder: (context, value, child) {
+                final selection = value.clamp(0.0, 1.0);
+                return MenuItemButton(
+                  style: _ToolbarTheme.iconButtonStyle(
+                    context,
+                    selection: selection,
+                    destructive: destructive,
+                    animateStyle: false,
+                  ),
+                  onPressed: onPressed,
+                  child: IconTheme.merge(
+                    data: IconThemeData(
+                      fill: selection,
+                      weight: 400 + 100 * selection,
+                    ),
+                    child: child!,
+                  ),
+                );
+              },
             ),
-            onPressed: onPressed,
-            child: Center(child: icon),
           ),
         ).marginSymmetric(
           horizontal: hMargin ?? _ToolbarTheme.buttonHMargin,
@@ -3296,7 +3310,10 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
               menuChildren: menuChildren,
               child: Center(
                 child: IconTheme.merge(
-                  data: IconThemeData(fill: selection),
+                  data: IconThemeData(
+                    fill: selection,
+                    weight: 400 + 100 * selection,
+                  ),
                   child: icon!,
                 ),
               ),

@@ -484,20 +484,13 @@ typedef DialogBuilder = CustomAlertDialog Function(
 
 class Dialog<T> {
   OverlayEntry? entry;
-  Completer<T?> completer = Completer<T?>();
+  final completer = Completer<T?>();
 
-  Dialog();
-
-  void complete(T? res) {
-    try {
-      if (!completer.isCompleted) {
-        completer.complete(res);
-      }
-    } catch (e) {
-      debugPrint("Dialog complete catch error: $e");
-    } finally {
-      entry?.remove();
-    }
+  void remove() {
+    final overlayEntry = entry;
+    entry = null;
+    overlayEntry?.remove();
+    overlayEntry?.dispose();
   }
 }
 
@@ -512,7 +505,7 @@ class OverlayKeyState {
 }
 
 class OverlayDialogManager {
-  final Map<String, Dialog> _dialogs = {};
+  final Map<String, VoidCallback> _dialogs = {};
   var _overlayKeyState = OverlayKeyState();
   int _tagCount = 0;
 
@@ -538,17 +531,13 @@ class OverlayDialogManager {
   }
 
   void dismissAll() {
-    _dialogs.forEach((key, value) {
-      value.complete(null);
-      BackButtonInterceptor.removeByName(key);
-    });
-    _dialogs.clear();
+    for (final dismiss in _dialogs.values.toList()) {
+      dismiss();
+    }
   }
 
   void dismissByTag(String tag) {
-    _dialogs[tag]?.complete(null);
-    _dialogs.remove(tag);
-    BackButtonInterceptor.removeByName(tag);
+    _dialogs[tag]?.call();
   }
 
   Future<T?> show<T>(DialogBuilder builder,
@@ -573,19 +562,27 @@ class OverlayDialogManager {
       _tagCount++;
     }
 
+    dismissByTag(dialogTag);
     final dialog = Dialog<T>();
-    _dialogs[dialogTag] = dialog;
 
-    close([res]) {
+    var closing = false;
+    void close([Object? result]) {
+      if (closing) return;
+      final entry = dialog.entry;
+      if (entry == null) return;
+      final response = result as T?;
+      closing = true;
       _dialogs.remove(dialogTag);
-      try {
-        dialog.complete(res);
-      } catch (e) {
-        debugPrint("Dialog complete catch error: $e");
-      }
       BackButtonInterceptor.removeByName(dialogTag);
+      dialog.completer.complete(response);
+      if (useAnimation && entry.mounted) {
+        entry.markNeedsBuild();
+      } else {
+        dialog.remove();
+      }
     }
 
+    _dialogs[dialogTag] = close;
     dialog.entry = OverlayEntry(builder: (context) {
       bool innerClicked = false;
       final barrier = Theme.of(context).brightness == Brightness.light
@@ -598,7 +595,8 @@ class OverlayDialogManager {
         );
       });
       return Listener(
-          behavior: HitTestBehavior.opaque,
+          behavior:
+              closing ? HitTestBehavior.deferToChild : HitTestBehavior.opaque,
           onPointerUp: (_) {
             if (!innerClicked && clickMaskDismiss) {
               close();
@@ -606,16 +604,22 @@ class OverlayDialogManager {
             innerClicked = false;
           },
           child: useAnimation
-              ? AuroraEntrance(builder: (context, progress) {
-                  return ValueListenableBuilder<double>(
-                    valueListenable: progress,
-                    child: content,
-                    builder: (_, value, child) => ColoredBox(
-                      color: Color.lerp(Colors.transparent, barrier, value)!,
-                      child: ViewerMotion.surface(child, value),
-                    ),
-                  );
-                })
+              ? AuroraEntrance(
+                  visible: !closing,
+                  onDismissed: dialog.remove,
+                  builder: (context, progress) {
+                    return ValueListenableBuilder<double>(
+                      valueListenable: progress,
+                      child: content,
+                      builder: (_, value, child) => ColoredBox(
+                        color: barrier.withValues(
+                          alpha: barrier.a * value.clamp(0.0, 1.0),
+                        ),
+                        child: ViewerMotion.surface(child, value),
+                      ),
+                    );
+                  },
+                )
               : ColoredBox(color: barrier, child: content));
     });
     overlayState.insert(dialog.entry!);

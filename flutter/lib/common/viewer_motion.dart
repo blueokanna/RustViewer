@@ -10,9 +10,7 @@ class ViewerMotion extends PageTransitionsBuilder {
   static const duration = Durations.medium2;
   static const curve = Easing.emphasizedDecelerate;
   static Duration interaction(BuildContext context) =>
-      MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : Durations.short4;
+      enabled(context) ? Durations.short4 : Duration.zero;
   static bool enabled(BuildContext context) =>
       !MediaQuery.disableAnimationsOf(context) &&
       TickerMode.valuesOf(context).enabled;
@@ -53,6 +51,7 @@ class ViewerMotion extends PageTransitionsBuilder {
   ) {
     if (!enabled(context)) return child;
     return SlideTransition(
+      textDirection: Directionality.of(context),
       position: secondaryAnimation.drive(
         Tween(
           begin: Offset.zero,
@@ -60,13 +59,17 @@ class ViewerMotion extends PageTransitionsBuilder {
         ).chain(CurveTween(curve: curve)),
       ),
       child: SlideTransition(
+        textDirection: Directionality.of(context),
         position: animation.drive(
           Tween(
             begin: const Offset(.07, 0),
             end: Offset.zero,
           ).chain(CurveTween(curve: curve)),
         ),
-        child: child,
+        child: FadeTransition(
+          opacity: animation.drive(CurveTween(curve: const Interval(0, .55))),
+          child: child,
+        ),
       ),
     );
   }
@@ -246,8 +249,15 @@ class _AuroraSelectionState extends State<AuroraSelection> {
 /// Shares the scheduler with selections while the enclosing overlay owns its
 /// focus, hit testing and removal.
 class AuroraEntrance extends StatefulWidget {
-  const AuroraEntrance({super.key, required this.builder});
+  const AuroraEntrance({
+    super.key,
+    this.visible = true,
+    this.onDismissed,
+    required this.builder,
+  });
 
+  final bool visible;
+  final VoidCallback? onDismissed;
   final Widget Function(BuildContext, ValueListenable<double>) builder;
 
   @override
@@ -255,21 +265,195 @@ class AuroraEntrance extends StatefulWidget {
 }
 
 class _AuroraEntranceState extends State<AuroraEntrance> {
-  final _progress = AuroraProgress(0);
+  late final _progress = AuroraProgress(0)..addListener(_notifyDismissed);
+  bool _dismissed = false;
+
+  void _notifyDismissed() {
+    if (widget.visible || _progress.value != 0 || _progress.isMoving) return;
+    // Also handles an immediate dismissal during an accessibility change.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          !_dismissed &&
+          !widget.visible &&
+          !_progress.isMoving &&
+          _progress.value == 0) {
+        _dismissed = true;
+        widget.onDismissed?.call();
+      }
+    });
+  }
+
+  void _update() {
+    if (widget.visible) _dismissed = false;
+    _progress.moveTo(
+      widget.visible ? 1 : 0,
+      animate: ViewerMotion.enabled(context),
+    );
+    _notifyDismissed();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _progress.moveTo(1, animate: ViewerMotion.enabled(context));
+    _update();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _progress);
+  void didUpdateWidget(AuroraEntrance oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.visible != widget.visible) _update();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !widget.visible,
+    child: ExcludeFocus(
+      excluding: !widget.visible,
+      child: ExcludeSemantics(
+        excluding: !widget.visible,
+        child: widget.builder(context, _progress),
+      ),
+    ),
+  );
 
   @override
   void dispose() {
     _progress.dispose();
     super.dispose();
+  }
+}
+
+/// Keeps visited destinations mounted so a change of tabs can animate both
+/// surfaces without discarding scroll positions or form state.
+class AuroraTabDeck extends StatefulWidget {
+  const AuroraTabDeck({
+    super.key,
+    required this.position,
+    required this.index,
+    required this.children,
+  });
+
+  final ValueListenable<double> position;
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<AuroraTabDeck> createState() => _AuroraTabDeckState();
+}
+
+class _AuroraTabDeckState extends State<AuroraTabDeck> {
+  Type get _active => widget.children[widget.index].runtimeType;
+  late final _visibility = {_active: AuroraProgress(1)};
+
+  void _updateVisibility() {
+    final animate = ViewerMotion.enabled(context);
+    final active = _active;
+    _visibility.putIfAbsent(active, () => AuroraProgress(0));
+    for (final entry in _visibility.entries) {
+      entry.value.moveTo(entry.key == active ? 1 : 0, animate: animate);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _updateVisibility();
+  }
+
+  @override
+  void didUpdateWidget(AuroraTabDeck oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _updateVisibility();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final (index, page) in widget.children.indexed)
+          if (_visibility[page.runtimeType] case final visibility?)
+            ListenableBuilder(
+              key: ValueKey(page.runtimeType),
+              listenable: Listenable.merge([widget.position, visibility]),
+              child: RepaintBoundary(child: page),
+              builder: (_, child) {
+                final selected = index == widget.index;
+                final opacity = visibility.value.clamp(0.0, 1.0);
+                final offset = (index - widget.position.value).clamp(-1.0, 1.0);
+                return Offstage(
+                  offstage: !selected && opacity == 0,
+                  child: TickerMode(
+                    enabled: selected,
+                    child: ExcludeFocus(
+                      excluding: !selected,
+                      child: ExcludeSemantics(
+                        excluding: !selected,
+                        child: IgnorePointer(
+                          ignoring: !selected,
+                          child: Opacity(
+                            opacity: opacity,
+                            child: Transform.translate(
+                              offset: Offset(direction * offset * 22, 0),
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final progress in _visibility.values) {
+      progress.dispose();
+    }
+    super.dispose();
+  }
+}
+
+/// Morphs the glyph and its color with the same progress as the indicator.
+class ViewerSelectionIcon extends StatelessWidget {
+  const ViewerSelectionIcon({
+    super.key,
+    required this.position,
+    required this.index,
+    required this.child,
+  });
+
+  final ValueListenable<double> position;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<double>(
+      valueListenable: position,
+      child: child,
+      builder: (_, value, icon) {
+        final selected = 1 - (value - index).abs().clamp(0.0, 1.0);
+        return IconTheme.merge(
+          data: IconThemeData(
+            fill: selected,
+            weight: 400 + selected * 100,
+            color: Color.lerp(
+              colors.onSurfaceVariant,
+              colors.onSecondaryContainer,
+              selected,
+            ),
+          ),
+          child: icon!,
+        );
+      },
+    );
   }
 }
 

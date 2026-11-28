@@ -34,6 +34,7 @@ use std::{
 };
 use terminfo::{capability as cap, Database};
 
+pub(crate) mod power;
 mod wallpaper;
 pub use wallpaper::WallPaperRemover;
 
@@ -2581,16 +2582,12 @@ impl Drop for SessionIdleInhibit {
     }
 }
 
-pub struct WakeLock(Option<keepawake::KeepAwake>, Option<SessionIdleInhibit>);
+pub struct WakeLock(Option<power::LogindInhibit>, Option<SessionIdleInhibit>);
 
 impl WakeLock {
     pub fn new(display: bool, idle: bool, sleep: bool) -> Self {
         let system = if idle || sleep {
-            keepawake::Builder::default()
-                .display(false)
-                .idle(idle)
-                .sleep(sleep)
-                .create()
+            power::LogindInhibit::new(idle, sleep)
                 .inspect_err(|err| log::info!("wakelock: logind could not take the inhibit ({err})"))
                 .ok()
         } else {
