@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' as material;
 import 'package:flutter/material.dart' hide showMenu;
 
 import '../viewer_motion.dart';
+import '../viewer_symbols.dart';
 import '../viewer_theme.dart';
 
 export 'package:flutter/material.dart'
@@ -57,6 +58,55 @@ class ViewerPopupMenuButton<T> extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     popUpAnimationStyle: _animationStyle(context),
   );
+}
+
+class ViewerMenuIconButton extends StatelessWidget {
+  const ViewerMenuIconButton({
+    super.key,
+    required this.tooltip,
+    required this.onOpen,
+    this.compact = false,
+  });
+
+  final String tooltip;
+  final ValueChanged<RelativeRect> onOpen;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() {
+      final button = context.findRenderObject()! as RenderBox;
+      final overlay =
+          Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+      final bounds = Rect.fromPoints(
+        button.localToGlobal(
+          button.size.bottomLeft(Offset.zero),
+          ancestor: overlay,
+        ),
+        button.localToGlobal(
+          button.size.bottomRight(Offset.zero),
+          ancestor: overlay,
+        ),
+      );
+      onOpen(RelativeRect.fromRect(bounds, Offset.zero & overlay.size));
+    }
+
+    const icon = Icon(Symbols.more_vert);
+    if (compact) {
+      return IconButton.filledTonal(
+        tooltip: tooltip,
+        icon: icon,
+        onPressed: open,
+        iconSize: 18,
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(28),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      );
+    }
+    return IconButton(tooltip: tooltip, onPressed: open, icon: icon);
+  }
 }
 
 AnimationStyle _animationStyle(BuildContext context) {

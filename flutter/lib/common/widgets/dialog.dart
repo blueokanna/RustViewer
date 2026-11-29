@@ -20,6 +20,7 @@ import 'package:rustviewer/utils/http_service.dart' as http;
 
 import '../../common.dart';
 import '../../models/model.dart';
+import '../viewer_theme.dart';
 import 'address_book.dart';
 
 void clientClose(SessionID sessionId, FFI ffi) async {
@@ -1173,9 +1174,6 @@ void showRequestElevationDialog(
     }
   }
 
-  // TODO get from theme
-  final double fontSizeNote = 13.00;
-
   Widget OptionRequestPermissions = Obx(
     () => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1199,7 +1197,7 @@ void showRequestElevationDialog(
               ).marginOnly(bottom: 10),
               Text(
                 translate('Choose this if the remote account is administrator'),
-                style: TextStyle(fontSize: fontSizeNote),
+                style: const TextStyle(fontSize: 13),
               ),
             ],
           ).marginOnly(top: 3),
@@ -1231,28 +1229,33 @@ void showRequestElevationDialog(
     ),
   );
 
-  Widget UacNote = Container(
-    padding: EdgeInsets.fromLTRB(10, 8, 8, 8),
-    decoration: BoxDecoration(
-      color: MyTheme.currentThemeMode() == ThemeMode.dark
-          ? Color.fromARGB(135, 87, 87, 90)
-          : Colors.grey[100],
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Colors.grey),
-    ),
-    child: Row(
-      children: [
-        Icon(Symbols.info, size: 20).marginOnly(right: 10),
-        Expanded(
-          child: Text(
-            translate('still_click_uac_tip'),
-            style: TextStyle(
-                fontSize: fontSizeNote, fontWeight: FontWeight.normal),
+  final uacNote = Builder(builder: (context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: ShapeDecoration(
+        color: colors.surfaceContainerHighest,
+        shape: viewerSmallShape.copyWith(
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Symbols.info, size: 20, color: colors.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              translate('still_click_uac_tip'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
           ),
-        )
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  });
 
   var content = Obx(
     () => Column(
@@ -1263,7 +1266,7 @@ void showRequestElevationDialog(
           offstage: 'logon' != groupValue.value,
           child: Column(
             children: [
-              UacNote.marginOnly(bottom: 10),
+              uacNote.marginOnly(bottom: 10),
               DialogTextField(
                 controller: userController,
                 title: translate('Username'),
@@ -1547,9 +1550,6 @@ Widget buildNoteTextField({
     textInputAction: TextInputAction.newline,
     decoration: InputDecoration(
       hintText: translate('input note here'),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
       contentPadding: EdgeInsets.all(12),
     ),
     minLines: 5,

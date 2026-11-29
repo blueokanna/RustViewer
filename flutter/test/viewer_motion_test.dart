@@ -775,6 +775,36 @@ void main() {
     expect(cancels, 1);
   });
 
+  testWidgets('compact menu button opens at the same anchor by key and tap', (
+    tester,
+  ) async {
+    final anchors = <RelativeRect>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: popup.ViewerMenuIconButton(
+              tooltip: 'More',
+              compact: true,
+              onOpen: anchors.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    final button = find.byType(IconButton);
+    final bounds = tester.getRect(button);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.tap(button);
+
+    expect(anchors, hasLength(2));
+    expect(anchors.first.left, bounds.left);
+    expect(anchors.first.top, bounds.bottom);
+    expect(anchors.last, anchors.first);
+  });
+
   test('light and dark themes use the same route motion and Material 3', () {
     for (final brightness in Brightness.values) {
       final theme = viewerTheme(

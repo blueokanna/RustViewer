@@ -7,7 +7,6 @@ import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common/formatter/id_formatter.dart';
 import 'package:rustviewer/common/hbbs/hbbs.dart';
-import 'package:rustviewer/common/widgets/peer_card.dart';
 import 'package:rustviewer/common/widgets/peers_view.dart';
 import 'package:rustviewer/consts.dart';
 import 'package:rustviewer/desktop/widgets/popup_menu.dart';
@@ -36,7 +35,6 @@ class AddressBook extends StatefulWidget {
 }
 
 class _AddressBookState extends State<AddressBook> {
-  var menuPos = RelativeRect.fill;
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -230,14 +228,11 @@ class _AddressBookState extends State<AddressBook> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(translate('Tags')),
-        Listener(
-            onPointerDown: (e) {
-              final x = e.position.dx;
-              final y = e.position.dy;
-              menuPos = RelativeRect.fromLTRB(x, y, x, y);
-            },
-            onPointerUp: (_) => _showMenu(menuPos),
-            child: build_more(context, invert: true)),
+        mod_menu.ViewerMenuIconButton(
+          tooltip: translate('More'),
+          compact: true,
+          onOpen: _showMenu,
+        ),
       ],
     );
   }

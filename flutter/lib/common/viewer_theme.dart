@@ -153,6 +153,11 @@ ThemeData viewerTheme(
       fillColor: colors.surfaceContainerHighest,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      // The supported Flutter SDK still defaults to the 2023 indicator.
+      // ignore: deprecated_member_use
+      year2023: false,
+    ),
     tooltipTheme: const TooltipThemeData(
       waitDuration: Duration(milliseconds: 500),
     ),

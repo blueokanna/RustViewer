@@ -125,7 +125,6 @@ class _PeerOutlinePainter extends CustomPainter {
 /// State for the connection page.
 class _PeerCardState extends State<_PeerCard>
     with AutomaticKeepAliveClientMixin {
-  var _menuPos = RelativeRect.fill;
   static const _cardRadius = 24.0;
   static const _tileRadius = 12.0;
   bool _menuOpen = false;
@@ -453,17 +452,10 @@ class _PeerCardState extends State<_PeerCard>
             : Icon(Symbols.check_box_outline_blank),
       );
     } else {
-      return InkWell(
-          child: const Padding(
-              padding: EdgeInsets.all(12), child: Icon(Symbols.more_vert)),
-          onTapDown: (e) {
-            final x = e.globalPosition.dx;
-            final y = e.globalPosition.dy;
-            _menuPos = RelativeRect.fromLTRB(x, y, x, y);
-          },
-          onTap: () {
-            _showPeerMenu(peer.id);
-          });
+      return mod_menu.ViewerMenuIconButton(
+        tooltip: translate('More'),
+        onOpen: _showPeerMenu,
+      );
     }
   }
 
@@ -489,18 +481,13 @@ class _PeerCardState extends State<_PeerCard>
         return icon.marginOnly(right: right);
       }
     } else {
-      return _actionMore(peer);
+      return mod_menu.ViewerMenuIconButton(
+        tooltip: translate('More'),
+        compact: true,
+        onOpen: _showPeerMenu,
+      );
     }
   }
-
-  Widget _actionMore(Peer peer) => Listener(
-      onPointerDown: (e) {
-        final x = e.position.dx;
-        final y = e.position.dy;
-        _menuPos = RelativeRect.fromLTRB(x, y, x, y);
-      },
-      onPointerUp: (_) => _showPeerMenu(peer.id),
-      child: build_more(context));
 
   bool _shouldBuildPasswordIcon(Peer peer) {
     if (gFFI.peerTabModel.currentTab != PeerTabIndex.ab.index) return false;
@@ -510,7 +497,7 @@ class _PeerCardState extends State<_PeerCard>
 
   /// Show the peer menu and handle user's choice.
   /// User might remove the peer or send a file to the peer.
-  void _showPeerMenu(String id) async {
+  void _showPeerMenu(RelativeRect position) async {
     if (_menuOpen) return;
     _menuOpen = true;
     updateKeepAlive();
@@ -518,7 +505,7 @@ class _PeerCardState extends State<_PeerCard>
       final items = await widget.popupMenuEntryBuilder(context);
       if (!mounted) return;
       await mod_menu.showMenu(
-          context: context, position: _menuPos, items: items, elevation: 8);
+          context: context, position: position, items: items, elevation: 8);
     } finally {
       _menuOpen = false;
       if (mounted) updateKeepAlive();
@@ -1504,32 +1491,6 @@ Widget getOnline(double rightPadding, bool online) {
               color: online ? Colors.green : Theme.of(context).colorScheme.outline,
             ),
           )));
-}
-
-Widget build_more(BuildContext context, {bool invert = false}) {
-  final RxBool hover = false.obs;
-  return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () {},
-      onHover: (value) => hover.value = value,
-      child: Obx(() => CircleAvatar(
-          radius: 14,
-          backgroundColor: hover.value
-              ? (invert
-                  ? Theme.of(context).colorScheme.background
-                  : Theme.of(context).scaffoldBackgroundColor)
-              : (invert
-                  ? Theme.of(context).scaffoldBackgroundColor
-                  : Theme.of(context).colorScheme.background),
-          child: Icon(Symbols.more_vert,
-              size: 18,
-              color: hover.value
-                  ? Theme.of(context).textTheme.titleLarge?.color
-                  : Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.color
-                      ?.withOpacity(0.5)))));
 }
 
 class TagPainter extends CustomPainter {

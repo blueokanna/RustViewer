@@ -261,10 +261,7 @@ class UpdateProgressState extends State<UpdateProgress> {
         : (_totalSize == 0 ? 1.0 : _downloadedSize / _totalSize!);
     return LinearProgressIndicator(
       value: _isExtracting.isTrue ? null : getValue(),
-      minHeight: 20,
-      borderRadius: BorderRadius.circular(5),
-      backgroundColor: Colors.grey[300],
-      valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
+      minHeight: 8,
     );
   }
 }
