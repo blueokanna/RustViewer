@@ -12,11 +12,15 @@ RustViewer is a remote desktop application with a Rust session core and a Flutte
 2. For direct TCP access, enable the same setting and enter the receiver’s reachable host and port or its TCP Multiaddr, for example `/ip4/192.0.2.10/tcp/21118`.
 3. For an ID-based connection, open **ID/Relay Server** on both devices and configure your rendezvous server and its public key. Enter the remote device ID or import its `RV1:` invitation, then authenticate. **Connect via relay** explicitly requests your configured relay.
 
+A device ID or `RV1:` invitation lets someone request a connection when the configured server can locate the device. The receiving device applies its password and local approval settings before granting access. Spaces in the displayed ID are for readability. The copy button copies the ID without spaces.
+
 RustViewer provides no hosted relay. Source builds default to empty rendezvous and ICE settings. Distributors can define `RUSTVIEWER_RENDEZVOUS_SERVER`, `RUSTVIEWER_RENDEZVOUS_KEY` and `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN` when compiling the core. Operators can also configure a TCP DNS resolver for direct TCP hostnames and supply their own STUN or TURN endpoints. [Network configuration](wiki/Home.md)
 
 ## Interface
 
 Light and dark themes use Material 3 color roles and Expressive control shapes. The share, context and session toolbar menus use inset state layers with rounded outer rows. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons. [Icon definitions](flutter/lib/common/viewer_symbols.dart) · [Android launcher resources](flutter/android/app/src/main/res)
+
+The desktop title bar provides Home and Settings navigation. Settings uses a Material navigation drawer. The About page credits blueokanna for RustViewer and identifies the portions derived from RustDesk. Device management includes recent sessions, favorites and LAN discovery. Password and approval settings are managed on the receiving device.
 
 Aurora schedules active springs on one Flutter ticker per isolate and preserves their position and velocity when the destination changes. Navigation uses shared progress for the moving indicator and selected icon states. The indicator stretches between the measured tab bounds. Mobile pages retain their state in separate repaint boundaries, and Flutter’s render flow composites their translation, scale and opacity. Dialog and menu transitions update opacity and transforms at the render-object level. Aurora respects reduced motion and mirrors directional transitions for right-to-left layouts. [Motion implementation](flutter/lib/common/viewer_motion.dart) · [Theme](flutter/lib/common/viewer_theme.dart)
 
@@ -24,13 +28,15 @@ The archived Windows Profile benchmark scrolled a 1,000-device grid eight times 
 
 ## Build archives
 
+GitHub Release `v1.0.0+68` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `c108382`. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
+
 The Windows x64 toolbar build is archived locally as `1.0.0+68-direct-quic-toolbar-edges-360c1478`. The archive includes the unsigned MSI, portable executable, source snapshot and verification logs. Earlier Windows and Android ARM64, ARMv7 and x86_64 packages have separate records. [Windows toolbar build](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [Historical archives](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## Native dependencies
 
 RustViewer uses `tzcraft 0.1.2` for calendar time, `Instant` for elapsed time and Tokio for asynchronous deadlines. [Clock implementation](libs/hbb_common/src/clock.rs)
 
-`libp2p 0.57.1` runs identity-pinned QUIC v1 sessions, and `recurse-x 0.2.6` resolves direct TCP hostnames when a self-hosted DNS server is configured. Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded recording uploads. The Cargo lockfile contains 1,032 packages and excludes `reqwest`, `hyper`, `hyper-util` and `h2`. The shared WebSocket stack uses Tungstenite with live receive limits. [QUIC transport](libs/peer-address/src/direct.rs) · [DNS resolution](libs/peer-address/src/dns.rs) · [HTTP client](src/hbbs_http/http_client.rs) · [Session proxy](libs/hbb_common/src/proxy.rs) · [WebSocket transport](libs/hbb_common/src/websocket.rs)
+`libp2p 0.57.1` runs identity-pinned QUIC v1 sessions, and `recurse-x 0.2.6` resolves direct TCP hostnames when a self-hosted DNS server is configured. Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded recording uploads. The Cargo lockfile contains 1,030 packages and excludes `reqwest`, `hyper`, `hyper-util` and `h2`. The shared WebSocket stack uses Tungstenite with live receive limits. [QUIC transport](libs/peer-address/src/direct.rs) · [DNS resolution](libs/peer-address/src/dns.rs) · [HTTP client](src/hbbs_http/http_client.rs) · [Session proxy](libs/hbb_common/src/proxy.rs) · [WebSocket transport](libs/hbb_common/src/websocket.rs)
 
 In an archived Windows loopback HTTP comparison through the production FFI, each MSI core ran twice with 64 requests for a 16 KiB response per run. Request latency P95 was 18.12–22.81 ms for the `021ca8df…d986` build and 16.03–23.32 ms for the slim build. [Raw measurements and build hashes](wiki/windows-measurements.json)
 

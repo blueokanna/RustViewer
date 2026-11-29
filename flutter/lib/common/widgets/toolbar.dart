@@ -9,11 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:rustviewer/common.dart';
 import 'package:rustviewer/common/shared_state.dart';
 import 'package:rustviewer/common/widgets/dialog.dart';
-import 'package:rustviewer/common/widgets/login.dart';
 import 'package:rustviewer/consts.dart';
 import 'package:rustviewer/desktop/widgets/remote_toolbar.dart';
 import 'package:rustviewer/models/model.dart';
-import 'package:rustviewer/utils/multi_window_manager.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -479,29 +477,6 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
       TTextMenu(
           child: Text(translate('TCP tunneling')),
           onPressed: () => connectWithToken(isTcpTunneling: true)),
-    );
-  }
-  // note
-  if (isDefaultConn && !bind.isDisableAccount()) {
-    v.add(
-      TTextMenu(
-          child: Text(translate('Note')),
-          onPressed: () async {
-            bool isLogin =
-                bind.mainGetLocalOption(key: 'access_token').isNotEmpty;
-            if (!isLogin) {
-              final res = await loginDialog();
-              if (res != true) return;
-              // Desktop: send message to main window to refresh login status
-              // Web: login is required before connection, so no need to refresh
-              // Mobile: same isolate, no need to send message
-              if (isDesktop) {
-                viewerWindowManager.call(
-                    WindowType.Main, kWindowRefreshCurrentUser, "");
-              }
-            }
-            showAuditDialog(ffi);
-          }),
     );
   }
   // divider

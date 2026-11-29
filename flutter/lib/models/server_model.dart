@@ -41,8 +41,7 @@ class ServerModel with ChangeNotifier {
   String _approveMode = "";
   int _zeroClientLengthCounter = 0;
 
-  late String _emptyIdShow;
-  late final IDTextEditingController _serverId;
+  final _serverId = IDTextEditingController();
   final _serverPasswd =
       TextEditingController(text: translate("Generating ..."));
 
@@ -122,7 +121,7 @@ class ServerModel with ChangeNotifier {
         kOptionAllowNumericOneTimePassword, !_allowNumericOneTimePassword);
   }
 
-  TextEditingController get serverId => _serverId;
+  IDTextEditingController get serverId => _serverId;
 
   TextEditingController get serverPasswd => _serverPasswd;
 
@@ -133,9 +132,6 @@ class ServerModel with ChangeNotifier {
   WeakReference<FFI> parent;
 
   ServerModel(this.parent) {
-    _emptyIdShow = translate("Generating ...");
-    _serverId = IDTextEditingController(text: _emptyIdShow);
-
     /*
     // initital _hideCm at startup
     final verificationMethod =

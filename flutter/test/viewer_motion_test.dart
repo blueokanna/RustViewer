@@ -19,6 +19,7 @@ import 'package:rustviewer/common/widgets/animated_rotation_widget.dart';
 import 'package:rustviewer/desktop/widgets/kb_layout_type_chooser.dart';
 import 'package:rustviewer/desktop/widgets/popup_menu.dart'
     show PopupMenuChildrenItem;
+import 'package:rustviewer/desktop/widgets/tabbar_widget.dart' show ActionIcon;
 import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as popup;
 import 'package:rustviewer/mobile/pages/file_manager_page.dart'
     show BottomSheetBody;
@@ -34,6 +35,45 @@ class _TranslationApi extends Fake implements RustViewerCoreApi {
 }
 
 void main() {
+  testWidgets('window actions use Material error colors and keyboard activation', (
+    tester,
+  ) async {
+    RustViewerCore.initMock(api: _TranslationApi());
+    addTearDown(RustViewerCore.dispose);
+    var activations = 0;
+    for (final brightness in Brightness.values) {
+      final theme = viewerTheme(
+        brightness,
+        extensions: const [],
+        scrollbarTheme: const ScrollbarThemeData(),
+      );
+      await tester.pumpWidget(MaterialApp(
+        key: ValueKey(brightness),
+        theme: theme,
+        home: Scaffold(
+          body: ActionIcon(
+            message: 'Close',
+            icon: Symbols.close,
+            isClose: true,
+            boxSize: 36,
+            onTap: () => activations++,
+          ),
+        ),
+      ));
+      final button = find.byType(IconButton);
+      final style = tester.widget<IconButton>(button).style!;
+      expect(tester.getSize(button), const Size.square(36));
+      expect(style.backgroundColor!.resolve({WidgetState.hovered}),
+          theme.colorScheme.errorContainer);
+      expect(style.foregroundColor!.resolve({WidgetState.hovered}),
+          theme.colorScheme.onErrorContainer);
+      final previous = activations;
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(activations, previous + 1);
+    }
+  });
+
   testWidgets('keyboard layout previews are single selectable buttons', (
     tester,
   ) async {

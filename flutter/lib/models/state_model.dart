@@ -7,7 +7,7 @@ import 'package:window_manager/window_manager.dart';
 import '../consts.dart';
 import './platform_model.dart';
 
-enum SvcStatus { notReady, connecting, ready }
+enum SvcStatus { notReady, connecting, ready, unconfigured }
 
 class StateGlobal {
   String _windowId = '';

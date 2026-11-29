@@ -14,7 +14,6 @@ import 'package:rustviewer/common/widgets/share_device_button.dart';
 import 'package:rustviewer/consts.dart';
 import 'package:rustviewer/desktop/pages/connection_page.dart';
 import 'package:rustviewer/desktop/pages/desktop_setting_page.dart';
-import 'package:rustviewer/desktop/pages/desktop_tab_page.dart';
 import 'package:rustviewer/desktop/widgets/update_progress.dart';
 import 'package:rustviewer/models/server_model.dart';
 import 'package:rustviewer/models/state_model.dart';
@@ -51,7 +50,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Timer? _updateTimer;
   bool isCardClosed = false;
 
-  final RxBool _editHover = false.obs;
   final RxBool _block = false.obs;
 
   final GlobalKey _childKey = GlobalKey();
@@ -133,7 +131,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         ).marginOnly(bottom: 6, right: 6)
       ]);
     }
-    final textColor = Theme.of(context).textTheme.titleLarge?.color;
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
@@ -154,26 +151,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               Positioned(
                 bottom: 6,
                 left: 12,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: InkWell(
-                    child: Obx(
-                      () => Icon(
-                        Symbols.settings,
-                        color: _editHover.value
-                            ? textColor
-                            : Colors.grey.withOpacity(0.5),
-                        size: 22,
-                      ),
-                    ),
-                    onTap: () => {
-                      if (DesktopSettingPage.tabKeys.isNotEmpty)
-                        {
-                          DesktopSettingPage.switch2page(
-                              DesktopSettingPage.tabKeys[0])
-                        }
-                    },
-                    onHover: (value) => _editHover.value = value,
+                child: IconButton(
+                  tooltip: translate('Settings'),
+                  icon: const Icon(Symbols.settings),
+                  onPressed: () => DesktopSettingPage.switch2page(
+                    DesktopSettingPage.tabKeys.first,
                   ),
                 ),
               )
@@ -192,18 +174,40 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   buildIDBoard(BuildContext context) {
     final model = gFFI.serverModel;
-    return _credential(context, 'ID', model.serverId, actions: [
-      ShareDeviceButton(controller: model.serverId),
-      IconButton(
-          tooltip: translate('Settings'),
-          onPressed: DesktopTabPage.onAddSetting,
-          icon: const Icon(Symbols.tune, size: 18))
-    ]);
+    return ValueListenableBuilder(
+      valueListenable: model.serverId,
+      builder: (context, value, _) => _credential(
+        context,
+        'Device ID',
+        model.serverId,
+        canCopy: false,
+        hint: 'Device ID works through a self-hosted server. Access requires a password or approval.',
+        actions: [
+          IconButton(
+            tooltip: translate('Copy to clipboard'),
+            onPressed: value.text.isEmpty
+                ? null
+                : () async {
+                    try {
+                      await Clipboard.setData(
+                        ClipboardData(text: model.serverId.id),
+                      );
+                      showToast(translate('Copied'));
+                    } on PlatformException {
+                      showToast(translate('Failed'));
+                    }
+                  },
+            icon: const Icon(Symbols.content_copy, size: 18),
+          ),
+          ShareDeviceButton(controller: model.serverId),
+        ],
+      ),
+    );
   }
 
   Widget _credential(
       BuildContext context, String label, TextEditingController controller,
-      {required List<Widget> actions, bool canCopy = true}) {
+      {required List<Widget> actions, bool canCopy = true, String? hint}) {
     final theme = Theme.of(context);
     return Card.filled(
       shape: viewerPanelShape,
@@ -230,10 +234,22 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 child: TextField(
                         controller: controller,
                         readOnly: true,
-                        decoration:
-                            const InputDecoration.collapsed(hintText: ''),
+                        decoration: InputDecoration.collapsed(
+                          hintText: translate('Generating ...'),
+                          filled: false,
+                        ),
                         style: theme.textTheme.titleMedium)
                     .workaroundFreezeLinuxMint()),
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10, right: 6),
+                child: Text(
+                  translate(hint),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
           ])),
     );
   }

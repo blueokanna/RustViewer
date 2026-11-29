@@ -528,14 +528,20 @@ class _DesktopTabState extends State<DesktopTab>
         if (stateGlobal.showTabBar.isTrue &&
             !(kUseCompatibleUiMode && isHideSingleItem())) {
           final showBottomDivider = _showTabBarBottomDivider(tabType);
+          final isMain = tabType == DesktopTabType.main;
+          final height = isMain ? kDesktopMainTabBarHeight : _kTabBarHeight;
           return SizedBox(
-            height: _kTabBarHeight,
+            height: height,
             child: Column(
               children: [
                 SizedBox(
-                  height:
-                      showBottomDivider ? _kTabBarHeight - 1 : _kTabBarHeight,
-                  child: _buildBar(),
+                  height: showBottomDivider ? height - 1 : height,
+                  child: isMain
+                      ? Material(
+                          color: Theme.of(context).colorScheme.surfaceContainer,
+                          child: _buildBar(),
+                        )
+                      : _buildBar(),
                 ),
                 if (showBottomDivider)
                   const Divider(
@@ -613,6 +619,7 @@ class _DesktopTabState extends State<DesktopTab>
       children: [
         Expanded(
             child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 // custom double tap handler
                 onTap: !isIncomingHomePage && showMaximize
                     ? () {
@@ -651,7 +658,7 @@ class _DesktopTabState extends State<DesktopTab>
                       child: Row(children: [
                         Offstage(
                           offstage: !showLogo,
-                          child: loadIcon(16),
+                          child: loadIcon(tabType == DesktopTabType.main ? 22 : 16),
                         ),
                         Offstage(
                             offstage: !showTitle,
@@ -660,7 +667,7 @@ class _DesktopTabState extends State<DesktopTab>
                               style: const TextStyle(fontSize: 13),
                             ).marginOnly(left: 2))
                       ]).marginOnly(
-                        left: 5,
+                        left: tabType == DesktopTabType.main ? 12 : 5,
                         right: 10,
                       ),
                     ),
@@ -708,7 +715,7 @@ class _DesktopTabState extends State<DesktopTab>
           showClose: showClose,
           onClose: onWindowCloseButton,
           labelGetter: labelGetter,
-        ).paddingOnly(left: 10)
+        ).paddingOnly(left: 10, right: tabType == DesktopTabType.main ? 6 : 0)
       ],
     );
   }
@@ -767,6 +774,9 @@ class WindowActionPanelState extends State<WindowActionPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final isMain = widget.tabController.tabType == DesktopTabType.main;
+    final boxSize = isMain ? 36.0 : _kTabBarHeight - 1;
+    final iconSize = isMain ? 18.0 : _kActionIconSize;
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
@@ -781,6 +791,8 @@ class WindowActionPanelState extends State<WindowActionPanel> {
           }
         }),
         if (widget.tail != null) widget.tail!,
+        if (isMain && !kUseCompatibleUiMode && !isMacOS)
+          const VerticalDivider(width: 12, indent: 14, endIndent: 14),
         if (!kUseCompatibleUiMode)
           Row(
             children: [
@@ -789,7 +801,8 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                   message: 'Minimize',
                   icon: Symbols.remove,
                   onTap: windowManager.minimize,
-                  isClose: false,
+                  boxSize: boxSize,
+                  iconSize: iconSize,
                 ),
               if (widget.showMaximize && !isMacOS)
                 Obx(() => ActionIcon(
@@ -802,7 +815,8 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                       onTap: bind.isIncomingOnly() && isInHomePage()
                           ? null
                           : _toggleMaximize,
-                      isClose: false,
+                      boxSize: boxSize,
+                      iconSize: iconSize,
                     )),
               if (widget.showClose && !isMacOS)
                 ActionIcon(
@@ -817,6 +831,8 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                     }
                   },
                   isClose: true,
+                  boxSize: boxSize,
+                  iconSize: iconSize,
                 )
             ],
           ),
@@ -921,9 +937,7 @@ class _ListView extends StatelessWidget {
   /// Conditions:
   /// - hide single item when only has one item (home) on [DesktopTabPage].
   bool isHideSingleItem() {
-    return state.value.tabs.length == 1 &&
-            controller.tabType == DesktopTabType.main ||
-        controller.tabType == DesktopTabType.install;
+    return controller.tabType == DesktopTabType.install;
   }
 
   onVisibilityChanged(VisibilityInfo info) {
@@ -943,6 +957,7 @@ class _ListView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final tabs = state.value.tabs;
+      final isMain = controller.tabType == DesktopTabType.main;
       Widget buildList(List<GlobalKey>? anchors) => ListView(
         controller: state.value.scrollController,
         scrollDirection: Axis.horizontal,
@@ -992,18 +1007,24 @@ class _ListView extends StatelessWidget {
                     selectedBorderColor: selectedBorderColor,
                   ),
                 );
-                return GestureDetector(
+                final gesture = GestureDetector(
                   key: anchors?[index],
                   onPanStart: (e) {},
                   child: child,
                 );
+                return isMain
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                        child: gesture,
+                      )
+                    : gesture;
               }).toList());
-      if (controller.tabType != DesktopTabType.main || isHideSingleItem()) {
+      if (!isMain || tabs.isEmpty) {
         return buildList(null);
       }
       return AuroraTabStrip(ids: [for (final tab in tabs) tab.key],
           progress: state.value.pageController, scroll: state.value.scrollController,
-          underline: true, color: Theme.of(context).colorScheme.primary, builder: buildList);
+          color: Theme.of(context).colorScheme.secondaryContainer, builder: buildList);
     });
   }
 }
@@ -1139,6 +1160,39 @@ class _TabState extends State<_Tab> with RestorationMixin {
   @override
   Widget build(BuildContext context) {
     bool isSelected = widget.index == widget.selected;
+    final progress = widget.selectionProgress;
+    if (progress != null) {
+      final colors = Theme.of(context).colorScheme;
+      final label = translate(widget.label.value);
+      return Row(children: [
+        Semantics(
+          selected: isSelected,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: isSelected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: const Size(0, 36),
+            ),
+            onPressed: widget.onTap,
+            icon: ViewerSelectionIcon(
+              position: progress,
+              index: widget.index,
+              child: Icon(widget.selectedIcon, size: _kIconSize),
+            ),
+            label: Text(label),
+          ),
+        ),
+        if (widget.closable)
+          ActionIcon(
+            message: 'Close',
+            onTap: widget.onClose,
+            icon: Symbols.close,
+            iconSize: 16,
+            boxSize: 32,
+          ).paddingOnly(right: 2),
+      ]);
+    }
     bool showDivider =
         widget.index != widget.selected - 1 && widget.index != widget.selected;
     RxBool hover = restoreHover.value.obs;
@@ -1244,7 +1298,7 @@ class _CloseButton extends StatelessWidget {
   }
 }
 
-class ActionIcon extends StatefulWidget {
+class ActionIcon extends StatelessWidget {
   final String? message;
   final IconData icon;
   final GestureTapCallback? onTap;
@@ -1265,44 +1319,45 @@ class ActionIcon extends StatefulWidget {
       : super(key: key);
 
   @override
-  State<ActionIcon> createState() => _ActionIconState();
-}
-
-class _ActionIconState extends State<ActionIcon> {
-  final hover = false.obs;
-
-  @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: widget.message != null ? translate(widget.message!) : "",
-      waitDuration: const Duration(seconds: 1),
-      child: InkWell(
-        hoverColor: widget.isClose
-            ? const Color.fromARGB(255, 196, 43, 28)
-            : MyTheme.tabbar(context).hoverColor,
-        onHover: (value) => hover.value = value,
-        onTap: widget.onTap,
-        onTapDown: widget.onTapDown,
-        child: SizedBox(
-          height: widget.boxSize,
-          width: widget.boxSize,
-          child: widget.onTap == null
-              ? Icon(
-                  widget.icon,
-                  color: Colors.grey,
-                  size: widget.iconSize,
-                )
-              : Obx(
-                  () => Icon(
-                    widget.icon,
-                    color: hover.value && widget.isClose
-                        ? Colors.white
-                        : MyTheme.tabbar(context).unSelectedIconColor,
-                    size: widget.iconSize,
-                  ),
-                ),
+    final colors = Theme.of(context).colorScheme;
+    final button = SizedBox.square(
+      dimension: boxSize,
+      child: IconButton(
+        tooltip: message == null ? null : translate(message!),
+        iconSize: iconSize,
+        onPressed: onTap,
+        style: IconButton.styleFrom(
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ).copyWith(
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return colors.onSurface.withValues(alpha: 0.38);
+            }
+            return isClose && states.contains(WidgetState.hovered)
+                ? colors.onErrorContainer
+                : colors.onSurfaceVariant;
+          }),
+          backgroundColor: isClose
+              ? WidgetStateProperty.resolveWith((states) =>
+                  states.contains(WidgetState.hovered) ? colors.errorContainer : null)
+              : null,
         ),
+        icon: Icon(icon),
       ),
+    );
+    if (onTapDown == null || onTap == null) return button;
+    return Listener(
+      onPointerDown: (event) {
+        if (event.buttons != kPrimaryButton) return;
+        onTapDown!(TapDownDetails(
+          globalPosition: event.position,
+          localPosition: event.localPosition,
+          kind: event.kind,
+        ));
+      },
+      child: button,
     );
   }
 }

@@ -8,6 +8,10 @@ const int kMaxVirtualDisplayCount = 4;
 const int kAllVirtualDisplay = -1;
 
 const double kDesktopRemoteTabBarHeight = 28.0;
+const double kDesktopMainTabBarHeight = 48.0;
+const kProjectLicenseUrl = 'https://github.com/blueokanna/RustViewer/blob/main/LICENCE';
+const kUpstreamCodeNotice =
+    'Portions of the code derive from RustDesk by Purslane Tech Pte. Ltd. and contributors.';
 
 const kAllDisplayValue = -1;
 

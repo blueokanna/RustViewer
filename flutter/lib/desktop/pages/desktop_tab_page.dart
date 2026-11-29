@@ -93,21 +93,20 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tabWidget = Container(
-        child: Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.background,
-            body: DesktopTab(
-              controller: tabController,
-              tail: Offstage(
-                offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
-                child: ActionIcon(
-                  message: 'Settings',
-                  icon: Symbols.settings,
-                  onTap: DesktopTabPage.onAddSetting,
-                  isClose: false,
-                ),
+    final tabWidget = Scaffold(
+      body: DesktopTab(
+        controller: tabController,
+        tail: bind.isIncomingOnly() || bind.isDisableSettings()
+            ? null
+            : const ActionIcon(
+                message: 'Settings',
+                icon: Symbols.settings,
+                onTap: DesktopTabPage.onAddSetting,
+                iconSize: 20,
+                boxSize: 36,
               ),
-            )));
+      ),
+    );
     return isMacOS || kUseCompatibleUiMode
         ? tabWidget
         : Obx(

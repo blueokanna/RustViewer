@@ -114,11 +114,9 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
               : 0,
           color:
               _svcStopped.value ||
-                  stateGlobal.svcStatus.value == SvcStatus.connecting
-              ? kColorWarn
-              : (stateGlobal.svcStatus.value == SvcStatus.ready
-                    ? const Color(0xff32bea6)
-                    : Theme.of(context).colorScheme.error),
+                  stateGlobal.svcStatus.value != SvcStatus.ready
+              ? Theme.of(context).colorScheme.onSurfaceVariant
+              : Theme.of(context).colorScheme.primary,
         ).marginSymmetric(horizontal: em),
         Flexible(child: _buildConnStatusMsg()),
         if (!isIncomingOnly && _svcStopped.value)
@@ -154,11 +152,12 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
     return Text(
       _svcStopped.value
           ? translate("Service is not running")
-          : stateGlobal.svcStatus.value == SvcStatus.connecting
-              ? translate("connecting_status")
-              : stateGlobal.svcStatus.value == SvcStatus.notReady
-                  ? translate("not_ready_status")
-                  : translate('Ready'),
+          : translate(switch (stateGlobal.svcStatus.value) {
+              SvcStatus.connecting => 'connecting_status',
+              SvcStatus.notReady => 'not_ready_status',
+              SvcStatus.unconfigured => 'ID server not configured',
+              SvcStatus.ready => 'Ready',
+            }),
       style: TextStyle(fontSize: em),
     );
   }
@@ -167,15 +166,12 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
     final status =
         jsonDecode(await bind.mainGetConnectStatus()) as Map<String, dynamic>;
     final statusNum = status['status_num'] as int;
-    if (statusNum == 0) {
-      stateGlobal.svcStatus.value = SvcStatus.connecting;
-    } else if (statusNum == -1) {
-      stateGlobal.svcStatus.value = SvcStatus.notReady;
-    } else if (statusNum == 1) {
-      stateGlobal.svcStatus.value = SvcStatus.ready;
-    } else {
-      stateGlobal.svcStatus.value = SvcStatus.notReady;
-    }
+    stateGlobal.svcStatus.value = switch (statusNum) {
+      -2 => SvcStatus.unconfigured,
+      0 => SvcStatus.connecting,
+      1 => SvcStatus.ready,
+      _ => SvcStatus.notReady,
+    };
     _svcIsUsingPublicServer.value = await bind.mainIsUsingPublicServer();
     try {
       stateGlobal.videoConnCount.value = status['video_conn_count'] as int;

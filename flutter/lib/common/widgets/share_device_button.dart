@@ -5,13 +5,14 @@ import 'package:flutter/services.dart';
 import '../../common.dart';
 import '../../native/common.dart'
     if (dart.library.html) '../../web/common.dart';
+import '../formatter/id_formatter.dart';
 import '../viewer_motion.dart';
 import '../viewer_theme.dart';
 
 class ShareDeviceButton extends StatefulWidget {
   const ShareDeviceButton({super.key, required this.controller});
 
-  final TextEditingController controller;
+  final IDTextEditingController controller;
 
   @override
   State<ShareDeviceButton> createState() => _ShareDeviceButtonState();
@@ -80,10 +81,16 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
 
   @override
   Widget build(BuildContext context) {
-    void copyId() =>
-        _copy(makePeerInvitation(widget.controller.text.replaceAll(' ', '')));
+    return ValueListenableBuilder(
+      valueListenable: widget.controller,
+      builder: (context, _, _) => _buildMenu(context, widget.controller.id),
+    );
+  }
+
+  Widget _buildMenu(BuildContext context, String id) {
+    final copyId = id.isEmpty ? null : () => _copy(makePeerInvitation(id));
     const icon = Icon(Symbols.share, size: 18);
-    final copyLabel = translate('Copy to clipboard');
+    final copyLabel = translate('Share');
     if (isWeb) {
       return IconButton(tooltip: copyLabel, icon: icon, onPressed: copyId);
     }
@@ -95,12 +102,13 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
       menuChildren: [
         MenuItemButton(
           style: viewerVerticalMenuItemStyle(0, 2),
-          autofocus: true,
+          autofocus: id.isNotEmpty,
           onPressed: copyId,
-          child: Text('${translate('ID')} (RV1)'),
+          child: Text('${translate('Device ID')} (RV1)'),
         ),
         MenuItemButton(
           style: viewerVerticalMenuItemStyle(1, 2),
+          autofocus: id.isEmpty,
           onPressed: () => _copyDirectAddress(context),
           child: Text('${translate('Direct IP Access')} · QUIC'),
         ),

@@ -116,6 +116,11 @@ class PeerTabModel with ChangeNotifier {
     if (_currentTab < 0 || _currentTab >= maxTabCount) {
       _currentTab = 0;
     }
+    if (visibleEnabledOrderedIndexs.isEmpty &&
+        orders.any((index) => _isVisible[index] && !isEnabled[index])) {
+      // A profile may have kept only the retired cloud tabs visible.
+      _isVisible[PeerTabIndex.recent.index] = true;
+    }
     _trySetCurrentTabToFirstVisibleEnabled();
   }
 

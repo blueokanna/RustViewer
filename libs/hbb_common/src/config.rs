@@ -463,6 +463,9 @@ pub struct TransferSerde {
 
 #[inline]
 pub fn get_online_state() -> i64 {
+    if Config::get_rendezvous_servers().is_empty() {
+        return -2;
+    }
     *ONLINE.lock().unwrap().values().max().unwrap_or(&0)
 }
 
@@ -623,15 +626,8 @@ impl Config {
         }
         if !id_valid {
             log::warn!("ID is invalid, generating new one");
-            for _ in 0..3 {
-                if let Some(id) = Config::gen_id() {
-                    config.id = id;
-                    store = true;
-                    break;
-                } else {
-                    log::error!("Failed to generate new id");
-                }
-            }
+            config.id = Config::gen_id();
+            store = true;
         }
         if store {
             config.store();
@@ -1035,12 +1031,12 @@ impl Config {
     }
 
     #[cfg(any(target_os = "android", target_os = "ios"))]
-    fn gen_id() -> Option<String> {
+    fn gen_id() -> String {
         Self::get_auto_id()
     }
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    fn gen_id() -> Option<String> {
+    fn gen_id() -> String {
         let hostname_as_id = BUILTIN_SETTINGS
             .read()
             .unwrap()
@@ -1049,7 +1045,8 @@ impl Config {
             .unwrap_or(false);
         if hostname_as_id {
             match whoami::hostname() {
-                Ok(h) => Some(h.replace(" ", "-")),
+                Ok(h) if !h.is_empty() => h.replace(' ', "-"),
+                Ok(_) => Self::get_auto_id(),
                 Err(e) => {
                     log::warn!("Failed to get hostname, \"{}\", fallback to auto id", e);
                     Self::get_auto_id()
@@ -1060,26 +1057,8 @@ impl Config {
         }
     }
 
-    fn get_auto_id() -> Option<String> {
-        #[cfg(any(target_os = "android", target_os = "ios"))]
-        {
-            return Some(rand::random_range(1_000_000_000..2_000_000_000).to_string());
-        }
-
-        #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        {
-            let mut id = 0u32;
-            if let Ok(Some(ma)) = mac_address::get_mac_address() {
-                for x in &ma.bytes()[2..] {
-                    id = (id << 8) | (*x as u32);
-                }
-                id &= 0x1FFFFFFF;
-                log::info!("Generated id {}", id);
-                Some(id.to_string())
-            } else {
-                None
-            }
-        }
+    fn get_auto_id() -> String {
+        rand::random_range(1_000_000_000..2_000_000_000).to_string()
     }
 
     pub fn get_auto_password(length: usize) -> String {
@@ -1213,14 +1192,16 @@ impl Config {
     }
 
     pub fn get_id() -> String {
-        let mut id = CONFIG.read().unwrap().id.clone();
-        if id.is_empty() {
-            if let Some(tmp) = Config::gen_id() {
-                id = tmp;
-                Config::set_id(&id);
-            }
+        let id = CONFIG.read().unwrap().id.clone();
+        if !id.is_empty() {
+            return id;
         }
-        id
+        let mut config = CONFIG.write().unwrap();
+        if config.id.is_empty() {
+            config.id = Self::gen_id();
+            config.store();
+        }
+        config.id.clone()
     }
 
     pub fn get_id_or(b: String) -> String {
@@ -1291,7 +1272,10 @@ impl Config {
     pub fn update_id() {
         // to-do: how about if one ip register a lot of ids?
         let id = Self::get_id();
-        let new_id = rand::random_range(1_000_000_000..2_000_000_000).to_string();
+        let mut new_id = Self::get_auto_id();
+        while new_id == id {
+            new_id = Self::get_auto_id();
+        }
         Config::set_id(&new_id);
         log::info!("id updated from {} to {}", id, new_id);
     }
@@ -2749,7 +2733,7 @@ pub fn is_disable_ab() -> bool {
 
 #[inline]
 pub fn is_disable_account() -> bool {
-    is_some_hard_opton("disable-account")
+    true
 }
 
 #[inline]
@@ -3116,6 +3100,21 @@ mod tests {
             assert_eq!(updated.password, invalid_storage);
             assert!(updated.salt.is_empty());
             assert_eq!(updated.id, "123456789");
+        });
+    }
+
+    #[test]
+    fn test_new_automatic_id_is_persisted_without_replacing_a_stored_id() {
+        with_config_and_hard_settings(Config::default(), HashMap::new(), || {
+            let id = Config::get_id();
+            let number = id.parse::<u32>().expect("numeric automatic ID");
+            assert!((1_000_000_000..2_000_000_000).contains(&number));
+            assert_eq!(Config::get_id(), id);
+            let stored = Config::load().enc_id;
+            assert_eq!(decrypt_str_or_original(&stored, PASSWORD_ENC_VERSION).0, id);
+
+            Config::set_id("987654321");
+            assert_eq!(Config::get_id(), "987654321");
         });
     }
 

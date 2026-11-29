@@ -12,11 +12,15 @@ RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应
 2. 使用 TCP 地址直连时，启用同一设置，输入受控端可达的主机和端口，或输入其 TCP Multiaddr，例如 `/ip4/192.0.2.10/tcp/21118`。
 3. 使用设备 ID 连接时，在两台设备的 **ID/中继服务器** 设置中填写会合服务器地址及公钥。输入远端设备 ID 或导入 `RV1:` 邀请，再完成认证。**通过中继连接** 会主动请求已配置的中继。
 
+配置的服务器能找到设备时，持有设备 ID 或 `RV1:` 邀请的人可以发起连接请求。受控设备在授予访问权限前会执行自身的密码和本机批准策略。显示的设备 ID 按空格分组，复制按钮会复制无空格的原始 ID。
+
 RustViewer 不提供托管中继。源码构建默认不配置会合服务器与 ICE 服务。发行方可在编译核心时设置 `RUSTVIEWER_RENDEZVOUS_SERVER`、`RUSTVIEWER_RENDEZVOUS_KEY` 和 `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN`。部署方可为 TCP 直连域名指定 TCP DNS 解析器，并配置自己的 STUN 或 TURN 地址。[网络配置](wiki/Home-ZH.md)
 
 ## 界面
 
 浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。分享、上下文和会话工具栏菜单使用带内边距的状态层，首尾项使用外侧圆角。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
+
+桌面标题栏提供主页和设置导航。设置页采用 Material 导航抽屉。关于页为 RustViewer 署名 blueokanna，并注明源自 RustDesk 的部分。设备管理包括最近会话、收藏和局域网发现。密码与批准策略由受控设备管理。
 
 Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目标变化时延续当前位置和速度。导航指示器与图标选中状态共享进度，指示器根据标签的实测边界拉伸。移动页面保留状态并设有独立的重绘边界，由 Flutter 渲染层合成位移、缩放与透明度。对话框和菜单在渲染对象层更新透明度及变换。Aurora 遵循系统的减少动态效果设置，并在从右向左的界面中镜像有方向的过渡。[动效实现](flutter/lib/common/viewer_motion.dart) · [主题](flutter/lib/common/viewer_theme.dart)
 
@@ -24,13 +28,15 @@ Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目
 
 ## 构建归档
 
+GitHub 发行版 `v1.0.0+68` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自 `c108382`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
+
 Windows x64 工具栏版的本地归档为 `1.0.0+68-direct-quic-toolbar-edges-360c1478`，包含未签名 MSI、便携版、源码快照和验证日志。早期 Windows 包及 Android ARM64、ARMv7、x86_64 APK 有各自的记录。[Windows 工具栏版](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [历史归档](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## 原生依赖
 
 RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗时，并用 Tokio 执行异步超时。[时钟实现](libs/hbb_common/src/clock.rs)
 
-`libp2p 0.57.1` 承载绑定对端身份的 QUIC v1 会话。配置自建 DNS 服务器后，`recurse-x 0.2.6` 解析 TCP 直连域名。Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件上传。Cargo 锁文件包含 1,032 个包，不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。共享 WebSocket 栈使用 Tungstenite，支持在连接期间调整接收限额。[QUIC 传输](libs/peer-address/src/direct.rs) · [DNS 解析](libs/peer-address/src/dns.rs) · [HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
+`libp2p 0.57.1` 承载绑定对端身份的 QUIC v1 会话。配置自建 DNS 服务器后，`recurse-x 0.2.6` 解析 TCP 直连域名。Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件上传。Cargo 锁文件包含 1,030 个包，不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。共享 WebSocket 栈使用 Tungstenite，支持在连接期间调整接收限额。[QUIC 传输](libs/peer-address/src/direct.rs) · [DNS 解析](libs/peer-address/src/dns.rs) · [HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
 
 归档的 Windows 回环 HTTP 对照通过生产 FFI 对两份 MSI 核心各运行两轮，每轮执行 64 次请求，每次返回 16 KiB。请求延迟 P95 在 `021ca8df…d986` 构建上为 18.12–22.81 毫秒，在 slim 构建上为 16.03–23.32 毫秒。[原始测量与构建哈希](wiki/windows-measurements.json)
 

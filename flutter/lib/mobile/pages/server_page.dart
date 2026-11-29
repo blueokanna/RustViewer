@@ -410,22 +410,25 @@ class ServerInfo extends StatelessWidget {
                       color: Colors.grey, size: iconSize)
                   .marginOnly(right: iconMarginRight),
               Text(
-                translate('ID'),
+                translate('Device ID'),
                 style: textStyleHeading,
               )
             ]),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Flexible(child: Text(
-                  model.serverId.value.text,
+                  model.serverId.text.isEmpty
+                      ? translate('Generating ...')
+                      : model.serverId.text,
                   style: textStyleValue,
                 )),
                 ShareDeviceButton(controller: model.serverId),
               IconButton(
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Symbols.content_copy),
-                  onPressed: () {
-                    copyToClipboard(model.serverId.value.text.trim());
-                  })
+                  tooltip: translate('Copy to clipboard'),
+                  onPressed: model.serverId.id.isEmpty
+                      ? null
+                      : () => copyToClipboard(model.serverId.id))
             ]).marginOnly(left: 39, bottom: 10),
             // Password
             Row(children: [

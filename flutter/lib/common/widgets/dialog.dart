@@ -1590,7 +1590,7 @@ showAuditDialog(FFI ffi) async {
 }
 
 bool allowAskForNoteAtEndOfConnection(FFI? ffi, bool closedByControlling) {
-  if (ffi == null) {
+  if (ffi == null || bind.isDisableAccount()) {
     return false;
   }
   return mainGetLocalBoolOptionSync(kOptionAllowAskForNoteAtEndOfConnection) &&
