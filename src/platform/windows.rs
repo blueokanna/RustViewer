@@ -11,7 +11,6 @@ use hbb_common::{
     anyhow::anyhow,
     bail,
     config::{self, Config},
-    libc::{c_int, wchar_t},
     log, sleep,
     sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind},
     timeout, tokio,
@@ -100,6 +99,7 @@ mod desktop;
 mod installer_handoff;
 mod installer_shell;
 mod msi_registry;
+mod session;
 pub(crate) use acl::current_process_user_sid_string;
 pub use acl::{
     set_path_permission, set_path_permission_for_portable_service_shmem_dir,
@@ -240,8 +240,6 @@ pub fn start_os_service() {
 const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
 
 unsafe extern "C" {
-    fn get_current_session(rdp: BOOL) -> DWORD;
-    fn is_session_locked(session_id: DWORD) -> BOOL;
     fn LaunchProcessWin(
         cmd: *const u16,
         session_id: DWORD,
@@ -269,7 +267,7 @@ unsafe extern "C" {
 }
 
 pub fn get_current_session_id(share_rdp: bool) -> DWORD {
-    unsafe { get_current_session(if share_rdp { TRUE } else { FALSE }) }
+    session::active_id(share_rdp)
 }
 
 #[inline]
@@ -281,8 +279,7 @@ fn resolve_expected_active_session_id_for_service(session_id: u32) -> Option<u32
     {
         return Some(session_id);
     }
-    let current_active_session =
-        unsafe { get_current_session(if share_rdp_enabled { TRUE } else { FALSE }) };
+    let current_active_session = get_current_session_id(share_rdp_enabled);
     if current_active_session == u32::MAX {
         None
     } else {
@@ -362,7 +359,7 @@ async fn run_service(_arguments: Vec<OsString>) -> ResultType<()> {
     // Tell the system that the service is running now
     status_handle.set_service_status(next_status)?;
 
-    let mut session_id = unsafe { get_current_session(share_rdp()) };
+    let mut session_id = get_current_session_id(is_share_rdp());
     log::info!("session id {}", session_id);
     let mut h_process = launch_server(session_id, true).await.unwrap_or(NULL);
     let mut incoming = ipc::new_listener(crate::POSTFIX_SERVICE).await?;
@@ -373,7 +370,7 @@ async fn run_service(_arguments: Vec<OsString>) -> ResultType<()> {
             .map(|e| e.sid)
             .collect();
         if !sids.contains(&session_id) || !is_share_rdp() {
-            let current_active_session = unsafe { get_current_session(share_rdp()) };
+            let current_active_session = get_current_session_id(is_share_rdp());
             if session_id != current_active_session {
                 session_id = current_active_session;
                 // https://github.com/rustdesk/rustdesk/discussions/10039
@@ -430,7 +427,7 @@ async fn run_service(_arguments: Vec<OsString>) -> ResultType<()> {
             Err(_) => {
                 // timeout
                 unsafe {
-                    let tmp = get_current_session(share_rdp());
+                    let tmp = get_current_session_id(is_share_rdp());
                     if tmp == 0xFFFFFFFF {
                         continue;
                     }
@@ -694,16 +691,8 @@ pub fn send_sas() {
     }
 }
 
-fn share_rdp() -> BOOL {
-    if get_reg("share_rdp") != "false" {
-        TRUE
-    } else {
-        FALSE
-    }
-}
-
 pub fn is_share_rdp() -> bool {
-    share_rdp() == TRUE
+    get_reg("share_rdp") != "false"
 }
 
 pub fn set_share_rdp(enable: bool) {
@@ -731,7 +720,7 @@ pub fn get_session_id_of_process(pid: DWORD) -> Option<u32> {
 
 pub fn is_physical_console_session() -> Option<bool> {
     if let Some(sid) = get_current_process_session_id() {
-        let physical_console_session_id = unsafe { get_current_session(FALSE) };
+        let physical_console_session_id = session::console_id();
         if physical_console_session_id == u32::MAX {
             return None;
         }
@@ -741,7 +730,6 @@ pub fn is_physical_console_session() -> Option<bool> {
 }
 
 pub fn get_active_username() -> String {
-    // get_active_user will give console username higher priority
     if let Some(name) = get_current_session_username() {
         return name;
     }
@@ -749,21 +737,7 @@ pub fn get_active_username() -> String {
         return crate::username();
     }
 
-    unsafe extern "C" {
-        fn get_active_user(path: *mut u16, n: u32, rdp: BOOL) -> u32;
-    }
-    let buff_size = 256;
-    let mut buff: Vec<u16> = Vec::with_capacity(buff_size);
-    buff.resize(buff_size, 0);
-    let n = unsafe { get_active_user(buff.as_mut_ptr(), buff_size as _, share_rdp()) };
-    if n == 0 {
-        return "".to_owned();
-    }
-    let sl = unsafe { std::slice::from_raw_parts(buff.as_ptr(), n as _) };
-    String::from_utf16(sl)
-        .unwrap_or("??".to_owned())
-        .trim_end_matches('\0')
-        .to_owned()
+    session::username(get_current_session_id(is_share_rdp()))
 }
 
 fn get_current_session_username() -> Option<String> {
@@ -771,83 +745,37 @@ fn get_current_session_username() -> Option<String> {
         log::error!("get_current_process_session_id failed");
         return None;
     };
-    Some(get_session_username(sid))
-}
-
-fn get_session_username(session_id: u32) -> String {
-    unsafe extern "C" {
-        fn get_session_user_info(path: *mut u16, n: u32, session_id: u32) -> u32;
-    }
-    let buff_size = 256;
-    let mut buff: Vec<u16> = Vec::with_capacity(buff_size);
-    buff.resize(buff_size, 0);
-    let n = unsafe { get_session_user_info(buff.as_mut_ptr(), buff_size as _, session_id) };
-    if n == 0 {
-        return "".to_owned();
-    }
-    let sl = unsafe { std::slice::from_raw_parts(buff.as_ptr(), n as _) };
-    String::from_utf16(sl)
-        .unwrap_or("".to_owned())
-        .trim_end_matches('\0')
-        .to_owned()
+    Some(session::username(sid))
 }
 
 pub fn get_available_sessions(name: bool) -> Vec<WindowsSession> {
-    unsafe extern "C" {
-        fn get_available_session_ids(buf: *mut wchar_t, buf_size: c_int, include_rdp: bool);
-    }
-    const BUF_SIZE: c_int = 1024;
-    let mut buf: Vec<wchar_t> = vec![0; BUF_SIZE as usize];
-
-    let station_session_id_array = unsafe {
-        get_available_session_ids(buf.as_mut_ptr(), BUF_SIZE, true);
-        let session_ids = String::from_utf16_lossy(&buf);
-        session_ids.trim_matches(char::from(0)).trim().to_string()
-    };
-    let mut v: Vec<WindowsSession> = vec![];
-    // https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-wtsgetactiveconsolesessionid
-    let physical_console_sid = unsafe { get_current_session(FALSE) };
-    if physical_console_sid != u32::MAX {
-        let physical_console_name = if name {
-            let physical_console_username = get_session_username(physical_console_sid);
-            if physical_console_username.is_empty() {
-                "Console".to_owned()
+    let console = session::console_id();
+    let physical = (console != u32::MAX).then_some((console, session::SessionKind::Console));
+    let active = session::active_sessions();
+    let mut v: Vec<WindowsSession> = Vec::new();
+    for (sid, kind) in physical.into_iter().chain(
+        active
+            .into_iter()
+            .filter(|(sid, _)| !matches!(*sid, 655 | 65536)),
+    ) {
+        if v.iter().any(|session| session.sid == sid) {
+            continue;
+        }
+        let label = if name {
+            let username = session::username(sid);
+            if username.is_empty() {
+                kind.label().to_owned()
             } else {
-                format!("Console: {physical_console_username}")
+                format!("{}: {username}", kind.label())
             }
         } else {
-            "".to_owned()
+            String::new()
         };
         v.push(WindowsSession {
-            sid: physical_console_sid,
-            name: physical_console_name,
+            sid,
+            name: label,
             ..Default::default()
         });
-    }
-    // https://learn.microsoft.com/en-us/previous-versions//cc722458(v=technet.10)?redirectedfrom=MSDN
-    for type_session_id in station_session_id_array.split(",") {
-        let split: Vec<_> = type_session_id.split(":").collect();
-        if split.len() == 2 {
-            if let Ok(sid) = split[1].parse::<u32>() {
-                if !v.iter().any(|e| (*e).sid == sid) {
-                    let name = if name {
-                        let name = get_session_username(sid);
-                        if name.is_empty() {
-                            split[0].to_string()
-                        } else {
-                            format!("{}: {}", split[0], name)
-                        }
-                    } else {
-                        "".to_owned()
-                    };
-                    v.push(WindowsSession {
-                        sid,
-                        name,
-                        ..Default::default()
-                    });
-                }
-            }
-        }
     }
     if name {
         let mut name_count: HashMap<String, usize> = HashMap::new();
@@ -905,7 +833,7 @@ pub fn is_locked() -> bool {
     let Some(session_id) = get_current_process_session_id() else {
         return false;
     };
-    unsafe { is_session_locked(session_id) == TRUE }
+    session::is_locked(session_id)
 }
 
 #[inline]

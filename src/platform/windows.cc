@@ -4,18 +4,13 @@
 #include <comdef.h>
 #include <xpsprint.h>
 #include <cstdio>
-#include <cstdint>
 #include <intrin.h>
 #include <string>
 #include <memory>
 #include <shlobj.h> // NOLINT(build/include_order)
 #include <userenv.h>
 #include <versionhelpers.h>
-#include <vector>
 #include <sddl.h>
-#include <memory>
-
-extern "C" uint32_t get_session_user_info(PWSTR bufin, uint32_t nin, uint32_t id);
 
 void flog(char const *fmt, ...)
 {
@@ -154,10 +149,16 @@ static DWORD GetFallbackUserPid(DWORD dwSessionId)
     DWORD dwFallbackPid = 0;
     const wchar_t* fallbackUserProcs[] = {L"sihost.exe"};
     const int maxUsernameLen = 256;
-    wchar_t sessionUsername[maxUsernameLen + 1] = {0};
     wchar_t processUsername[maxUsernameLen + 1] = {0};
 
-    if (get_session_user_info(sessionUsername, maxUsernameLen, dwSessionId) == 0)
+    PWSTR name = nullptr;
+    DWORD bytes = 0;
+    if (!WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, dwSessionId, WTSUserName, &name, &bytes))
+    {
+        return 0;
+    }
+    std::unique_ptr<wchar_t, decltype(&WTSFreeMemory)> sessionUsername(name, WTSFreeMemory);
+    if (!name || bytes < sizeof(wchar_t) || !*name)
     {
         return 0;
     }
@@ -179,7 +180,7 @@ static DWORD GetFallbackUserPid(DWORD dwSessionId)
                     {
                         memset(processUsername, 0, sizeof(processUsername));
                         if (GetProcessUserName(procEntry.th32ProcessID, processUsername, maxUsernameLen)) {
-                            if (_wcsicmp(sessionUsername, processUsername) == 0)
+                            if (_wcsicmp(sessionUsername.get(), processUsername) == 0)
                             {
                                 dwFallbackPid = procEntry.th32ProcessID;
                                 break;
@@ -345,175 +346,6 @@ extern "C"
     void AddRecentDocument(PCWSTR path)
     {
         SHAddToRecentDocs(SHARD_PATHW, path);
-    }
-
-    // Hyper-V Enhanced Session names do not have the usual "rdp" prefix.
-    static bool is_rdp_session_by_protocol(DWORD session_id)
-    {
-        LPSTR buffer = nullptr;
-        DWORD bytes = 0;
-        if (!WTSQuerySessionInformationA(
-                WTS_CURRENT_SERVER_HANDLE, session_id, WTSClientProtocolType, &buffer, &bytes)) {
-            flog("Failed to query protocol for session %lu: Windows error %lu\n",
-                session_id, GetLastError());
-            return false;
-        }
-        std::unique_ptr<char, decltype(&WTSFreeMemory)> protocol_info(buffer, WTSFreeMemory);
-        if (!buffer || bytes < sizeof(USHORT)) {
-            flog("Failed to query protocol for session %lu: Windows error %lu\n",
-                session_id, static_cast<DWORD>(ERROR_INVALID_DATA));
-            return false;
-        }
-        return *reinterpret_cast<const USHORT *>(buffer) == WTS_PROTOCOL_TYPE_RDP;
-    }
-
-    DWORD get_current_session(BOOL include_rdp)
-    {
-        auto rdp_or_console = WTSGetActiveConsoleSessionId();
-        if (!include_rdp)
-            return rdp_or_console;
-        PWTS_SESSION_INFOA pInfos;
-        DWORD count;
-        auto rdp = "rdp";
-        auto nrdp = strlen(rdp);
-        // https://github.com/rustdesk/rustdesk/discussions/937#discussioncomment-12373814 citrix session
-        auto ica = "ica";
-        auto nica = strlen(ica);
-        if (WTSEnumerateSessionsA(WTS_CURRENT_SERVER_HANDLE, NULL, 1, &pInfos, &count))
-        {
-            for (DWORD i = 0; i < count; i++)
-            {
-                auto info = pInfos[i];
-                if (info.State == WTSActive)
-                {
-                    if (info.pWinStationName == NULL)
-                        continue;
-                    if (!stricmp(info.pWinStationName, "console"))
-                    {
-                        auto id = info.SessionId;
-                        WTSFreeMemory(pInfos);
-                        return id;
-                    }
-                    if (!strnicmp(info.pWinStationName, rdp, nrdp) || !strnicmp(info.pWinStationName, ica, nica))
-                    {
-                        rdp_or_console = info.SessionId;
-                    }
-                    else if (is_rdp_session_by_protocol(info.SessionId))
-                    {
-                        rdp_or_console = info.SessionId;
-                    }
-                }
-            }
-            WTSFreeMemory(pInfos);
-        }
-        return rdp_or_console;
-    }
-
-    BOOL is_session_locked(DWORD session_id)
-    {
-        if (session_id == 0xFFFFFFFF) {
-            return FALSE;
-        }
-        PWTSINFOEXW pInfo = NULL;
-        DWORD bytes = 0;
-        BOOL locked = FALSE;
-        if (WTSQuerySessionInformationW(
-                WTS_CURRENT_SERVER_HANDLE,
-                session_id,
-                WTSSessionInfoEx,
-                (LPWSTR *)&pInfo,
-                &bytes)) {
-            if (pInfo && pInfo->Level == 1) {
-                locked = (pInfo->Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_LOCK);
-            }
-            if (pInfo) {
-                WTSFreeMemory(pInfo);
-            }
-        }
-        return locked;
-    }
-
-    uint32_t get_active_user(PWSTR bufin, uint32_t nin, BOOL rdp)
-    {
-        uint32_t nout = 0;
-        auto id = get_current_session(rdp);
-        PWSTR buf = NULL;
-        DWORD n = 0;
-        if (WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, id, WTSUserName, &buf, &n))
-        {
-            if (buf)
-            {
-                nout = min(nin, n);
-                memcpy(bufin, buf, nout);
-                WTSFreeMemory(buf);
-            }
-        }
-        return nout;
-    }
-
-    uint32_t get_session_user_info(PWSTR bufin, uint32_t nin, uint32_t id)
-    {
-        uint32_t nout = 0;
-        PWSTR buf = NULL;
-        DWORD n = 0;
-        if (WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, id, WTSUserName, &buf, &n))
-        {
-            if (buf)
-            {
-                nout = min(nin, n);
-                memcpy(bufin, buf, nout);
-                WTSFreeMemory(buf);
-            }
-        }
-        return nout;
-    }
-
-    void get_available_session_ids(PWSTR buf, uint32_t bufSize, BOOL include_rdp) {
-        std::vector<std::wstring> sessionIds;
-        PWTS_SESSION_INFOA pInfos = NULL;
-        DWORD count;
-
-        if (WTSEnumerateSessionsA(WTS_CURRENT_SERVER_HANDLE, 0, 1, &pInfos, &count)) {
-            for (DWORD i = 0; i < count; i++) {
-                auto info = pInfos[i];
-                auto rdp = "rdp";
-                auto nrdp = strlen(rdp);
-                auto ica = "ica";
-                auto nica = strlen(ica);
-                if (info.State == WTSActive) {
-                    if (info.pWinStationName == NULL)
-                        continue;
-                    if (info.SessionId == 65536 || info.SessionId == 655)
-                        continue;
-
-                    if (!stricmp(info.pWinStationName, "console")){
-                        sessionIds.push_back(std::wstring(L"Console:") + std::to_wstring(info.SessionId));
-                    }
-                    else if (include_rdp && !strnicmp(info.pWinStationName, rdp, nrdp)) {
-                        sessionIds.push_back(std::wstring(L"RDP:") + std::to_wstring(info.SessionId));
-                    }
-                    else if (include_rdp && !strnicmp(info.pWinStationName, ica, nica)) {
-                        sessionIds.push_back(std::wstring(L"ICA:") + std::to_wstring(info.SessionId));
-                    }
-                    else if (include_rdp && is_rdp_session_by_protocol(info.SessionId)) {
-                        sessionIds.push_back(std::wstring(L"RDP:") + std::to_wstring(info.SessionId));
-                    }
-                }
-            }
-            WTSFreeMemory(pInfos);
-        }
-
-        std::wstring tmpStr;
-        for (size_t i = 0; i < sessionIds.size(); i++) {
-            if (i > 0) {
-                tmpStr += L",";
-            }
-            tmpStr += sessionIds[i];
-        }
-
-        if (buf && !tmpStr.empty() && tmpStr.size() < bufSize) {
-            wcsncpy_s(buf, bufSize, tmpStr.c_str(), tmpStr.size());
-        }
     }
 } // end of extern "C"
 
