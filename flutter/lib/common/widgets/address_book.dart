@@ -19,6 +19,7 @@ import 'package:get/get.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 
 import '../../common.dart';
+import '../viewer_theme.dart';
 import 'dialog.dart';
 import 'login.dart';
 
@@ -745,50 +746,55 @@ class AddressBookTag extends StatelessWidget {
 
     final isUnTagged = name == kUntagged;
     final showAction = showActionMenu && !isUnTagged;
-    return GestureDetector(
-      onTap: onTap,
-      onTapDown: showAction ? setPosition : null,
-      onSecondaryTapDown: showAction ? setPosition : null,
-      onSecondaryTap: showAction ? () => _showMenu(context, pos) : null,
-      onLongPress: showAction ? () => _showMenu(context, pos) : null,
-      child: Obx(
-        () => Container(
-          decoration: BoxDecoration(
-            color: tags.contains(name)
-                ? gFFI.abModel.getCurrentAbTagColor(name)
-                : Theme.of(context).colorScheme.background,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          margin: _margin,
-          padding: _padding,
-          child: IntrinsicWidth(
-            child: Row(
-              children: [
-                if (!isUnTagged)
-                  Container(
-                    width: _radius,
-                    height: _radius,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tags.contains(name)
-                          ? Colors.white
-                          : gFFI.abModel.getCurrentAbTagColor(name),
-                    ),
-                  ).marginOnly(right: _radius / 2),
-                Expanded(
-                  child: Text(
-                    _label(name),
-                    style: TextStyle(
-                      overflow: TextOverflow.ellipsis,
-                      color: tags.contains(name) ? Colors.white : null,
-                    ),
+    return Padding(
+      padding: _margin,
+      child: Obx(() {
+        final selected = tags.contains(name);
+        final tagColor = gFFI.abModel.getCurrentAbTagColor(name);
+        final colors = Theme.of(context).colorScheme;
+        final foreground = selected ? Colors.white : colors.onSurface;
+        return Material(
+          color: selected ? tagColor : colors.surface,
+          shape: viewerSmallShape,
+          clipBehavior: Clip.antiAlias,
+          child: Semantics(
+            selected: selected,
+            child: InkWell(
+              customBorder: viewerSmallShape,
+              onTap: onTap,
+              onTapDown: showAction ? setPosition : null,
+              onSecondaryTapDown: showAction ? setPosition : null,
+              onSecondaryTap: showAction ? () => _showMenu(context, pos) : null,
+              onLongPress: showAction ? () => _showMenu(context, pos) : null,
+              child: Padding(
+                padding: _padding,
+                child: IntrinsicWidth(
+                  child: Row(
+                    children: [
+                      if (!isUnTagged)
+                        Container(
+                          width: _radius,
+                          height: _radius,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: selected ? foreground : tagColor,
+                          ),
+                        ).marginOnly(right: _radius / 2),
+                      Expanded(
+                        child: Text(
+                          _label(name),
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: foreground),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 

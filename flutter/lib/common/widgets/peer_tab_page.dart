@@ -8,6 +8,7 @@ import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../viewer_motion.dart';
+import '../viewer_theme.dart';
 import 'animated_rotation_widget.dart';
 import 'package:rustviewer/common/widgets/address_book.dart';
 import 'package:rustviewer/common/widgets/dialog.dart';
@@ -738,7 +739,7 @@ class _PeerSearchBarState extends State<PeerSearchBar> {
         width: stateGlobal.isPortrait.isTrue ? 120 : 140,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.background,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: viewerSmallShape.borderRadius,
         ),
         child: Row(
           children: [
@@ -1006,26 +1007,26 @@ Widget _hoverAction({
   RxBool? hoverableWhenfalse,
   EdgeInsetsGeometry padding = const EdgeInsets.all(4.0),
 }) {
-  final hover = false.obs;
-  final deco = BoxDecoration(
-    color: Theme.of(context).colorScheme.background,
-    borderRadius: BorderRadius.circular(6),
+  final colors = Theme.of(context).colorScheme;
+  Widget control({required bool selected}) => Material(
+    color: selected ? colors.secondaryContainer : Colors.transparent,
+    shape: viewerSmallShape,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      customBorder: viewerSmallShape,
+      onTap: onTap,
+      onTapDown: onTapDown,
+      child: Padding(padding: padding, child: child),
+    ),
   );
+
   return Tooltip(
     message: toolTip,
-    child: Obx(
-      () => Container(
-        margin: EdgeInsets.symmetric(horizontal: 1),
-        decoration: (hover.value || hoverableWhenfalse?.value == false)
-            ? deco
-            : null,
-        child: InkWell(
-          onHover: (value) => hover.value = value,
-          onTap: onTap,
-          onTapDown: onTapDown,
-          child: Container(padding: padding, child: child),
-        ),
-      ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: hoverableWhenfalse == null
+          ? control(selected: false)
+          : Obx(() => control(selected: !hoverableWhenfalse.value)),
     ),
   );
 }
