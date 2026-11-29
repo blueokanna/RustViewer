@@ -199,17 +199,6 @@ const FRAG_END: u8 = 0;
 /// unauthenticated peer can make a receiver hold. Kept at parity with TCP on purpose: one session
 /// moves between both paths, so a transport-specific ceiling would kill it on the other one.
 const MAX_RECV_MESSAGE: usize = crate::bytes_codec::MAX_FRAME_LENGTH;
-// Four networks, not four names: webrtc-ice queries each URL from its own socket, so entries
-// sharing a host buy no redundancy - the two this list used to carry failed together, in the same
-// millisecond, on a peer whose route to that one host was down. Two anycast, two unicast; the 443
-// entry is for networks that pass no other UDP port.
-static DEFAULT_ICE_SERVERS: [&str; 4] = [
-    "stun:stun.cloudflare.com:3478",
-    "stun:stun.l.google.com:19302",
-    "stun:stun.antisip.com:3478",
-    "stun:stun.nextcloud.com:443",
-];
-
 lazy_static::lazy_static! {
     static ref SESSIONS: Arc::<Mutex<HashMap<String, WebRTCStream>>> = Default::default();
 
@@ -553,10 +542,11 @@ impl WebRTCStream {
         ))
     }
 
-    /// The default UDP STUN servers as bare `host:port`, for application-level address probes.
-    pub fn default_stun_servers() -> Vec<String> {
-        DEFAULT_ICE_SERVERS
-            .iter()
+    /// Operator-configured UDP STUN endpoints for application-level address probes.
+    pub fn stun_servers() -> Vec<String> {
+        Self::get_ice_servers()
+            .into_iter()
+            .flat_map(|server| server.urls)
             .filter_map(|url| url.strip_prefix("stun:").map(str::to_owned))
             .collect()
     }
@@ -565,35 +555,10 @@ impl WebRTCStream {
     /// process-global, on-disk-persisted option — the tests run in parallel threads of one
     /// process, so a test that rewrote it raced every peer connection another test was building.
     fn parse_ice_servers(cfg: &str) -> Vec<RTCIceServer> {
-        let mut ice_servers = Vec::new();
-        let mut has_stun = false;
-
-        for url in cfg.split(',').map(str::trim) {
-            if let Some(ice_server) = Self::get_ice_server_from_url(url) {
-                // Detect STUN in user config
-                if ice_server
-                    .urls
-                    .iter()
-                    .any(|u| u.starts_with("stun:") || u.starts_with("stuns:"))
-                {
-                    has_stun = true;
-                }
-
-                ice_servers.push(ice_server);
-            }
-        }
-
-        // If there is no STUN (either TURN-only or empty config) → prepend defaults
-        if !has_stun {
-            ice_servers.insert(
-                0,
-                RTCIceServer {
-                    urls: DEFAULT_ICE_SERVERS.iter().map(|s| s.to_string()).collect(),
-                    ..Default::default()
-                },
-            );
-        }
-        ice_servers
+        cfg.split(',')
+            .map(str::trim)
+            .filter_map(Self::get_ice_server_from_url)
+            .collect()
     }
 
     /// How many binding requests the answerer's ICE agent sends on a pair without a response
@@ -671,6 +636,8 @@ impl WebRTCStream {
                 return Ok(handoff);
             }
         }
+        crate::verifier::ensure_crypto_provider();
+
         // Create a SettingEngine and enable Detach
         let mut s = SettingEngine::default();
         s.detach_data_channels();
@@ -688,6 +655,12 @@ impl WebRTCStream {
             IpAddr::V6(v6) => v6.segments()[0] & 0xffc0 != 0xfe80,
             IpAddr::V4(_) => true,
         }));
+        // Keep in-process ICE tests independent of the host's LAN adapters and firewall.
+        #[cfg(test)]
+        {
+            s.set_include_loopback_candidate(true);
+            s.set_ip_filter(Box::new(|ip| ip == IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)));
+        }
 
         // KCP's nc=1 profile by default, with the same opt-in to a congestion window as
         // `allow-kcp-congestion-control`, for the reason given at `get_kcp_cc_enabled`. Set per
@@ -1586,7 +1559,7 @@ pub fn is_webrtc_endpoint(endpoint: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::webrtc::WebRTCStream;
-    use crate::webrtc::{NewStreamHandoff, DEFAULT_ICE_SERVERS, FRAG_MORE, SESSIONS, WEBRTC_RT};
+    use crate::webrtc::{NewStreamHandoff, FRAG_MORE, SESSIONS, WEBRTC_RT};
     use bytes::{BufMut, Bytes, BytesMut};
     use std::{collections::HashMap, sync::Arc, time::Duration};
     use tokio::sync::Barrier;
@@ -1717,10 +1690,7 @@ mod tests {
     // one process, so mutating it raced every peer connection the loopback tests were building.
     #[test]
     fn test_webrtc_ice_server_list() {
-        assert_eq!(
-            WebRTCStream::parse_ice_servers("")[0].urls[0],
-            DEFAULT_ICE_SERVERS[0].to_string()
-        );
+        assert!(WebRTCStream::parse_ice_servers("").is_empty());
 
         // Unusable entries drop out of the list; the rest of the config still applies.
         let parsed = WebRTCStream::parse_ice_servers(
@@ -1730,10 +1700,9 @@ mod tests {
         assert_eq!(parsed[1].urls[0], "turn:example.com:3478");
         assert_eq!(parsed.len(), 2);
 
-        // TURN-only config still gets the default STUN servers prepended.
         let turn_only = WebRTCStream::parse_ice_servers("turn://u:p@example.com:3478");
-        assert_eq!(turn_only[0].urls[0], DEFAULT_ICE_SERVERS[0].to_string());
-        assert_eq!(turn_only[1].urls[0], "turn:example.com:3478");
+        assert_eq!(turn_only.len(), 1);
+        assert_eq!(turn_only[0].urls[0], "turn:example.com:3478");
     }
 
     #[test]
@@ -2356,6 +2325,88 @@ IHR5cCBzcmZseCByYWRkciAwLjAuMC4wIHJwb3J0IDY0MDA4XHJcbmE9ZW5kLW9mLWNhbmRpZGF0ZXNc
             .expect("gathered-endpoint WebRTC loopback did not complete in time");
     }
 
+    #[tokio::test]
+    async fn test_configured_turn_carries_relay_only_data() {
+        use crate::config::{keys::OPTION_ICE_SERVERS, Config};
+        use std::net::Ipv4Addr;
+        use webrtc::{
+            turn::{
+                auth::{generate_long_term_credentials, LongTermAuthHandler},
+                relay::relay_static::RelayAddressGeneratorStatic,
+                server::{
+                    config::{ConnConfig, ServerConfig},
+                    Server,
+                },
+            },
+            util::vnet::net::Net,
+        };
+
+        const CHILD: &str = "RUSTVIEWER_TEST_TURN_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "webrtc::tests::test_configured_turn_carries_relay_only_data",
+                ])
+                .env(CHILD, "1")
+                .status()
+                .unwrap();
+            assert!(status.success());
+            return;
+        }
+
+        let socket = tokio::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .unwrap();
+        let addr = socket.local_addr().unwrap();
+        let secret = "rustviewer-local-turn-test";
+        let (username, password) =
+            generate_long_term_credentials(secret, Duration::from_secs(60)).unwrap();
+        let credentials =
+            percent_encoding::utf8_percent_encode(&password, percent_encoding::NON_ALPHANUMERIC);
+        Config::set_option(
+            OPTION_ICE_SERVERS.into(),
+            format!("stun:{addr},turn://{username}:{credentials}@{addr}"),
+        );
+        let server = Server::new(ServerConfig {
+            conn_configs: vec![ConnConfig {
+                conn: Arc::new(socket),
+                relay_addr_generator: Box::new(RelayAddressGeneratorStatic {
+                    relay_address: Ipv4Addr::LOCALHOST.into(),
+                    address: Ipv4Addr::LOCALHOST.to_string(),
+                    net: Arc::new(Net::new(None)),
+                }),
+            }],
+            realm: "rustviewer.test".into(),
+            auth_handler: Arc::new(LongTermAuthHandler::new(secret.into())),
+            channel_bind_timeout: Duration::from_secs(60),
+            alloc_close_notify: None,
+        })
+        .await
+        .unwrap();
+
+        let relay_session = async {
+            assert_eq!(WebRTCStream::stun_servers(), [addr.to_string()]);
+            assert!(WebRTCStream::has_turn_server());
+            let mut controller = WebRTCStream::new("", true, 4000).await.unwrap();
+            let offer = controller.get_local_endpoint().await.unwrap();
+            let mut host = WebRTCStream::new(&offer, true, 4000).await.unwrap();
+            let answer = host.get_local_endpoint().await.unwrap();
+            let sdp = WebRTCStream::get_remote_offer(&answer).unwrap();
+            assert!(sdp.contains(" typ relay"));
+            assert!(!sdp.contains(" typ host"));
+            controller.set_remote_endpoint(&answer).await.unwrap();
+            controller.wait_connected(4000).await.unwrap();
+            host.wait_connected(4000).await.unwrap();
+            controller.send_raw(b"local TURN".to_vec()).await.unwrap();
+            assert_eq!(host.next().await.unwrap().unwrap().as_ref(), b"local TURN");
+            controller.close().await;
+            host.close().await;
+        };
+        timeout(Duration::from_secs(12), relay_session).await.unwrap();
+        server.close().await.unwrap();
+    }
+
     // The state mapping the health flag is built from. ICE raises `Disconnected` only on a real
     // consent failure, which an in-process loopback cannot produce, so this drives the mapping
     // directly; the loopback test below covers the wiring from the flag out to callers.
@@ -2522,8 +2573,7 @@ IHR5cCBzcmZseCByYWRkciAwLjAuMC4wIHJwb3J0IDY0MDA4XHJcbmE9ZW5kLW9mLWNhbmRpZGF0ZXNc
     }
 
     // In-process offerer<->answerer loopback exercising the send/next data plane that the framing,
-    // empty-message, and EOF fixes live in. Connects over host candidates (works offline; any
-    // configured/default STUN just fails in the background without blocking the host pair).
+    // empty-message, and EOF fixes live in. Connects over local host candidates.
     #[tokio::test]
     async fn test_webrtc_loopback_roundtrip() {
         let connect = async {

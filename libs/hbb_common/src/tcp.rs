@@ -1,4 +1,4 @@
-use crate::{bail, bytes_codec::BytesCodec, ResultType, config::Socks5Server, proxy::Proxy};
+use crate::{bail, bytes_codec::BytesCodec, config::Socks5Server, proxy::Proxy, ResultType};
 use anyhow::Context as AnyhowCtx;
 use bytes::{BufMut, Bytes, BytesMut};
 use futures::{SinkExt, StreamExt};
@@ -32,6 +32,7 @@ pub struct FramedStream(
     pub SocketAddr,
     pub Option<Encrypt>,
     pub u64,
+    pub bool,
 );
 
 impl Deref for FramedStream {
@@ -62,7 +63,10 @@ impl DerefMut for DynTcpStream {
     }
 }
 
-pub(crate) fn new_socket(addr: std::net::SocketAddr, reuse: bool) -> Result<TcpSocket, std::io::Error> {
+pub(crate) fn new_socket(
+    addr: std::net::SocketAddr,
+    reuse: bool,
+) -> Result<TcpSocket, std::io::Error> {
     let socket = match addr {
         std::net::SocketAddr::V4(..) => TcpSocket::new_v4()?,
         std::net::SocketAddr::V6(..) => TcpSocket::new_v6()?,
@@ -86,7 +90,18 @@ impl FramedStream {
         local_addr: Option<SocketAddr>,
         ms_timeout: u64,
     ) -> ResultType<Self> {
-        for remote_addr in lookup_host(&remote_addr).await? {
+        let addresses = lookup_host(&remote_addr).await?;
+        Self::connect_addresses(addresses, local_addr, ms_timeout)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("Failed to connect to {remote_addr}"))
+    }
+
+    pub async fn connect_addresses(
+        addresses: impl IntoIterator<Item = SocketAddr>,
+        local_addr: Option<SocketAddr>,
+        ms_timeout: u64,
+    ) -> ResultType<Option<Self>> {
+        for remote_addr in addresses {
             let local = if let Some(addr) = local_addr {
                 addr
             } else {
@@ -98,16 +113,17 @@ impl FramedStream {
                 {
                     stream.set_nodelay(true).ok();
                     let addr = stream.local_addr()?;
-                    return Ok(Self(
+                    return Ok(Some(Self(
                         Framed::new(DynTcpStream(Box::new(stream)), BytesCodec::new()),
                         addr,
                         None,
                         0,
-                    ));
+                        false,
+                    )));
                 }
             }
         }
-        bail!(format!("Failed to connect to {remote_addr}"));
+        Ok(None)
     }
 
     pub async fn connect<'t, T>(
@@ -137,7 +153,17 @@ impl FramedStream {
             addr,
             None,
             0,
+            false,
         )
+    }
+
+    pub fn from_secure_transport(
+        stream: impl TcpStreamTrait + Send + Sync + 'static,
+        addr: SocketAddr,
+    ) -> Self {
+        let mut framed = Self::from(stream, addr);
+        framed.4 = true;
+        framed
     }
 
     pub fn set_raw(&mut self) {
@@ -146,7 +172,7 @@ impl FramedStream {
     }
 
     pub fn is_secured(&self) -> bool {
-        self.2.is_some()
+        self.4 || self.2.is_some()
     }
 
     #[inline]

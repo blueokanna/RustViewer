@@ -15,7 +15,7 @@ import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../viewer_motion.dart';
 import '../../models/peer_model.dart';
-import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
+import 'viewer_popup_menu.dart' as mod_menu;
 import '../../desktop/widgets/popup_menu.dart';
 import 'dart:math' as math;
 

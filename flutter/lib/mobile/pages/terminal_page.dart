@@ -470,7 +470,6 @@ class _TerminalPageState extends State<TerminalPage>
             ),
           ),
           if (_showTerminalExtraKeys) _buildFloatingKeyboard(),
-          // iOS-style circular close button in top-right corner
           if (isIOS) _buildCloseButton(),
         ],
       ),
@@ -531,44 +530,16 @@ class _TerminalPageState extends State<TerminalPage>
   }
 
   Widget _buildCloseButton() {
-    return Positioned(
+    return PositionedDirectional(
       top: 0,
-      right: 0,
+      end: 0,
       child: SafeArea(
-        minimum: const EdgeInsets.only(
-          top: 16, // iOS standard margin
-          right: 16, // iOS standard margin
-        ),
-        child: Semantics(
-          button: true,
-          label: translate('Close'),
-          child: Container(
-            width: 44, // iOS standard tap target size
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.5), // Half transparency
-              shape: BoxShape.circle,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () {
-                  clientClose(sessionId, _ffi);
-                },
-                child: Tooltip(
-                  message: translate('Close'),
-                  child: const Icon(
-                    Symbols.chevron_left, // iOS-style back arrow
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                ),
-              ),
-            ),
-          ),
+        minimum: const EdgeInsetsDirectional.only(top: 16, end: 16)
+            .resolve(Directionality.of(context)),
+        child: IconButton.filledTonal(
+          tooltip: translate('Close'),
+          onPressed: () => clientClose(sessionId, _ffi),
+          icon: const Icon(Symbols.close),
         ),
       ),
     );

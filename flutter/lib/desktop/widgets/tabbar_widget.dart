@@ -1,4 +1,5 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as mod_menu;
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -1351,7 +1352,7 @@ class _TabDropDownButtonState extends State<_TabDropDownButton> {
       },
       icon: Symbols.arrow_drop_down,
       onTap: () {
-        showMenu(
+        mod_menu.showMenu(
           context: context,
           position: position,
           items: sortedKeys.map((e) {

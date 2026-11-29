@@ -37,7 +37,6 @@ dependencies:
   package_info_plus: ^8.3.1
   url_launcher: ^6.3.1
   url_launcher_ios: ^6.3.2
-  toggle_switch: ^2.1.0
   dash_chat_2: 0.0.18
   draggable_float_widget: ^0.1.0
   settings_ui: ^2.0.2
@@ -73,11 +72,9 @@ dependencies:
   texture_rgba_renderer:
     path: packages/texture_rgba_renderer
   percent_indicator: ^4.2.2
-  dropdown_button2: ^2.0.0
   uuid: ^3.0.7
   auto_size_text_field: ^2.2.1
   flex_color_picker: ^3.3.0
-  pull_down_button: ^0.9.3
   device_info_plus: ^9.1.0
   qr_flutter: ^4.1.0
   extended_text: 15.0.2

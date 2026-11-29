@@ -292,6 +292,7 @@ impl RendezvousMediator {
         tokio::spawn(async move {
             direct_server(server_cloned).await;
         });
+        tokio::spawn(crate::peer_direct::serve(server.clone()));
         #[cfg(target_os = "android")]
         let start_lan_listening = true;
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -1338,7 +1339,7 @@ impl RendezvousMediator {
     }
 }
 
-fn get_direct_port() -> i32 {
+pub(crate) fn get_direct_port() -> i32 {
     let mut port = Config::get_option("direct-access-port")
         .parse::<i32>()
         .unwrap_or(0);
@@ -1348,7 +1349,7 @@ fn get_direct_port() -> i32 {
     port
 }
 
-async fn direct_server(server: ServerPtr) {
+pub(crate) async fn direct_server(server: ServerPtr) {
     let mut listener = None;
     let mut port = 0;
     loop {

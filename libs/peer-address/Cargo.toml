@@ -8,6 +8,14 @@ publish = false
 [dependencies]
 courierust.workspace = true
 nextjson.workspace = true
-recurse-x.workspace = true
+recurse-x = { workspace = true, features = ["dot"] }
 rustbinary.workspace = true
-libp2p.workspace = true
+libp2p = { workspace = true, features = ["ed25519", "macros"] }
+libp2p-quic = { version = "=0.14.0", features = ["tokio"] }
+libp2p-stream = "=0.5.0-alpha"
+futures = "0.3"
+tokio = { version = "1.54", features = ["macros", "rt", "time"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+
+[dev-dependencies]
+tokio = { version = "1.54", features = ["io-util"] }

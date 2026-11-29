@@ -9,14 +9,74 @@ const viewerFontFallback = ['packages/viewer_fonts/HarmonyOS Sans'];
 const viewerPanelShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(28)),
 );
+const viewerSmallShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(8)),
+);
+const viewerMenuShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(16)),
+);
+const viewerMenuPadding = EdgeInsets.all(4);
+const viewerVerticalMenuStyle = MenuStyle(
+  shape: WidgetStatePropertyAll(viewerMenuShape),
+  padding: WidgetStatePropertyAll(viewerMenuPadding),
+);
+
+RoundedRectangleBorder viewerVerticalMenuItemShape(int index, int count) =>
+    viewerMenuItemShape(first: index == 0, last: index == count - 1);
+
+RoundedRectangleBorder viewerMenuItemShape({
+  required bool first,
+  required bool last,
+}) {
+  const outer = Radius.circular(12);
+  const inner = Radius.circular(4);
+  return RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(
+      top: first ? outer : inner,
+      bottom: last ? outer : inner,
+    ),
+  );
+}
+
+ButtonStyle viewerVerticalMenuItemStyle(int index, int count) => ButtonStyle(
+  shape: WidgetStatePropertyAll(viewerVerticalMenuItemShape(index, count)),
+);
 
 final _actionShape = WidgetStateProperty.resolveWith<OutlinedBorder>(
   (states) => states.contains(WidgetState.pressed)
-      ? const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
-        )
+      ? viewerSmallShape
       : const StadiumBorder(),
 );
+
+final viewerToggleButtonShape = WidgetStateProperty.resolveWith<OutlinedBorder>(
+  (states) {
+    if (states.contains(WidgetState.pressed)) return viewerSmallShape;
+    if (states.contains(WidgetState.selected)) {
+      return const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      );
+    }
+    return const StadiumBorder();
+  },
+);
+
+WidgetStateProperty<OutlinedBorder> viewerSplitButtonShape({
+  required bool leading,
+  bool expanded = false,
+}) => WidgetStateProperty.resolveWith((states) {
+  final inset = !leading && expanded
+      ? 20.0
+      : states.contains(WidgetState.pressed) ||
+            states.contains(WidgetState.hovered)
+      ? 12.0
+      : 4.0;
+  return RoundedRectangleBorder(
+    borderRadius: BorderRadiusDirectional.horizontal(
+      start: Radius.circular(leading ? 20 : inset),
+      end: Radius.circular(leading ? inset : 20),
+    ),
+  );
+});
 
 ThemeData viewerTheme(
   Brightness brightness, {
@@ -59,11 +119,16 @@ ThemeData viewerTheme(
       submenuIcon: const WidgetStatePropertyAll(
         Icon(Symbols.chevron_right, size: 20),
       ),
-      style: MenuStyle(
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
+      style: viewerVerticalMenuStyle.copyWith(
+        backgroundColor: WidgetStatePropertyAll(colors.surfaceContainer),
+        elevation: const WidgetStatePropertyAll(3),
       ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: colors.surfaceContainer,
+      elevation: 3,
+      shape: viewerMenuShape,
+      menuPadding: viewerMenuPadding,
     ),
     appBarTheme: AppBarThemeData(
       backgroundColor: colors.surface,
@@ -79,6 +144,8 @@ ThemeData viewerTheme(
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: colors.surfaceContainer,
       indicatorColor: colors.secondaryContainer,
+      indicatorShape: const StadiumBorder(),
+      height: 64,
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
@@ -100,6 +167,12 @@ ThemeData viewerTheme(
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(shape: _actionShape),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(shape: _actionShape),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(shape: viewerToggleButtonShape),
     ),
     textTheme: base.textTheme.copyWith(
       titleLarge: base.textTheme.titleLarge?.copyWith(

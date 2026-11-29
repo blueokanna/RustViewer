@@ -17,7 +17,7 @@ import 'package:rustviewer/models/state_model.dart';
 import 'package:rustviewer/desktop/pages/remote_page.dart';
 import 'package:rustviewer/desktop/widgets/remote_toolbar.dart';
 import 'package:rustviewer/desktop/widgets/tabbar_widget.dart';
-import 'package:rustviewer/desktop/widgets/material_mod_popup_menu.dart'
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart'
     as mod_menu;
 import 'package:rustviewer/desktop/widgets/popup_menu.dart';
 import 'package:rustviewer/utils/multi_window_manager.dart';

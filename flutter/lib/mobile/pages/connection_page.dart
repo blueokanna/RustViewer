@@ -146,6 +146,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
   /// UI for the remote ID TextField.
   /// Search for a peer and connect to it if the id exists.
   Widget _buildRemoteIDTextField() {
+    var selectedSuggestion = false;
     final w = SizedBox(
       height: 84,
       child: Padding(
@@ -161,6 +162,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
                 child: Container(
                   padding: const EdgeInsets.only(left: 16, right: 16),
                   child: RawAutocomplete<Peer>(
+                     displayStringForOption: (peer) => peer.id,
                     optionsBuilder: (TextEditingValue textEditingValue) {
                       if (textEditingValue.text == '') {
                         _autocompleteOpts = const [];
@@ -246,12 +248,22 @@ class _ConnectionPageState extends State<ConnectionPage> {
                           ),
                         ),
                         inputFormatters: [IDTextInputFormatter()],
-                        onSubmitted: (_) {
-                          onConnect();
+                        onEditingComplete: () {
+                          fieldTextEditingController.clearComposing();
+                          selectedSuggestion = false;
+                          if (_autocompleteOpts
+                              .any((peer) => peer.id.isNotEmpty)) {
+                            onFieldSubmitted();
+                          }
+                          if (!selectedSuggestion) {
+                            fieldFocusNode.unfocus();
+                            onConnect();
+                          }
                         },
                       );
                     },
                     onSelected: (option) {
+                      selectedSuggestion = true;
                       setState(() {
                         _idController.id = option.id;
                         FocusScope.of(context).unfocus();
@@ -260,60 +272,12 @@ class _ConnectionPageState extends State<ConnectionPage> {
                     optionsViewBuilder: (BuildContext context,
                         AutocompleteOnSelected<Peer> onSelected,
                         Iterable<Peer> options) {
-                      options = _autocompleteOpts;
-                      double maxHeight = options.length * 50;
-                      if (options.length == 1) {
-                        maxHeight = 52;
-                      } else if (options.length == 3) {
-                        maxHeight = 146;
-                      } else if (options.length == 4) {
-                        maxHeight = 193;
-                      }
-                      maxHeight = maxHeight.clamp(0, 200);
-                      return Align(
-                          alignment: Alignment.topLeft,
-                          child: Container(
-                              decoration: BoxDecoration(
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.3),
-                                    blurRadius: 5,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(5),
-                                  child: Material(
-                                      elevation: 4,
-                                      child: ConstrainedBox(
-                                          constraints: BoxConstraints(
-                                            maxHeight: maxHeight,
-                                            maxWidth: 320,
-                                          ),
-                                          child: _allPeersLoader
-                                                      .peers.isEmpty &&
-                                                  !_allPeersLoader.isPeersLoaded
-                                              ? Container(
-                                                  height: 80,
-                                                  child: Center(
-                                                      child:
-                                                          CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                  )))
-                                              : ListView.builder(
-                                                  padding:
-                                                      EdgeInsets.only(top: 5),
-                                                  itemCount: options.length,
-                                                  itemBuilder: (_, index) {
-                                                    final peer = options
-                                                        .elementAt(index);
-                                                    return AutocompletePeerTile(
-                                                        peer: peer,
-                                                        onSelect: () =>
-                                                            onSelected(peer));
-                                                  },
-                                                ))))));
+                      return PeerAutocompleteMenu(
+                        options: options,
+                        onSelected: onSelected,
+                        loading: _allPeersLoader.peers.isEmpty &&
+                            !_allPeersLoader.isPeersLoaded,
+                      );
                     },
                   ),
                 ),

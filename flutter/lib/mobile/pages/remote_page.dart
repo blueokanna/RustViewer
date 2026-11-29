@@ -1,4 +1,5 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as mod_menu;
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -17,6 +18,8 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../common.dart';
+import '../../common/viewer_motion.dart';
+import '../../common/viewer_theme.dart';
 import '../../common/widgets/overlay.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/remote_input.dart';
@@ -786,7 +789,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
           .toList(),
     ];
     () async {
-      var index = await showMenu(
+      var index = await mod_menu.showMenu(
         context: context,
         position: RelativeRect.fromLTRB(x, y, x, y),
         items: more,
@@ -855,7 +858,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
       final size = MediaQuery.of(context).size;
       final x = 120.0;
       final y = size.height;
-      var index = await showMenu(
+      var index = await mod_menu.showMenu(
         context: context,
         position: RelativeRect.fromLTRB(x, y, x, y),
         items: menuItems,
@@ -930,23 +933,32 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
 
   Widget wrap(String text, void Function() onPressed,
       {bool? active, IconData? icon}) {
-    return TextButton(
+    final colors = Theme.of(context).colorScheme;
+    final selected = active == true;
+    return Semantics(
+      selected: active,
+      child: TextButton(
         style: TextButton.styleFrom(
-          minimumSize: Size(0, 0),
-          padding: EdgeInsets.symmetric(vertical: 10, horizontal: 9.75),
-          //adds padding inside the button
+          minimumSize: Size.zero,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 9.75),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          //limits the touch area to the button area
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(5.0),
-          ),
-          backgroundColor: active == true ? MyTheme.accent80 : null,
+          animationDuration: ViewerMotion.interaction(context),
+          backgroundColor: selected ? colors.secondaryContainer : null,
+          foregroundColor:
+              selected ? colors.onSecondaryContainer : colors.onSurface,
+        ).copyWith(
+          shape: WidgetStateProperty.resolveWith((states) {
+            return viewerToggleButtonShape.resolve(
+              selected ? {...states, WidgetState.selected} : states,
+            );
+          }),
         ),
+        onPressed: onPressed,
         child: icon != null
-            ? Icon(icon, size: 14, color: Colors.white)
-            : Text(translate(text),
-                style: TextStyle(color: Colors.white, fontSize: 11)),
-        onPressed: onPressed);
+            ? Icon(icon, size: 14)
+            : Text(translate(text), style: const TextStyle(fontSize: 11)),
+      ),
+    );
   }
 
   _updateRect() {

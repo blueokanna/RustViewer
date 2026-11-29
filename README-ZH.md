@@ -4,18 +4,19 @@
 
 [English](README.md) · [项目 Wiki](wiki/Home-ZH.md) · [发行版本](https://github.com/blueokanna/RustViewer/releases)
 
-RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应用。它支持通过会合服务器按设备 ID 连接、直连失败后自动回退到中继，以及在网络可达时通过 TCP 地址直连。会话工具包括键鼠控制、剪贴板共享、文件传输和聊天。终端、摄像头、屏幕采集和输入功能取决于平台与对端权限。
+RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应用。它在网络可达时支持 QUIC 与 TCP 点对点连接，也支持通过自建会合服务器按设备 ID 连接，并在直连失败后自动回退到中继。会话工具包括键鼠控制、剪贴板共享、文件传输和聊天。终端、摄像头、屏幕采集和输入功能取决于平台与对端权限。
 
 ## 连接两台设备
 
-1. 使用设备 ID 连接时，在两台设备的 **ID/中继服务器** 设置中填写会合服务器地址及公钥。输入远端设备 ID 或导入 `RV1:` 邀请，再完成认证。可通过连接菜单中的 **通过中继连接** 主动请求中继。
-2. 使用 TCP 地址直连时，先在受控设备上启用 **直接 IP 访问**，再输入其可达的主机地址和端口，或使用 `/ip4/192.0.2.10/tcp/21118` 形式的 TCP Multiaddr。请将示例地址和端口替换为受控设备的实际值。
+1. 在局域网内通过 QUIC 直连时，在受控设备上启用 **直接 IP 访问**，并放行所配置端口的 UDP 流量。从分享菜单选择 **直接 IP 访问 · QUIC**，将共享地址粘贴到控制端的连接输入框并完成认证。地址绑定受控端的加密身份，并以 `RV2_…` 形式保存。
+2. 使用 TCP 地址直连时，启用同一设置，输入受控端可达的主机和端口，或输入其 TCP Multiaddr，例如 `/ip4/192.0.2.10/tcp/21118`。
+3. 使用设备 ID 连接时，在两台设备的 **ID/中继服务器** 设置中填写会合服务器地址及公钥。输入远端设备 ID 或导入 `RV1:` 邀请，再完成认证。**通过中继连接** 会主动请求已配置的中继。
 
-源码构建的会合服务器默认值为空。发行方可在编译核心时设置 `RUSTVIEWER_RENDEZVOUS_SERVER` 和 `RUSTVIEWER_RENDEZVOUS_KEY`，并可通过 `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN` 指定参与 API 路由判断的公共服务域名。[服务器配置](wiki/Home-ZH.md)
+RustViewer 不提供托管中继。源码构建默认不配置会合服务器与 ICE 服务。发行方可在编译核心时设置 `RUSTVIEWER_RENDEZVOUS_SERVER`、`RUSTVIEWER_RENDEZVOUS_KEY` 和 `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN`。部署方可为 TCP 直连域名指定 TCP DNS 解析器，并配置自己的 STUN 或 TURN 地址。[网络配置](wiki/Home-ZH.md)
 
 ## 界面
 
-浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
+浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。分享、上下文和会话工具栏菜单使用带内边距的状态层，首尾项使用外侧圆角。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
 
 Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目标变化时延续当前位置和速度。导航指示器与图标选中状态共享进度，指示器根据标签的实测边界拉伸。移动页面保留状态并设有独立的重绘边界，由 Flutter 渲染层合成位移、缩放与透明度。对话框和菜单在渲染对象层更新透明度及变换。Aurora 遵循系统的减少动态效果设置，并在从右向左的界面中镜像有方向的过渡。[动效实现](flutter/lib/common/viewer_motion.dart) · [主题](flutter/lib/common/viewer_theme.dart)
 
@@ -23,15 +24,15 @@ Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目
 
 ## 构建归档
 
-本地 `1.0.0+68` Release 归档包含未签名的 Windows x64 MSI、便携版及 Android ARM64、ARMv7、x86_64 APK。Wiki 记录 SHA-256、各平台验收结果及包括 `1.5.0+68` 在内的历史构建。[当前构建](wiki/native-sources.md#build-verification--构建验证) · [历史归档](wiki/native-sources.md#archived-packages--归档安装包)
+Windows x64 工具栏版的本地归档为 `1.0.0+68-direct-quic-toolbar-edges-360c1478`，包含未签名 MSI、便携版、源码快照和验证日志。早期 Windows 包及 Android ARM64、ARMv7、x86_64 APK 有各自的记录。[Windows 工具栏版](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [历史归档](wiki/native-sources.md#archived-packages--归档安装包)
 
 ## 原生依赖
 
 RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗时，并用 Tokio 执行异步超时。[时钟实现](libs/hbb_common/src/clock.rs)
 
-Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件流式传输。Cargo 锁文件的包数从 1,044 降至 1,003，不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。地址导入使用 `libp2p 0.57.1` 重导出的 `multiaddr` 类型，并关闭其默认特性。共享 WebSocket 栈使用同一套 Tungstenite 实现，支持在连接期间调整接收限额。[HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [地址解析器](libs/peer-address/src/lib.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
+`libp2p 0.57.1` 承载绑定对端身份的 QUIC v1 会话。配置自建 DNS 服务器后，`recurse-x 0.2.6` 解析 TCP 直连域名。Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件上传。Cargo 锁文件包含 1,032 个包，不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。共享 WebSocket 栈使用 Tungstenite，支持在连接期间调整接收限额。[QUIC 传输](libs/peer-address/src/direct.rs) · [DNS 解析](libs/peer-address/src/dns.rs) · [HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
 
-Windows 回环 HTTP 对照通过生产 FFI 对两份 MSI 核心各运行两轮，每轮执行 64 次请求，每次返回 16 KiB。请求延迟 P95 在当前核心上为 18.12–22.81 毫秒，在归档的 slim 核心上为 16.03–23.32 毫秒。[原始测量与构建哈希](wiki/windows-measurements.json)
+归档的 Windows 回环 HTTP 对照通过生产 FFI 对两份 MSI 核心各运行两轮，每轮执行 64 次请求，每次返回 16 KiB。请求延迟 P95 在 `021ca8df…d986` 构建上为 18.12–22.81 毫秒，在 slim 构建上为 16.03–23.32 毫秒。[原始测量与构建哈希](wiki/windows-measurements.json)
 
 工作区使用本地源码快照实现平台和协议集成，包括 WebRTC 会话使用的 ICE 与 SCTP 扩展。Cargo 锁文件保留 `cidre` 和 `x11` 的独立 Git 修订。可选的 `hwcodec` 和 `vram` 构建使用本地编解码组件快照，其再分发许可尚待确认。[依赖来源](wiki/native-sources.md#current-source-layout) · [Cargo 锁文件](Cargo.lock)
 
@@ -73,9 +74,11 @@ flutter test --no-pub test/native_http_concurrency_test.dart
 
 配置测试共享文件，因此 Rust 库测试采用串行执行。将 `RUSTVIEWER_TEST_CORE` 设为本次构建的原生库绝对路径，即可执行依赖 Rust 核心的 Flutter 测试。动效测试覆盖两种文字方向下的指示器几何、图标插值、页面重绘隔离、菜单与对话框过渡中断、减少动态效果以及 ticker 清理。
 
+使用 Cargo 锁 `360c1478…756b` 的 Windows x64 测试拒绝了错误的主机身份和密码，并在同一台机器上经主机的 LAN 地址完成 QUIC 认证，解码 1920 × 1080 的 VP8 画面。客户端通过本地 TCP DNS 夹具完成 A 和 AAAA 查询，再抵达 TCP 登录入口。另一项回环测试以仅中继的 ICE 策略，通过已认证的本地 TURN 夹具传输了 WebRTC 数据。Windows x64 Rust 套件通过 511 项测试，另有 5 项忽略。后续共享菜单和工具栏版分别使用从各自 MSI 解出的核心通过 119 项 Flutter 测试。[构建验证](wiki/native-sources.md#build-verification--构建验证)
+
 使用 Cargo 锁 `021ca8df…d986`，Windows x64 Rust 套件通过 506 项测试，另有 6 项忽略。Flutter 套件通过 115 项测试。独立 FFI 测试验证了 HTTP 并发响应。Flutter 静态分析报告 0 条错误、19 条警告和 273 条提示。从 Windows Release MSI 解出的应用通过本机 TCP 直连、强制中继、自动回退到中继及错误密码拒绝四项验证，三条通过认证的路径均显示了 VP8 画面。
 
-Android ARM64、ARMv7 和 x86_64 未签名 Release APK 均通过打包对齐和原生导入检查。ARMv7 的本地测试签名副本在 API 24 上完成安装及原生核心初始化，并通过「连接 → 设置 → 连接」导航验证。当前 Windows MSI 解出的原生核心通过 TCP 直连解出了投屏的两种 VP8 标记。[构建验证](wiki/native-sources.md#build-verification--构建验证)
+归档的 Android ARM64、ARMv7 和 x86_64 未签名 Release APK 均通过打包对齐和原生导入检查。ARMv7 的本地测试签名副本在 API 24 上完成安装及原生核心初始化，并通过「连接 → 设置 → 连接」导航验证。同一锁文件构建的 Windows MSI 原生核心通过 TCP 直连解出了投屏的两种 VP8 标记。[构建验证](wiki/native-sources.md#build-verification--构建验证)
 
 Linux x86_64 Release 核心使用 `linux-pkg-config,flutter` 和 Ubuntu 24.04 系统库通过锁定离线交叉构建。Ubuntu 来宾通过原生入口验证了 `--version`。同一份核心在 Xvfb 和 Weston 上均注册了 Ayatana 托盘，菜单和图标像素符合预期。独立探针通过更新后的 `libxdo` 加载器读取了 Xvfb 的指针坐标。[Linux 验证](wiki/native-sources.md#build-verification--构建验证)
 

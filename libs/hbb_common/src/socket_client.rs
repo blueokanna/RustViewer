@@ -8,7 +8,10 @@ use crate::{
     ResultType, Stream,
 };
 use anyhow::Context;
-use std::{net::SocketAddr, sync::Arc};
+use std::{
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    sync::Arc,
+};
 use tokio::net::{ToSocketAddrs, UdpSocket};
 use tokio_socks::{IntoTargetAddr, TargetAddr};
 
@@ -163,8 +166,8 @@ pub async fn connect_tcp_local<
 
     if let Some(target_addr) = target.resolve() {
         if let Some(local_addr) = local {
-            if local_addr.is_ipv6() && target_addr.is_ipv4() {
-                let resolved_target = query_nip_io(target_addr).await?;
+            if let (true, IpAddr::V4(ip)) = (local_addr.is_ipv6(), target_addr.ip()) {
+                let resolved_target = dns64_address(ip, target_addr.port()).await?;
                 return Ok(Stream::Tcp(
                     FramedStream::new(resolved_target, Some(local_addr), ms_timeout).await?,
                 ));
@@ -185,22 +188,48 @@ pub fn is_ipv4(target: &TargetAddr<'_>) -> bool {
     }
 }
 
-#[inline]
-pub async fn query_nip_io(addr: &SocketAddr) -> ResultType<SocketAddr> {
-    tokio::net::lookup_host(format!("{}.nip.io:{}", addr.ip(), addr.port()))
-        .await?
-        .find(|x| x.is_ipv6())
-        .context("Failed to get ipv6 from nip.io")
+/// Use the system DNS64 resolver to discover its NAT64 prefix (RFC 7050).
+async fn dns64_address(ip: Ipv4Addr, port: u16) -> ResultType<SocketAddr> {
+    super::timeout(1500, tokio::net::lookup_host(("ipv4only.arpa.", 0)))
+        .await??
+        .find_map(|address| match address.ip() {
+            IpAddr::V6(known) => synthesize_nat64(known, ip).map(|ip| (ip, port).into()),
+            IpAddr::V4(_) => None,
+        })
+        .context("System resolver did not advertise a NAT64 prefix")
 }
 
-#[inline]
-pub fn ipv4_to_ipv6(addr: String, ipv4: bool) -> String {
-    if !ipv4 && crate::is_ipv4_str(&addr) {
-        if let Some(ip) = addr.split(':').next() {
-            return addr.replace(ip, &format!("{ip}.nip.io"));
+fn synthesize_nat64(known: Ipv6Addr, ip: Ipv4Addr) -> Option<Ipv6Addr> {
+    let known = known.octets();
+    for prefix_len in [12, 8, 7, 6, 5, 4] {
+        // RFC 6052 inserts a reserved octet at index 8 for prefixes up to /64.
+        let mut offsets = [0; 4];
+        for (index, offset) in offsets.iter_mut().enumerate() {
+            let position = prefix_len + index;
+            *offset = position + usize::from(prefix_len <= 8 && position >= 8);
+        }
+        let embedded = offsets.map(|position| known[position]);
+        if matches!(embedded, [192, 0, 0, 170 | 171]) && (prefix_len == 12 || known[8] == 0) {
+            let mut result = [0; 16];
+            result[..prefix_len].copy_from_slice(&known[..prefix_len]);
+            for (position, byte) in offsets.into_iter().zip(ip.octets()) {
+                result[position] = byte;
+            }
+            return Some(Ipv6Addr::from(result));
         }
     }
-    addr
+    None
+}
+
+pub async fn connect_relay(target: String, ipv4: bool, timeout: u64) -> ResultType<Stream> {
+    if !ipv4 && !Config::is_proxy() {
+        if let Ok(SocketAddr::V4(address)) = target.parse() {
+            if let Ok(translated) = dns64_address(*address.ip(), address.port()).await {
+                return connect_tcp(translated, timeout).await;
+            }
+        }
+    }
+    connect_tcp(target, timeout).await
 }
 
 /// The resolver's preferred address for `target`: first in getaddrinfo's RFC 6724 order, so NAT64's
@@ -299,26 +328,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_ipv4_to_ipv6() {
-        assert_eq!(ipv4_to_ipv6("1.1.1.1".to_owned(), true), "1.1.1.1");
-        assert_eq!(ipv4_to_ipv6("1.1.1.1".to_owned(), false), "1.1.1.1.nip.io");
+    fn test_nat64_synthesis() {
+        let cases = [
+            ("2001:db8:c000:aa::", "2001:db8:102:304::"),
+            ("2001:db8:12c0:0:aa::", "2001:db8:1201:203:4::"),
+            ("2001:db8:1234:c000:0:ab00::", "2001:db8:1234:102:3:400::"),
+            ("2001:db8:1234:56c0:0:aa::", "2001:db8:1234:5601:2:304::"),
+            (
+                "2001:db8:1234:5678:c0:0:aa00:0",
+                "2001:db8:1234:5678:1:203:400:0",
+            ),
+            ("64:ff9b::c000:aa", "64:ff9b::102:304"),
+        ];
+        for (known, expected) in cases {
+            assert_eq!(
+                synthesize_nat64(known.parse().unwrap(), Ipv4Addr::new(1, 2, 3, 4)),
+                Some(expected.parse().unwrap()),
+                "{known}"
+            );
+        }
         assert_eq!(
-            ipv4_to_ipv6("1.1.1.1:8080".to_owned(), false),
-            "1.1.1.1.nip.io:8080"
+            synthesize_nat64(Ipv6Addr::LOCALHOST, Ipv4Addr::LOCALHOST),
+            None
         );
-        assert_eq!(
-            ipv4_to_ipv6("example.org".to_owned(), false),
-            "example.org"
-        );
-    }
-
-    #[tokio::test]
-    #[ignore = "requires a DNS64 resolver and access to nip.io"]
-    async fn test_nat64() -> ResultType<()> {
-        let addr = query_nip_io(&"1.1.1.1:80".parse()?).await?;
-        assert!(addr.is_ipv6());
-        assert_eq!(addr.port(), 80);
-        Ok(())
     }
 
     #[test]

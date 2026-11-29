@@ -9,8 +9,8 @@ MaterialSymbolsFlutter.ttf and MaterialSymbolsCupertino.ttf map the same Rounded
 glyphs onto the codepoints used by Flutter and its plugins for built-in controls:
 
   MaterialIcons: E092 arrow_back, E097 arrow_downward, E098 arrow_drop_down,
-  E09D arrow_left, E09E arrow_right, E139 cancel, E16A close, E190 content_copy,
-  E192 content_paste, E3DC menu, E404 more_vert, E571 send,
+  E09D arrow_left, E09E arrow_right, E139 cancel, E156 check, E16A close,
+  E190 content_copy, E192 content_paste, E3DC menu, E404 more_vert, E571 send,
   F570 arrow_back_ios_new.
   CupertinoIcons: F3D1 chevron_right.
 

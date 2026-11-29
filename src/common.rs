@@ -2462,9 +2462,13 @@ pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
     });
     */
 
-    Some(tokio::spawn(async {
+    let stun_servers = hbb_common::webrtc::WebRTCStream::stun_servers();
+    if stun_servers.is_empty() {
+        return None;
+    }
+    Some(tokio::spawn(async move {
         use hbb_common::futures::future::{select_ok, FutureExt};
-        let tests = hbb_common::webrtc::WebRTCStream::default_stun_servers()
+        let tests = stun_servers
             .into_iter()
             .map(|stun| stun_ipv6_test(stun).boxed())
             .collect::<Vec<_>>();

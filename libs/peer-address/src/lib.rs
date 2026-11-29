@@ -3,6 +3,9 @@ use libp2p::{multiaddr::Protocol, Multiaddr};
 use nextjson::{NsonDeserialize, NsonSerialize};
 use std::net::SocketAddr;
 
+pub mod direct;
+pub mod dns;
+
 const PREFIX: &str = "RV1:";
 const FRAME_LIMIT: usize = 384;
 
@@ -66,6 +69,9 @@ pub fn invitation(id: &str) -> Option<String> {
 
 /// Resolve only explicit import formats. The normal device ID path is handled by the caller.
 pub fn import(input: &str) -> Option<String> {
+    if let Some(endpoint) = direct::Endpoint::parse(input) {
+        return Some(endpoint.to_string());
+    }
     if let Some(token) = input.strip_prefix(PREFIX) {
         if token.len() > base64::encoded_len(FRAME_LIMIT) {
             return None;

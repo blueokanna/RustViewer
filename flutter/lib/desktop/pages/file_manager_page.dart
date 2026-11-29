@@ -23,7 +23,7 @@ import 'package:rustviewer/web/dummy.dart'
     if (dart.library.html) 'package:rustviewer/web/web_unique.dart';
 
 import '../../consts.dart';
-import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
+import '../../common/widgets/viewer_popup_menu.dart' as mod_menu;
 import '../../common.dart';
 import '../../models/model.dart';
 import '../widgets/popup_menu.dart';

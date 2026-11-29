@@ -5,25 +5,20 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../common.dart';
-import './material_mod_popup_menu.dart' as mod_menu;
+import '../../common/widgets/viewer_popup_menu.dart' as mod_menu;
 
-// https://stackoverflow.com/questions/68318314/flutter-popup-menu-inside-popup-menu
 class PopupMenuChildrenItem<T> extends mod_menu.PopupMenuEntry<T> {
   const PopupMenuChildrenItem({
-    key,
+    super.key,
     this.height = kMinInteractiveDimension,
     this.padding,
     this.enabled,
     this.textStyle,
     this.onTap,
-    this.position = mod_menu.PopupMenuPosition.overSide,
-    this.offset = Offset.zero,
     required this.itemBuilder,
     required this.child,
-  }) : super(key: key);
+  });
 
-  final mod_menu.PopupMenuPosition position;
-  final Offset offset;
   final TextStyle? textStyle;
   final EdgeInsets? padding;
   final RxBool? enabled;
@@ -38,24 +33,33 @@ class PopupMenuChildrenItem<T> extends mod_menu.PopupMenuEntry<T> {
   bool represents(T? value) => false;
 
   @override
-  MyPopupMenuItemState<T, PopupMenuChildrenItem<T>> createState() =>
-      MyPopupMenuItemState<T, PopupMenuChildrenItem<T>>(enabled?.value);
+  State<PopupMenuChildrenItem<T>> createState() => _PopupMenuChildrenState<T>();
 }
 
-class MyPopupMenuItemState<T, W extends PopupMenuChildrenItem<T>>
-    extends State<W> {
-  RxBool enabled = true.obs;
-
-  MyPopupMenuItemState(bool? e) {
-    if (e != null) {
-      enabled.value = e;
-    }
-  }
-
-  @protected
-  void handleTap(T value) {
+class _PopupMenuChildrenState<T> extends State<PopupMenuChildrenItem<T>> {
+  Future<void> _open() async {
+    final parentRoute = ModalRoute.of(context);
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject() as RenderBox;
+    final anchor = context.findRenderObject() as RenderBox;
+    final rect =
+        anchor.localToGlobal(Offset.zero, ancestor: overlay) & anchor.size;
+    final position = RelativeRect.fromLTRB(
+      rect.right,
+      rect.top,
+      overlay.size.width - rect.left,
+      overlay.size.height - rect.bottom,
+    );
+    final selected = await mod_menu.showMenu<T>(
+      context: context,
+      position: position,
+      items: widget.itemBuilder(context),
+    );
+    if (!mounted || selected == null) return;
     widget.onTap?.call();
-    Navigator.pop<T>(context, value);
+    if (mounted && parentRoute is PopupRoute && parentRoute.isCurrent) {
+      Navigator.pop<T>(context, selected);
+    }
   }
 
   @override
@@ -65,26 +69,19 @@ class MyPopupMenuItemState<T, W extends PopupMenuChildrenItem<T>>
     TextStyle style = widget.textStyle ??
         popupMenuTheme.textStyle ??
         theme.textTheme.titleMedium!;
-    return Obx(() => mod_menu.PopupMenuButton<T>(
-          enabled: enabled.value,
-          position: widget.position,
-          offset: widget.offset,
-          onSelected: handleTap,
-          itemBuilder: widget.itemBuilder,
-          padding: EdgeInsets.zero,
-          child: AnimatedDefaultTextStyle(
-            style: style,
-            duration: kThemeChangeDuration,
-            child: Container(
-              alignment: AlignmentDirectional.centerStart,
-              constraints: BoxConstraints(
-                  minHeight: widget.height, maxHeight: widget.height),
-              padding:
-                  widget.padding ?? const EdgeInsets.symmetric(horizontal: 16),
-              child: widget.child,
+    Widget button(bool enabled) => MenuItemButton(
+          onPressed: enabled ? _open : null,
+          style: ButtonStyle(
+            textStyle: WidgetStatePropertyAll(style),
+            padding: WidgetStatePropertyAll(
+              widget.padding ?? const EdgeInsets.symmetric(horizontal: 16),
             ),
+            minimumSize: WidgetStatePropertyAll(Size(0, widget.height)),
           ),
-        ));
+          child: widget.child,
+        );
+    final enabled = widget.enabled;
+    return enabled == null ? button(true) : Obx(() => button(enabled.value));
   }
 }
 
@@ -663,7 +660,6 @@ class MenuEntrySubMenu<T> extends MenuEntryBase<T> {
         enabled: super.enabled,
         height: conf.height,
         padding: padding,
-        position: mod_menu.PopupMenuPosition.overSide,
         itemBuilder: (BuildContext context) => entries
             .map((entry) => entry.build(context, conf))
             .expand((i) => i)

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:rustviewer/common.dart'
@@ -11,8 +12,9 @@ import 'package:rustviewer/common/viewer_motion.dart';
 import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/common/viewer_theme.dart';
 import 'package:rustviewer/common/widgets/animated_rotation_widget.dart';
-import 'package:rustviewer/desktop/widgets/material_mod_popup_menu.dart'
-    as popup;
+import 'package:rustviewer/desktop/widgets/popup_menu.dart'
+    show PopupMenuChildrenItem;
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as popup;
 
 void main() {
   testWidgets(
@@ -374,6 +376,30 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 32));
     final label = find.text('Select');
+    expect(
+      find.ancestor(
+        of: label,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Material &&
+              widget.shape == viewerMenuShape &&
+              widget.clipBehavior == Clip.antiAlias,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: label,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Material &&
+              widget.shape == viewerVerticalMenuItemShape(0, 1) &&
+              widget.clipBehavior == Clip.antiAlias,
+        ),
+      ),
+      findsOneWidget,
+    );
     final render = tester.renderObject<RenderBox>(label);
     final before = render.getTransformTo(null);
     expect(tester.hasRunningAnimations, isTrue);
@@ -383,6 +409,216 @@ void main() {
     expect(await result, 42);
     await tester.pumpAndSettle();
     expect(label, findsNothing);
+  });
+
+  testWidgets(
+    'popup button and pointer overlay clip their first and last rows',
+    (tester) async {
+      const items = <popup.PopupMenuEntry<int>>[
+        popup.PopupMenuItem(value: 1, child: Text('First action')),
+        popup.PopupMenuDivider(),
+        popup.PopupMenuItem(value: 2, child: Text('Last action')),
+      ];
+
+      void checkShapes() {
+        for (final (label, shape) in [
+          ('First action', viewerVerticalMenuItemShape(0, 3)),
+          ('Last action', viewerVerticalMenuItemShape(2, 3)),
+        ]) {
+          final text = find.text(label);
+          for (final border in [viewerMenuShape, shape]) {
+            expect(
+              find.ancestor(
+                of: text,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is Material &&
+                      widget.shape == border &&
+                      widget.clipBehavior == Clip.antiAlias,
+                ),
+              ),
+              findsOneWidget,
+            );
+          }
+        }
+      }
+
+      int? selected;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: popup.ViewerPopupMenuButton<int>(
+              itemBuilder: (_) => items,
+              onSelected: (value) => selected = value,
+              icon: const Icon(Icons.more_vert),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(popup.ViewerPopupMenuButton<int>));
+      await tester.pumpAndSettle();
+      checkShapes();
+      await tester.tap(find.text('Last action'));
+      await tester.pumpAndSettle();
+      expect(selected, 2);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Center(child: popup.PopupMenu<int>(items: items)),
+        ),
+      );
+      checkShapes();
+    },
+  );
+
+  testWidgets('submenu fits the viewport and supports keyboard and pointer', (
+    tester,
+  ) async {
+    for (final direction in TextDirection.values) {
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (_, child) =>
+              Directionality(textDirection: direction, child: child!),
+          home: Builder(
+            builder: (current) {
+              context = current;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      );
+      final result = popup.showMenu<int>(
+        context: context,
+        position: direction == TextDirection.ltr
+            ? const RelativeRect.fromLTRB(40, 40, 740, 540)
+            : const RelativeRect.fromLTRB(740, 40, 40, 540),
+        items: [
+          PopupMenuChildrenItem<int>(
+            itemBuilder: (_) => const [
+              popup.PopupMenuItem(value: 42, child: Text('Select child')),
+            ],
+            child: const Text('Open submenu'),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      final parent = find.byType(PopupMenuChildrenItem<int>);
+      final item = find.byType(popup.PopupMenuItem<int>);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(item, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(item, findsNothing);
+      expect(parent, findsOneWidget);
+
+      await tester.tap(parent);
+      await tester.pumpAndSettle();
+      final parentRect = tester.getRect(parent);
+      final itemRect = tester.getRect(item);
+      final viewport = tester.getRect(find.byType(Navigator));
+      expect(itemRect.left, greaterThanOrEqualTo(viewport.left));
+      expect(itemRect.right, lessThanOrEqualTo(viewport.right));
+      if (direction == TextDirection.ltr) {
+        expect(itemRect.left, greaterThanOrEqualTo(parentRect.right));
+      } else {
+        expect(itemRect.right, lessThanOrEqualTo(parentRect.left));
+      }
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      expect(await result, 42);
+      expect(parent, findsNothing);
+    }
+  });
+
+  testWidgets('vertical menu clips pointer and focus effects to rounded rows', (
+    tester,
+  ) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    final triggerFocus = FocusNode();
+    addTearDown(triggerFocus.dispose);
+    final firstItemFocus = FocusNode();
+    addTearDown(firstItemFocus.dispose);
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Center(
+            child: MenuAnchor(
+              childFocusNode: triggerFocus,
+              style: viewerVerticalMenuStyle,
+              clipBehavior: Clip.antiAlias,
+              menuChildren: [
+                MenuItemButton(
+                  style: viewerVerticalMenuItemStyle(0, 2),
+                  autofocus: true,
+                  focusNode: firstItemFocus,
+                  child: const Text('Copy invitation'),
+                  onPressed: () {},
+                ),
+                MenuItemButton(
+                  style: viewerVerticalMenuItemStyle(1, 2),
+                  statesController: states,
+                  child: const Text('Copy direct address'),
+                  onPressed: () => selected++,
+                ),
+              ],
+              builder: (_, menu, _) => TextButton(
+                focusNode: triggerFocus,
+                onPressed: menu.open,
+                child: const Text('Share'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(triggerFocus.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(firstItemFocus.hasPrimaryFocus, isTrue);
+    final item = find.widgetWithText(MenuItemButton, 'Copy direct address');
+    final ink = find.descendant(of: item, matching: find.byType(InkWell));
+    const rowShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(4),
+        bottom: Radius.circular(12),
+      ),
+    );
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(item));
+    await tester.pumpAndSettle();
+    expect(states.value, contains(WidgetState.hovered));
+    expect(tester.widget<InkWell>(ink).customBorder, rowShape);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(states.value, contains(WidgetState.focused));
+    expect(tester.widget<InkWell>(ink).customBorder, rowShape);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(item, findsNothing);
+    expect(triggerFocus.hasPrimaryFocus, isTrue);
+
+    await tester.tap(find.text('Share'));
+    await tester.pumpAndSettle();
+
+    await mouse.down(tester.getCenter(item));
+    await tester.pumpAndSettle();
+    expect(states.value, contains(WidgetState.pressed));
+    expect(tester.widget<InkWell>(ink).customBorder, rowShape);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(selected, 1);
+    expect(item, findsNothing);
   });
 
   testWidgets('refresh rotation follows the reduced motion setting', (

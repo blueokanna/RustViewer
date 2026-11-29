@@ -1311,7 +1311,10 @@ pub fn session_add(
         bail!("same session id is found");
     }
 
-    LocalConfig::set_remote_id(&id);
+    let direct_id =
+        rustviewer_address::direct::Endpoint::parse(id).map(|endpoint| endpoint.to_string());
+    let id = direct_id.as_deref().unwrap_or(id);
+    LocalConfig::set_remote_id(id);
 
     let mut preset_password = password.clone();
     let shared_password = if is_shared_password {

@@ -24,9 +24,9 @@ The AMF and Intel Media SDK directories include their upstream license files. Th
 
 AMF 和 Intel Media SDK 目录附有上游许可证。NVIDIA 源码的许可条款见各文件头部。固定版本的 `hwcodec` crate 缺少许可证文件及 Cargo 许可字段。截至 2026 年 11 月 28 日，上游许可问题仍处于开放状态且无回复。Windows 签名驱动名称及历史序列化标识属于兼容数据。Cargo 默认特性使用软件编解码。[AMF 许可证](../third_party/hwcodec/externals/AMF_v1.4.35/LICENSE.txt) · [Media SDK 许可证](../third_party/hwcodec/externals/MediaSDK_22.5.4/LICENSE) · [固定版本的 crate 清单](https://github.com/rustdesk-org/hwcodec/blob/778df1f99597722473b29443bac22ae6c23946fe/Cargo.toml) · [上游许可问题](https://github.com/rustdesk-org/hwcodec/issues/10)
 
-The Cargo lockfile lists 1,003 packages, down from 1,044 at `9c104b9`, and has SHA-256 `021ca8df5475c8c88b4ec4d96bbd039174dc51cb25ac421f023242ee9824d986` with LF line endings. Its Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. A case-insensitive scan of all 42 Cargo manifests found zero mentions of `rustdesk` and zero references to the original Git repositories. All eight default runtime trees resolved offline and include `tzcraft 0.1.2`, `courierust 1.1.3`, `nextjson 0.1.5`, `recurse-x 0.2.6`, `rustbinary 0.1.10` and `libp2p 0.57.1`. They also include `ureq 3.5.2`, the local WebSocket stack at 0.30.0 and the local WebRTC 0.13.0 source. The lockfile contains no `reqwest`, `hyper`, `hyper-util` or `h2`. [Cargo lockfile](../Cargo.lock) · [Address parser](../libs/peer-address/src/lib.rs)
+The current Cargo lockfile lists 1,032 packages and has SHA-256 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b` with LF line endings. Its Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. The 42 Cargo manifests passed a case-insensitive scan for `rustdesk` and the former Git URLs. The lockfile excludes `reqwest`, `hyper`, `hyper-util` and `h2`. Locked offline dependency resolution with `flutter,hwcodec,vram` passed for Windows x64 and ARM64, Linux x64 and ARM64, macOS x64 and ARM64, iOS ARM64, and Android x64, ARM64 and ARMv7. These results cover dependency resolution. [Cargo lockfile](../Cargo.lock) · [Address and transport crate](../libs/peer-address/Cargo.toml)
 
-Cargo 锁文件从 `9c104b9` 的 1,044 个包降至 1,003 个。按 LF 换行计算，SHA-256 为 `021ca8df5475c8c88b4ec4d96bbd039174dc51cb25ac421f023242ee9824d986`。Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。全部 42 份 Cargo 清单通过大小写无关扫描，`rustdesk` 和原项目 Git 仓库引用均为零。八个默认运行时依赖树均通过锁定离线解析，并包含 `tzcraft 0.1.2`、`courierust 1.1.3`、`nextjson 0.1.5`、`recurse-x 0.2.6`、`rustbinary 0.1.10` 和 `libp2p 0.57.1`。各树也包含 `ureq 3.5.2`、本地 0.30.0 WebSocket 栈及本地 WebRTC 0.13.0 源码。锁文件不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。[Cargo 锁文件](../Cargo.lock) · [地址解析](../libs/peer-address/src/lib.rs)
+当前 Cargo 锁文件含 1,032 个包，按 LF 换行计算的 SHA-256 为 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b`。Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。42 份 Cargo 清单通过对 `rustdesk` 及原 Git URL 的大小写无关扫描。锁文件不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。启用 `flutter,hwcodec,vram` 后，Windows、Linux 和 macOS 的 x64 与 ARM64，iOS ARM64，以及 Android x64、ARM64 与 ARMv7 均通过锁定离线依赖解析。这些结果覆盖依赖解析阶段。[Cargo 锁文件](../Cargo.lock) · [地址与传输 crate](../libs/peer-address/Cargo.toml)
 
 The application and its `libs` crates declare no direct `serde`, `serde_derive` or `serde_json` dependencies. The `arboard`, `hwcodec`, `rdev` and WebRTC snapshots retain Serde declarations, including optional and test dependencies. [Workspace manifest](../Cargo.toml) · [Cargo lockfile](../Cargo.lock)
 
@@ -54,6 +54,148 @@ The production address parser uses the `Multiaddr` and `Protocol` types re-expor
 ## Build verification · 构建验证
 
 ### Current source · 当前源码
+
+At lock `360c1478…756b`, the Windows x64 production-entry test obtained the QUIC share address through local IPC, exercised proxy and forced-relay policy, rejected an incorrect host identity and password, verified canonical address persistence, and checked listener release when UDP was disabled. It decoded a 1920 × 1080 VP8 desktop frame after authentication. The controller and host ran on one machine and connected over the host’s LAN address. A local TCP DNS fixture answered A and AAAA queries before the client reached the TCP login challenge. The local log is `rv-direct-native-session-crypto.log`. [Production-entry test](../src/peer_direct.rs)
+
+使用锁 `360c1478…756b` 的 Windows x64 生产入口测试通过本机 IPC 获取 QUIC 分享地址，验证了代理和强制中继策略、错误主机身份和密码拒绝、规范地址持久化，以及禁用 UDP 后释放监听端口。认证成功后解码了 1920 × 1080 的 VP8 桌面画面。控制端和被控端运行在同一台机器上，经主机的 LAN 地址连接。客户端通过本地 TCP DNS 夹具完成 A 和 AAAA 查询，再抵达 TCP 登录入口。本机日志为 `rv-direct-native-session-crypto.log`。[生产入口测试](../src/peer_direct.rs)
+
+The Windows x64 Debug bundle built with `flutter,hwcodec,vram` passed 116 Flutter tests and an independent native HTTP concurrency test. Flutter analysis reported zero errors, 19 warnings and 260 informational findings. The core SHA-256 is `ca94852e75e1e3c6e6da3ab8284589bce20d8e01075b2f15efcb48e40cb764d7`, and the virtual display library SHA-256 is `76f8045852d8865f85e174fdc4260a52cb17c679d38157e8c91ce1c069a03393`. The native link reported mixed C runtime warnings. The local bundle and working-tree hash manifests are under `rv-direct-windows-evidence-c46969e2`.
+
+使用 `flutter,hwcodec,vram` 构建的 Windows x64 Debug 包通过 116 项 Flutter 测试和独立的原生 HTTP 并发测试。Flutter 静态分析报告 0 条错误、19 条警告和 260 条提示。核心的 SHA-256 为 `ca94852e75e1e3c6e6da3ab8284589bce20d8e01075b2f15efcb48e40cb764d7`，虚拟显示库的 SHA-256 为 `76f8045852d8865f85e174fdc4260a52cb17c679d38157e8c91ce1c069a03393`。原生链接报告了混用 C 运行库的警告。本机工件和工作树哈希清单位于 `rv-direct-windows-evidence-c46969e2`。
+
+The Windows x64 serial regression at lock `360c1478…756b` passed 511 Rust tests with five ignored. It combined `rustviewer/flutter, rustviewer/hwcodec, rustviewer/vram, hbb_common/webrtc`. Rustls now initializes a default provider before WebRTC and shared TLS configuration so DTLS can start with both the `ring` and `aws-lc-rs` features present. The suite includes an authenticated local TURN fixture. Both WebRTC peers used relay-only ICE and exchanged data. The STUN URL was checked through the application’s configured server list. The logs are `rv-direct-rust-regression-turn.log` and `rv-direct-native-session-crypto.log`. [TLS initialization](../libs/hbb_common/src/verifier.rs) · [TURN test](../libs/hbb_common/src/webrtc.rs)
+
+锁 `360c1478…756b` 的 Windows x64 串行回归通过 511 项 Rust 测试，5 项忽略，组合启用了 `rustviewer/flutter, rustviewer/hwcodec, rustviewer/vram, hbb_common/webrtc`。Rustls 在初始化 WebRTC 和共享 TLS 配置之前设置默认加密提供程序，使 DTLS 在同时启用 `ring` 与 `aws-lc-rs` 的构建中可以启动。套件中的本地 TURN 夹具验证了认证，两端以仅中继的 ICE 策略交换数据，并通过应用的配置读取核验 STUN 地址。日志为 `rv-direct-rust-regression-turn.log` 和 `rv-direct-native-session-crypto.log`。[TLS 初始化](../libs/hbb_common/src/verifier.rs) · [TURN 测试](../libs/hbb_common/src/webrtc.rs)
+
+The Windows x64 `1.0.0+68-direct-quic-controls-360c1478` archive was built with `flutter` through `flutter build windows --release --no-pub`. Before and after the build, the recorded 2,188 source inputs and 380 native inputs produced manifest SHA-256 `5b3bd3385c9de9ebc1c17bedcbbee1d97f588940467679d227720c9ca0a63ca4f`. All 117 Flutter tests passed with the Release core available. The administratively extracted MSI and the portable executable's embedded payload each matched all 38 staged Release files. Both packages are unsigned. WiX reported ICE60, ICE61 and ICE84 warnings.
+
+Windows x64 的 `1.0.0+68-direct-quic-controls-360c1478` 归档启用 `flutter`，通过 `flutter build windows --release --no-pub` 构建。构建前后均记录 2,188 项源码输入和 380 项原生输入，清单的 SHA-256 同为 `5b3bd3385c9de9ebc1c17bedcbbee1d97f588940467679d227720c9ca0a63ca4f`。测试以 Release 核心运行，117 项 Flutter 测试均通过。MSI 管理解包和便携 EXE 内嵌载荷各与 Release 暂存目录的 38 个文件逐项匹配。两份包均未签名。WiX 报告 ICE60、ICE61 和 ICE84 警告。
+
+| Windows x64 artifact · Windows x64 产物 | SHA-256 |
+| --- | --- |
+| [MSI](../flutter/build/windows/x64/1.0.0+68-direct-quic-controls-360c1478/rustviewer-1.0.0-x64.msi) | `9d177ff5c494d362e31d27141199a728c63514b5ff8a3a28a584b3c9eca7cf99` |
+| [Portable EXE · 便携 EXE](../flutter/build/windows/x64/1.0.0+68-direct-quic-controls-360c1478/rustviewer-1.0.0-portable.exe) | `c4da2563ad03003c1260ddf04d1a23971bb12db7cfc6157b280e83e1cb66876c` |
+| [Payload verification · 载荷核验](../flutter/build/windows/x64/1.0.0+68-direct-quic-controls-360c1478/package-verification.json) | `7fb91dd8cee27e7369ba7fc8e98a679d7628802de9756eedc9b3114d76bbddb1` |
+
+The subsequent Windows x64 archive `1.0.0+68-direct-quic-material-controls-360c1478` includes the mobile Material 3 segmented controls, narrow contact menu and connection-field keyboard changes. The lockfile drops `pull_down_button` and `toggle_switch`. The Flutter compatibility font maps `Icons.check` (`E156`) to the Rounded check outline (`E668`). The Release font subset retains all four variation axes. The five edited Dart files passed targeted analysis with zero errors, four warnings and six informational findings. The Release core was available for all 117 passing Flutter tests.
+
+后续 Windows x64 归档 `1.0.0+68-direct-quic-material-controls-360c1478` 包含移动端 Material 3 分段控件、窄屏联系人菜单及连接输入框键盘修正。Flutter 锁文件移除了 `pull_down_button` 和 `toggle_switch`。Flutter 兼容字体将 `Icons.check`（`E156`）映射到 Rounded 勾选轮廓（`E668`），Release 裁剪后保留全部四个可变轴。五个改动的 Dart 文件通过定向静态分析，报告 0 条错误、4 条警告和 6 条提示。使用 Release 核心的 117 项 Flutter 测试均通过。
+
+The archive contains the output of `flutter build windows --release --no-pub` recorded with `RUSTVIEWER_CARGO_FEATURES=flutter` and locked offline Cargo resolution. The before and after manifests cover 2,188 source inputs and 380 native inputs. Both unsigned packages matched all 38 staged Release files. The WiX build reported ICE60, ICE61 and ICE84. `package-verification.json` lists the SHA-256 of each payload file.
+
+归档记录了 `flutter build windows --release --no-pub` 的产物。构建设定 `RUSTVIEWER_CARGO_FEATURES=flutter`，Cargo 使用锁定离线解析。构建前后清单覆盖 2,188 项源码输入和 380 项原生输入。两份未签名封包与 Release 暂存目录的 38 个文件逐项匹配。WiX 报告 ICE60、ICE61 和 ICE84。`package-verification.json` 列出每个载荷文件的 SHA-256。
+
+| Archive file · 归档文件 | SHA-256 |
+| --- | --- |
+| `rustviewer-1.0.0-x64.msi` | `a4c9981b98a65bb686ecbd2f51db96f0a087f5a0d33e42d3e1f0ea5e205b41de` |
+| `rustviewer-1.0.0-portable.exe` | `5ae053ce6d4255768475a4eb97cbeb35a1e242e3e17b7ef3bf8835e452b202a3` |
+| `package-verification.json` | `5c53e0d3bf2aea8adc517743aeccd21bf49a0248b67cdda10caa693b250366e8` |
+| `release-inputs-before.json` and `release-inputs-after.json` | `2b3dffcd1a4ea8f7774c00b92404b4b877b4728bfad68ebbffe96bc79ccec722` |
+| `package-inputs.json` | `4be30a7db2bd41ecb5ed7859f9532f0207b8a5a7e2e06526c487818bdb996258` |
+| `librustviewer.dll` | `60b42590f08e5dc8d5b92a8e7f7af541a9e1d38cc62bd3a79501f438ae1207fa` |
+| `data/app.so` | `4df65d957ed16ec8c6d6bc97be26aa0fd1438010def570bc37ef6ae5a7238d98` |
+
+To repeat payload verification, stage the Release bundle as `dist`, extract the MSI with `msiexec /a` into `msi-extracted`, and run the archived `verify.py` in the staging directory with Python 3.10 and Brotli 1.2.1. The verifier reads the portable packer's `data.bin` and checks that the EXE embeds it exactly once. It compares all decompressed files and all MSI application files to `dist`. The archived packaging script stages the MSI and produces `data.bin` from the same bundle. WiX and the portable packer write build metadata, so the manifest comparison uses the staged payload and the SHA-256 of the distributed artifacts.
+
+复验载荷时，将 Release 文件暂存为 `dist`，用 `msiexec /a` 将 MSI 管理解包到 `msi-extracted`，再用 Python 3.10 和 Brotli 1.2.1 运行暂存目录中的归档脚本 `verify.py`。脚本读取便携打包器生成的 `data.bin`，检查 EXE 恰好内嵌一份，并将所有解压文件和 MSI 应用文件逐项与 `dist` 对照。归档的打包脚本使用同一批 Release 文件打包 MSI 和生成 `data.bin`。WiX 和便携打包器会写入构建元数据，因此复验使用暂存载荷清单及实际分发文件的 SHA-256。
+
+The Windows x64 archive `1.0.0+68-direct-quic-expressive-menus-360c1478` updates the share and connection action menus to the Expressive vertical menu shapes. The widget test exercises pointer hover, directional focus traversal and pointer press. All 118 Flutter tests passed. Targeted analysis found no issues in the four edited Dart files. The native HTTP same-URL concurrency test passed separately using the extracted MSI core.
+
+Windows x64 归档 `1.0.0+68-direct-quic-expressive-menus-360c1478` 将分享菜单和连接操作菜单改成 Expressive 纵向菜单形状。控件测试覆盖鼠标悬停、方向键焦点移动和鼠标按下。118 项 Flutter 测试全部通过，四个改动的 Dart 文件定向分析通过。原生 HTTP 同 URL 并发测试使用从 MSI 解包的核心单独通过。
+
+Build inputs matched before and after the Release build. The unsigned MSI and portable executable each matched all 38 payload files. WiX reported ICE60, ICE61 and ICE84.
+
+Release 构建前后的输入清单一致。未签名 MSI 和便携 EXE 均与全部 38 个载荷文件匹配。WiX 报告 ICE60、ICE61 和 ICE84。
+
+| Archive file · 归档文件 | SHA-256 |
+| --- | --- |
+| `rustviewer-1.0.0-x64.msi` | `78f97acf5d5c47e1e795861db78c9cd9d7efcfcaec8720e489b68163f3b83e53` |
+| `rustviewer-1.0.0-portable.exe` | `0b4d3d6afbe67a0837bb844cdb1d6006bf34e5ff302e7417ccd1d1e3fadac73c` |
+| `package-verification.json` | `a05a9b90514a4b2eaac5f6cf6a202b3dccafa40c58dd8f2f5c45a78a23ea6899` |
+| `release-inputs-before.json` and `release-inputs-after.json` | `bd55eee40a5790adcd257a3834c96a9e7080298f1751c8ed2edfefd0c0b79639` |
+| `package-inputs.json` | `b32121fbe2f2791f71988b108b02c49dd9d42aa25911377e79ca656b692163cc` |
+| `librustviewer.dll` | `60b42590f08e5dc8d5b92a8e7f7af541a9e1d38cc62bd3a79501f438ae1207fa` |
+| `data/app.so` | `30b071129fcec310a03aed80b9bcfeaf7bad0cc36158a5b57dae073f592bcf12` |
+
+The extracted MSI copied the `RV1:` invitation and an address matching the live QUIC listener. Both the connection button and Enter opened the address, accepted the password through the dialog and started the native VP8 handler. An incorrect password showed the retry dialog. The QUIC session rendered all four host marker colors, with 27,997, 26,327, 28,000 and 28,000 matching pixels in the window sample. The loopback fixture observed one relay pairing and peer key exchange for each of two runs. The forced route used relay immediately. The fallback run attempted the non-listening TCP candidate before requesting a relay. Both started the native VP8 handler. The archive includes the PowerShell GUI probes, cropped screenshots and both Python route receipts in `msi-loopback-relay-verified`.
+
+解包 MSI 复制了 `RV1:` 邀请及与活动 QUIC 监听器匹配的地址。连接按钮和回车均打开该地址，通过弹窗完成密码认证并启动原生 VP8 处理器。错密时显示重试弹窗。QUIC 会话窗口采样检测到宿主的四种色标，匹配像素分别为 27,997、26,327、28,000 和 28,000。本地回环夹具在两轮复测中各记录一次中继配对和对端密钥交换。强制路径直接使用中继，自动回退先尝试无监听的 TCP 候选，再请求中继。两轮均启动了原生 VP8 处理器。归档包含 PowerShell 界面探针、裁剪截图及 `msi-loopback-relay-verified` 内的两份 Python 路由记录。
+
+The Windows x64 archive `1.0.0+68-direct-quic-menu-focus-360c1478` also gives the share and connection action menus keyboard focus on their first enabled item and returns focus to the trigger on Escape. The widget test starts at the trigger and checks Enter, direction keys, Escape, pointer hover and pointer press. The extracted MSI share menu returned to its trigger on Escape, reopened on Enter and selected QUIC with Down and Enter. The copied address matched the active listener. All 118 Flutter tests passed, targeted analysis found no issues in the four checked Dart files, and the extracted MSI core passed the same-URL HTTP concurrency test.
+
+Windows x64 归档 `1.0.0+68-direct-quic-menu-focus-360c1478` 还为分享菜单和连接操作菜单增加了键盘焦点。打开后焦点落在首个可用项，按 Escape 返回触发按钮。控件测试从触发按钮开始，覆盖 Enter、方向键、Escape、悬停及按下。解包 MSI 的分享菜单经 Escape 返回按钮，再经 Enter 打开，并用向下方向键和 Enter 选中 QUIC。复制的地址与活动监听器匹配。118 项 Flutter 测试全部通过，四个 Dart 文件定向分析无问题。解包 MSI 的核心单独通过同 URL HTTP 并发测试。
+
+The same extracted MSI passed the share menu hover check and authenticated direct QUIC sessions opened with both Enter and the connection button. An incorrect password opened the retry dialog. The authenticated session window contained all four host marker colors, with 28,000, 26,326, 28,000 and 28,001 matching pixels. The forced-relay fixture recorded seven events. The automatic fallback fixture recorded nine, including the attempt to connect to the non-listening TCP candidate before relay pairing. Both runs recorded peer key exchange and initialization of the VP8 handler. The archive includes the GUI probes, screenshots, HTTP test log, fixture scripts and route logs.
+
+同一解包 MSI 通过了分享菜单悬停检查，并分别用回车和连接按钮建立通过认证的 QUIC 直连会话。错密时打开重试弹窗。认证后的会话窗口显示四种宿主色标，匹配像素分别为 28,000、26,326、28,000 和 28,001。强制中继夹具记录七个事件，自动回退夹具记录九个事件，其中包括中继配对前尝试拨号无监听的 TCP 候选。两轮日志均记录了对端密钥交换和 VP8 处理器初始化。归档包含界面探针、截图、HTTP 测试日志、夹具脚本及路由日志。
+
+This build used the same native core as the preceding archive. The build input manifests matched before and after Release compilation. The MSI and portable executable are unsigned, and each matched all 38 staged application files. The first MSI attempt stopped at the missing WiX NuGet restore. Running MSBuild with `/t:Restore /p:Configuration=Release /p:Platform=x64` on `res/msi/Package/Package.wixproj` restored it and the resumed packaging passed. The archive includes both packaging logs and the restore log. WiX reported ICE60, ICE61 and ICE84.
+
+此版使用与上一归档相同的原生核心。Release 编译前后的输入清单一致。MSI 和便携 EXE 均未签名，分别与暂存的 38 个应用文件逐项一致。首次 MSI 打包因缺少 WiX NuGet 还原而停止。对 `res/msi/Package/Package.wixproj` 运行 MSBuild 的 `/t:Restore /p:Configuration=Release /p:Platform=x64` 后续跑成功。归档包括两次打包日志及还原日志。WiX 报告 ICE60、ICE61 和 ICE84。
+
+| Archive file · 归档文件 | SHA-256 |
+| --- | --- |
+| `rustviewer-1.0.0-x64.msi` | `b8e7fcc7bc33b97fc4fcd2a9a4053dd450a803c4d1295a88f2e85c5218b27f4b` |
+| `rustviewer-1.0.0-portable.exe` | `23777620f17f4609c3bc9e6141d9ff3a3b21109b874d01bcacc19a0620cbd3af` |
+| `package-verification.json` | `b0ce613ff7313bf94b453024fd7c7078b6036a5f112ce699d28503265007f654` |
+| `release-inputs-before.json` and `release-inputs-after.json` | `e9019bb53439815c9f107a3f66607c146c5b977c1574111184c66a135d30a92e` |
+| `package-inputs.json` | `f89ed4065804cd14a8cc448e1e40e33a38c31f8c99225c7d3cfebbc14cf88dfd` |
+| `librustviewer.dll` | `60b42590f08e5dc8d5b92a8e7f7af541a9e1d38cc62bd3a79501f438ae1207fa` |
+| `data/app.so` | `03c9faec19f9c3abe327f526de54be9f30c342c5791b17c84a6af006e2c5583e` |
+| `msi-menu-keyboard/share-menu-keyboard-second.png` | `9e69267917dfb3217c77ad3ad0c2c4e3027c96c1dc2ae158b68f24821a30f78b` |
+| `msi-visible-marker/share-remote-marker.png` | `0cc1d67c118f93ce335af421987156158b05f92298d59ecea1a591bcfb36d590` |
+| `msi-loopback-relay-verified/forced-relay.json` | `21b8543c699163d7b3f098186c7416e14af541c83ec360b65bf93ddeb34bd02e` |
+| `msi-loopback-relay-verified/automatic-fallback.json` | `1b6d076cf5dde48e8304dd746d80fd77b724c2995a2b6f388f9d5f80cabc268d` |
+
+### Shared menus and remote display toolbar · 共享菜单与远程显示工具栏
+
+The Windows x64 archive `1.0.0+68-direct-quic-shared-menus-360c1478` applies a 16 dp container with 4 dp padding to route menus, popup buttons and pointer overlays. The first and last rows have 12 dp outside corners and 4 dp inside corners. Widget tests exercise the clipping and accessibility menu role. The extracted MSI passed all 119 Flutter tests, share-menu keyboard selection and same-host LAN QUIC video. The sampled window contained 28,000, 26,324, 28,000 and 28,000 pixels matching the four marker colors. Local forced relay and automatic fallback recorded seven and nine route events, including the authenticated key exchange and VP8 handler setup on both routes.
+
+Windows x64 归档 `1.0.0+68-direct-quic-shared-menus-360c1478` 为路由菜单、弹出菜单按钮和指针弹层统一使用 16 dp 容器圆角和 4 dp 内边距，首尾项采用 12 dp 外侧圆角和 4 dp 内侧圆角。控件测试覆盖圆角裁剪和菜单的无障碍语义。使用解包 MSI 的核心通过了全部 119 项 Flutter 测试。实际窗口通过了分享菜单键盘选择及同机 LAN 地址 QUIC 画面检查，四种色标分别匹配 28,000、26,324、28,000 和 28,000 个像素。本地强制中继和自动回退分别记录七个和九个路由事件，两条路径均完成认证密钥交换并启动 VP8 处理器。
+
+The same archive replaces the Windows input library's copied virtual-key table with Win32 bindings. All 79 named key variants retained their virtual-key values, and all five `enigo` library tests passed. WiX reported ICE60, ICE61 and ICE84. The unsigned MSI and portable executable each matched all 38 staging files.
+
+同一归档使用 Win32 绑定替换了 Windows 输入库中复制的虚拟键值表。79 个具名键位的虚拟键值全部一致，`enigo` 的五项库测试全部通过。WiX 报告 ICE60、ICE61 和 ICE84。未签名 MSI 和便携 EXE 各自与全部 38 个暂存文件逐项匹配。
+
+| Archive file · 归档文件 | SHA-256 |
+| --- | --- |
+| `rustviewer-1.0.0-x64.msi` | `9a2262c447a7f2f9c00570d3c08dfb44a32b57ea8834785b65b0236de3cf1d1f` |
+| `rustviewer-1.0.0-portable.exe` | `d0626a8fa924e92a4ac9a01f0ba6d2eaa25ab580a4b43109735ed9055107d1da` |
+| `release-inputs-before.json` and `release-inputs-after.json` | `168043dcfbc51dc5ecb13dd485d55f3b1480997a1d6df990f6fae11d06b74ac2` |
+| `librustviewer.dll` | `08046403fd15f2cbe60a36520a04772a2770f59d4d782f83601e284e88fd5a65` |
+| `msi-visible-marker/share-remote-marker.png` | `3b696e1e6b2a63a76616dcda6380a52cd1c3494f0d6710a584ca2d6b70217d42` |
+| `msi-loopback-relay-verified/forced-relay.json` | `5ef0ad33ff145356fabde2171e71156848698c3ebc7d1c0ee9512baa97cd4e95` |
+| `msi-loopback-relay-verified/automatic-fallback.json` | `35ac5f6a910fb81e6123a0d66044dda1696983713dc13be24b92b6e426f24f70` |
+
+The local `1.0.0+68-direct-quic-toolbar-edges-360c1478` build assigns the outer corners of Display Settings to its first and last visible controls when window adjustment and privacy controls are conditionally shown. The extracted MSI opened Display Settings in an authenticated QUIC session. Down moved focus, Right opened the Image Quality submenu, and Down moved its focus to the second item. Escape closed the menus. The archive records the two cropped submenu captures and the pixel samples that distinguish their focus states. All 119 Flutter tests passed with the extracted core, including the submenu widget test for pointer and keyboard input. Targeted analysis of the two edited toolbar and theme files reported four informational findings.
+
+本地 `1.0.0+68-direct-quic-toolbar-edges-360c1478` 构建将显示设置菜单的外侧圆角分配给首尾可见控件，涵盖窗口调整和隐私控件按条件出现的情况。解包 MSI 在已认证的 QUIC 会话中打开了显示设置。按下方向键移动焦点，按右方向键打开画质子菜单，再按下方向键将子菜单焦点移到第二项。Escape 关闭菜单。归档记录了两张子菜单裁剪截图及区分焦点状态的像素采样。使用解包核心的 119 项 Flutter 测试全部通过，其中包含侧向子菜单的指针与键盘控件测试。工具栏与主题两个文件的定向分析报告四条提示。
+
+In the same build, the extracted MSI showed the wrong-password dialog for an incorrect QUIC password. Enter in the connection field opened a loopback QUIC session, and the decoded desktop contained 28,036, 26,302, 28,010 and 28,000 pixels matching the four marker colors. The loopback forced-relay and automatic-fallback fixtures recorded seven and nine route events, respectively, and each started a VP8 handler.
+
+同一构建的解包 MSI 对错误的 QUIC 密码显示了错密弹窗。在连接框按 Enter 打开回环 QUIC 会话后，解码桌面中四种色标分别匹配 28,036、26,302、28,010 和 28,000 个像素。回环强制中继和自动回退夹具分别记录七个和九个路由事件，两者均启动 VP8 处理器。
+
+The build recorded identical hashes before and after for 2,187 source and 380 native inputs. The source ZIP was checked entry by entry against the source manifest. The unsigned MSI extraction and portable executable payload each matched all 38 Release staging files. WiX reported ICE60, ICE61 and ICE84. [Local archive checksums](../flutter/build/windows/x64/1.0.0+68-direct-quic-toolbar-edges-360c1478/SHA256SUMS)
+
+构建前后核对的 2,187 项源码输入和 380 项原生输入哈希一致，源码 ZIP 按源码清单逐项核验。未签名 MSI 的解包文件和便携 EXE 的载荷均与全部 38 项 Release 暂存文件匹配。WiX 报告 ICE60、ICE61 和 ICE84。[本地归档校验清单](../flutter/build/windows/x64/1.0.0+68-direct-quic-toolbar-edges-360c1478/SHA256SUMS)
+
+| Archive file · 归档文件 | SHA-256 |
+| --- | --- |
+| `rustviewer-1.0.0-x64.msi` | `e7ff1b6720880648c6632e1dba0c7deb971f3ea0c7dcc4c90d4a6ca90d00be8f` |
+| `rustviewer-1.0.0-portable.exe` | `dc4c15f835376a49dcc9dd0d5829bba63f04a22e6ed5006adce76b92c7fd0cd2` |
+| `release-source.zip` | `c90fbdcf4d9fec15bc0bc50edb1aad172fb2addcaaf15394aa80367c7211ca9b` |
+| `release-inputs-before.json` and `release-inputs-after.json` | `3aba931122e01ad63b6500f7382403ae1baaf6feae2ecc5ccc77c60b7983881b` |
+| `package-verification.json` | `285ca4ac1754269c24dd4a94ba75790ea92a82fdc19409c0d57772fb6eb418aa` |
+| `msi-toolbar-display/toolbar-menu.png` | `c73865eb65cc778446e9a48cfb87ebf6f7ccd99128387f07db0c32e6676b2c4c` |
+| `msi-toolbar-display/quality-keyboard/focus-pixels.json` | `95938c424be8b07b7373c67c64ca040bab2583f045d8f377f943ffbc04c23b58` |
+| `msi-visible-marker/share-remote-marker.png` | `13b108a163d60bb548a9664219605ff64b02d9422fbbc3e3f1881db85d9119ae` |
+| `msi-wrong-password/share-wrong-password.png` | `2273b4f8208bb5e6f567b19db916ff68d87b9513173bd8a489b7568fd226319d` |
+| `msi-loopback-relay-verified/forced-relay.json` | `87d4804d2448e124514b79c0df44bc4811157074da40867f26eb0ea7e2b79c57` |
+| `msi-loopback-relay-verified/automatic-fallback.json` | `b040267bf1c5fc34f3b74792fb35deede937f3a4800597f90401c1e0ab845384` |
+
+The subsequent mobile service warning uses the shared Expressive dialog theme and honors reduced motion. A 320 × 360 Flutter widget test verifies the rounded dialog surface, warning text scrolling, the 12-second confirmation gate and the preference write after consent. The working-tree suite passed all 120 Flutter tests with the Windows archive's native core available. The dialog test uses a mock service and FFI. Android runtime verification is pending. [Widget test](../flutter/test/scam_warning_dialog_test.dart)
+
+后续移动端服务警告弹窗使用共享的 Expressive 对话框主题，并遵循减少动态效果设置。320 × 360 的 Flutter 控件测试核对了弹窗圆角、警告文案滚动、12 秒确认门槛，以及同意后写入偏好设置。工作树使用该 Windows 归档的原生核心通过全部 120 项 Flutter 测试。该弹窗测试使用模拟服务和 FFI，Android 运行验证待完成。[控件测试](../flutter/test/scam_warning_dialog_test.dart)
 
 A Git index export with the `libs/hbb_common` source migration at lock `0758b434…1297` contained all 42 Cargo manifests. It resolved the locked Windows x64, Linux x86_64, Android ARM64 and Android x86_64 trees offline using the local shared source.
 
@@ -248,6 +390,10 @@ The Linux core evidence archive contains the linker and ELF records, both runtim
 
 Linux 核心证据归档包含链接与 ELF 记录、两项运行日志，以及构建使用的 Cargo 锁文件和 `libxdo` 加载器。归档也保留了中断的本机检查日志，SSH 连接在检查 `gio 0.22.11` 时重置。归档 SHA-256 为 `2ea50eaacf7794bd0f100d20beea10dcf7bb5e836daad1a306ffa7df3570a7b9`。[Linux 核心证据](../flutter/build/linux/x64/1.0.0+68-material-expressive-021ca8df/linux-x64-core-verification-021ca8df.zip)
 
+After the guest restarted, the isolated native `cargo check` verified the lockfile and five source files, then reached the 105-minute timeout during dependency compilation with exit status 124. The last line is `Checking tree_magic_mini v3.1.5`. The log SHA-256 is `9b57d48cc0c96db2442007be88a932eb8f09e09be7f627169ee8f351bccb201c`. [Native check log](../flutter/build/linux/x64/1.0.0+68-material-expressive-021ca8df/linux-native-check-timeout.log)
+
+来宾重启后，独立的本机 `cargo check` 通过锁文件和五份源码的校验，在编译依赖期间达到 105 分钟时限，以状态码 124 退出。日志最后一行为 `Checking tree_magic_mini v3.1.5`，SHA-256 为 `9b57d48cc0c96db2442007be88a932eb8f09e09be7f627169ee8f351bccb201c`。[本机检查日志](../flutter/build/linux/x64/1.0.0+68-material-expressive-021ca8df/linux-native-check-timeout.log)
+
 At lock `39c0e686…a3fa`, the Rust tests passed 336 tests in the core, 135 in `hbb_common`, four in the address parser and ten in the portable packer. Five tests were ignored. Coverage includes HTTP CONNECT framing, bounded WebSocket receive buffers, WebRTC session lifecycle, concurrent data-channel sends, and recording upload and replacement. The log is `rv-expressive-libp2p-windows.log`. Runtime validation of GPU codecs, the elevated portable service and signed-driver replacement remains pending.
 
 在锁 `39c0e686…a3fa` 上，Rust 测试通过 336 项核心测试、135 项 `hbb_common` 测试、4 项地址解析测试和 10 项便携打包器测试，另有 5 项忽略。覆盖范围包括 HTTP CONNECT 报文、WebSocket 接收限额、WebRTC 会话生命周期、数据通道并发发送，以及录制上传和文件替换。日志为 `rv-expressive-libp2p-windows.log`。GPU 编解码、提权后的便携服务与签名驱动替换仍待运行验证。
@@ -280,9 +426,13 @@ The Linux F-Droid x86_64 `prebuild` at lock `4b2a6937…9ba9` timed out while co
 
 Linux 上使用锁 `4b2a6937…9ba9` 的 F-Droid x86_64 `prebuild` 三次在编译 `cargo-expand 1.0.127` 时超时，时限分别为 15、28 和 50 分钟。50 分钟的复跑通过锁文件校验，并在进入 `build` 阶段前以状态码 124 退出。日志位于 `rv-expressive-fdroid/incremental.log`，SHA-256 为 `490eba3da917e19ae85d32fe28a0b699a363fc6c47d87f6b66f1912cfa6e096f`。此前重启后的复跑日志为 `rv-expressive-fdroid/reboot-retry.log`。
 
-A follow-up seeded an isolated Cargo install root with `cargo-expand 1.0.127` and `flutter_rust_bridge_codegen 2.13.0`. Both were cross-compiled from their locked crate sources with Rust 1.99.1 and Zig 0.15.2 and verified on Ubuntu by hash and version. The `prebuild` log reached step 151 of 225 in the vcpkg-tool build before the SSH connection reset. The guest restarted and resumed from that cache. The interrupted logs are `rv-expressive-fdroid/seeded-build.log` and `rv-linux-cross-021ca8df/fdroid-prebuild-interrupted.log`. The full build and APK verification are pending.
+A follow-up seeded an isolated Cargo install root with `cargo-expand 1.0.127` and `flutter_rust_bridge_codegen 2.13.0`. Both were cross-compiled from their locked crate sources with Rust 1.99.1 and Zig 0.15.2 and verified on Ubuntu by hash and version. The `prebuild` log reached step 151 of 225 in the vcpkg-tool build before the SSH connection reset. The guest restarted, finished the vcpkg-tool build and began compiling `aom 3.14.1` for Android x86_64. The interrupted logs are `rv-expressive-fdroid/seeded-build.log` and `rv-linux-cross-021ca8df/fdroid-prebuild-interrupted.log`. The full build and APK verification are pending.
 
-后续复测在独立的 Cargo 安装目录中预置了 `cargo-expand 1.0.127` 和 `flutter_rust_bridge_codegen 2.13.0`。两者均使用 Rust 1.99.1 和 Zig 0.15.2 从锁定的 crate 源码交叉编译，并在 Ubuntu 中核验了哈希和版本。SSH 连接重置前，`prebuild` 日志记录了 vcpkg-tool 编译的第 151 项，共 225 项。来宾重启后从该缓存续跑。中断日志为 `rv-expressive-fdroid/seeded-build.log` 和 `rv-linux-cross-021ca8df/fdroid-prebuild-interrupted.log`。完整构建和 APK 验证仍待完成。
+后续复测在独立的 Cargo 安装目录中预置了 `cargo-expand 1.0.127` 和 `flutter_rust_bridge_codegen 2.13.0`。两者均使用 Rust 1.99.1 和 Zig 0.15.2 从锁定的 crate 源码交叉编译，并在 Ubuntu 中核验了哈希和版本。SSH 连接重置前，`prebuild` 日志记录了 vcpkg-tool 编译的第 151 项，共 225 项。来宾重启后完成了 vcpkg-tool 编译，并开始为 Android x86_64 编译 `aom 3.14.1`。中断日志为 `rv-expressive-fdroid/seeded-build.log` 和 `rv-linux-cross-021ca8df/fdroid-prebuild-interrupted.log`。完整构建和 APK 验证仍待完成。
+
+The restarted `prebuild` reached its 115-minute limit and exited 124 after staging the AOM debug archive and reaching step 145 of 362 in the AOM Release Ninja log. The continuation verifies the AOM package ABI hash and CMake source path before temporarily configuring the cached vcpkg CMake helper to reuse the AOM build directories. It restores the helper at prebuild exit. Both stages invoke `flutter/build_fdroid.sh`. The prebuild and Ninja log SHA-256 values are `58c8c21d73e25e18dfe58d0a93d4221f3a7177ac775731f8792d8afdf1bee14d` and `ca716278023f019c24721fc971eb0eba77ad21e1fc538a39e8618d2a03ce3c62`. [F-Droid timeout log](../flutter/build/app/outputs/flutter-apk/1.0.0+68-fdroid-4b2a6937/fdroid-x86_64-prebuild-timeout.log) · [AOM Release log](../flutter/build/app/outputs/flutter-apk/1.0.0+68-fdroid-4b2a6937/aom-release-timeout.log)
+
+重启后的 `prebuild` 达到 115 分钟时限，以状态码 124 退出。此时 AOM Debug 静态库已安装至 vcpkg 暂存目录，AOM Release 的 Ninja 日志到达第 145 项，共 362 项。续跑先核对 AOM 包的 ABI 哈希和 CMake 源码路径，再临时调整缓存中的 vcpkg CMake 辅助模块，复用 AOM 构建目录。预构建退出时还原该模块。两个阶段均调用 `flutter/build_fdroid.sh`。预构建和 Ninja 日志的 SHA-256 分别为 `58c8c21d73e25e18dfe58d0a93d4221f3a7177ac775731f8792d8afdf1bee14d` 和 `ca716278023f019c24721fc971eb0eba77ad21e1fc538a39e8618d2a03ce3c62`。[F-Droid 超时日志](../flutter/build/app/outputs/flutter-apk/1.0.0+68-fdroid-4b2a6937/fdroid-x86_64-prebuild-timeout.log) · [AOM Release 日志](../flutter/build/app/outputs/flutter-apk/1.0.0+68-fdroid-4b2a6937/aom-release-timeout.log)
 
 ### Archived checks · 历史验证
 

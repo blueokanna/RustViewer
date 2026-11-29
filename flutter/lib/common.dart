@@ -2280,7 +2280,9 @@ connectMainDesktop(String id,
 }
 
 String _resolvePeerAddress(String input) {
-  if (!input.startsWith('RV1:') && !input.startsWith('/')) return input;
+  if (!input.startsWith('RV1:') &&
+      !input.startsWith('RV2_') &&
+      !input.startsWith('/')) return input;
   final address = importPeerAddress(input);
   if (address.isEmpty) showToast(translate('Invalid ID'));
   return address;
@@ -3379,76 +3381,39 @@ Future<bool> setServerConfig(
   return true;
 }
 
-// ignore: must_be_immutable
 class ComboBox extends StatelessWidget {
-  late final List<String> keys;
-  late final List<String> values;
-  late final String initialKey;
-  late final Function(String key) onChanged;
-  late final bool enabled;
-  late String current;
-
-  ComboBox({
-    Key? key,
+  const ComboBox({
+    super.key,
     required this.keys,
     required this.values,
     required this.initialKey,
     required this.onChanged,
     this.enabled = true,
-  }) : super(key: key);
+  });
+
+  final List<String> keys;
+  final List<String> values;
+  final String initialKey;
+  final ValueChanged<String> onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    var index = keys.indexOf(initialKey);
-    if (index < 0) {
-      index = 0;
-    }
-    var ref = values[index].obs;
-    current = keys[index];
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: enabled
-              ? MyTheme.color(context).border2 ?? MyTheme.border
-              : MyTheme.border,
-        ),
-        borderRadius:
-            BorderRadius.circular(8), //border raiuds of dropdown button
-      ),
-      height: 42, // should be the height of a TextField
-      child: Obx(() => DropdownButton<String>(
-            isExpanded: true,
-            value: ref.value,
-            elevation: 16,
-            underline: Container(),
-            style: TextStyle(
-                color: enabled
-                    ? Theme.of(context).textTheme.titleMedium?.color
-                    : disabledTextColor(context, enabled)),
-            icon: const Icon(
-              Symbols.expand_more,
-              size: 20,
-            ).marginOnly(right: 15),
-            onChanged: enabled
-                ? (String? newValue) {
-                    if (newValue != null && newValue != ref.value) {
-                      ref.value = newValue;
-                      current = newValue;
-                      onChanged(keys[values.indexOf(newValue)]);
-                    }
-                  }
-                : null,
-            items: values.map<DropdownMenuItem<String>>((String value) {
-              return DropdownMenuItem<String>(
-                value: value,
-                child: Text(
-                  value,
-                  style: const TextStyle(fontSize: 15),
-                  overflow: TextOverflow.ellipsis,
-                ).marginOnly(left: 15),
-              );
-            }).toList(),
-          )),
+    assert(keys.length == values.length);
+    return DropdownMenu<String>(
+      enabled: enabled && keys.isNotEmpty,
+      initialSelection: keys.contains(initialKey) ? initialKey : keys.firstOrNull,
+      selectOnly: true,
+      expandedInsets: EdgeInsets.zero,
+      trailingIcon: const Icon(Symbols.expand_more),
+      selectedTrailingIcon: const Icon(Symbols.expand_less),
+      dropdownMenuEntries: [
+        for (var index = 0; index < keys.length; index++)
+          DropdownMenuEntry(value: keys[index], label: values[index]),
+      ],
+      onSelected: (key) {
+        if (key != null) onChanged(key);
+      },
     ).marginOnly(bottom: 5);
   }
 }

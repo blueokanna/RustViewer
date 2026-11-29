@@ -1055,9 +1055,10 @@ pub fn legacy_keyboard_mode(event: &Event, mut key_event: KeyEvent) -> Vec<KeyEv
     let ctrl = get_key_state(enigo::Key::Control) || get_key_state(enigo::Key::RightControl);
     let shift = get_key_state(enigo::Key::Shift) || get_key_state(enigo::Key::RightShift);
     #[cfg(windows)]
-    let command = crate::platform::windows::get_win_key_state();
+    let command = false;
     #[cfg(not(windows))]
     let command = get_key_state(enigo::Key::Meta);
+    let (alt, ctrl, shift, command) = client::get_modifiers_state(alt, ctrl, shift, command);
     let control_key = match key {
         Key::Alt => Some(ControlKey::Alt),
         Key::AltGr => Some(ControlKey::RAlt),
@@ -1235,7 +1236,6 @@ pub fn legacy_keyboard_mode(event: &Event, mut key_event: KeyEvent) -> Vec<KeyEv
             return events;
         }
     }
-    let (alt, ctrl, shift, command) = client::get_modifiers_state(alt, ctrl, shift, command);
     client::legacy_modifiers(&mut key_event, alt, ctrl, shift, command);
 
     if down_or_up == true {

@@ -12,8 +12,11 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../common.dart';
+import '../../common/viewer_motion.dart';
+import '../../common/viewer_theme.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/share_device_button.dart';
+import '../../common/widgets/viewer_popup_menu.dart' show ViewerPopupMenuButton;
 import '../../consts.dart';
 import '../../models/server_model.dart';
 import 'home_page.dart';
@@ -42,7 +45,7 @@ class _DropDownAction extends StatelessWidget {
 
   // should only have one action
   final actions = [
-    PopupMenuButton<String>(
+    ViewerPopupMenuButton<String>(
         tooltip: "",
         icon: const Icon(Symbols.more_vert),
         itemBuilder: (context) {
@@ -276,181 +279,74 @@ class ScamWarningDialog extends StatefulWidget {
 
 class ScamWarningDialogState extends State<ScamWarningDialog> {
   int _countdown = bind.isCustomClient() ? 0 : 12;
-  bool show_warning = false;
-  late Timer _timer;
-  late ServerModel _serverModel;
+  bool _skipFutureWarnings = false;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _serverModel = widget.serverModel;
-    startCountdown();
-  }
-
-  void startCountdown() {
-    const oneSecond = Duration(seconds: 1);
-    _timer = Timer.periodic(oneSecond, (timer) {
-      setState(() {
-        _countdown--;
-        if (_countdown <= 0) {
-          timer.cancel();
-        }
-      });
+    if (_countdown == 0) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() => _countdown--);
+      if (_countdown == 0) timer.cancel();
     });
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isButtonLocked = _countdown > 0;
+    final theme = Theme.of(context);
+    final agree = translate('I Agree');
 
     return AlertDialog(
-      content: ClipRRect(
-        borderRadius: BorderRadius.circular(20.0),
-        child: SingleChildScrollView(
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  Color(0xffe242bc),
-                  Color(0xfff4727c),
-                ],
-              ),
-            ),
-            padding: EdgeInsets.all(25.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Symbols.warning,
-                      color: Colors.white,
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      translate("Warning"),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20.0,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 20),
-                const Center(
-                  child: Icon(Symbols.gpp_maybe,
-                      color: Colors.white, size: 88, fill: 1),
-                ),
-                SizedBox(height: 18),
-                Text(
-                  translate("scam_title"),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 22.0,
-                  ),
-                ),
-                SizedBox(height: 18),
-                Text(
-                  "${translate("scam_text1")}\n\n${translate("scam_text2")}\n",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16.0,
-                  ),
-                ),
-                Row(
-                  children: <Widget>[
-                    Checkbox(
-                      value: show_warning,
-                      onChanged: (value) {
-                        setState(() {
-                          show_warning = value!;
-                        });
-                      },
-                    ),
-                    Text(
-                      translate("Don't show again"),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15.0,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Container(
-                      constraints: BoxConstraints(maxWidth: 150),
-                      child: ElevatedButton(
-                        onPressed: isButtonLocked
-                            ? null
-                            : () {
-                                Navigator.of(context).pop();
-                                _serverModel.toggleService();
-                                if (show_warning) {
-                                  bind.mainSetLocalOption(
-                                      key: "show-scam-warning", value: "N");
-                                }
-                              },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blueAccent,
-                        ),
-                        child: Text(
-                          isButtonLocked
-                              ? "${translate("I Agree")} (${_countdown}s)"
-                              : translate("I Agree"),
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.0,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 15),
-                    Container(
-                      constraints: BoxConstraints(maxWidth: 150),
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blueAccent,
-                        ),
-                        child: Text(
-                          translate("Decline"),
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.0,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+      scrollable: true,
+      icon: Icon(Symbols.gpp_maybe, color: theme.colorScheme.error, fill: 1),
+      title: Text(translate('scam_title')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(translate('scam_text1')),
+          const SizedBox(height: 12),
+          Text(translate('scam_text2')),
+          const SizedBox(height: 12),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            shape: viewerSmallShape,
+            value: _skipFutureWarnings,
+            onChanged: (value) =>
+                setState(() => _skipFutureWarnings = value ?? false),
+            title: Text(translate("Don't show again")),
           ),
-        ),
+        ],
       ),
-      contentPadding: EdgeInsets.all(0.0),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(translate('Decline')),
+        ),
+        FilledButton(
+          onPressed: _countdown > 0
+              ? null
+              : () {
+                  Navigator.of(context).pop();
+                  widget.serverModel.toggleService();
+                  if (_skipFutureWarnings) {
+                    bind.mainSetLocalOption(
+                      key: 'show-scam-warning',
+                      value: 'N',
+                    );
+                  }
+                },
+          child: Text(_countdown > 0 ? '$agree (${_countdown}s)' : agree),
+        ),
+      ],
     );
   }
 }
@@ -831,9 +727,6 @@ class PaddingCard extends StatelessWidget {
     return SizedBox(
         width: double.maxFinite,
         child: Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
-          ),
           margin: const EdgeInsets.fromLTRB(12.0, 10.0, 12.0, 0),
           child: Padding(
             padding:
@@ -948,10 +841,12 @@ void androidChannelInit() {
 }
 
 void showScamWarning(BuildContext context, ServerModel serverModel) {
+  final duration = ViewerMotion.interaction(context);
   showDialog(
     context: context,
-    builder: (BuildContext context) {
-      return ScamWarningDialog(serverModel: serverModel);
-    },
+    animationStyle: duration == Duration.zero
+        ? AnimationStyle.noAnimation
+        : AnimationStyle(duration: duration, reverseDuration: duration),
+    builder: (_) => ScamWarningDialog(serverModel: serverModel),
   );
 }

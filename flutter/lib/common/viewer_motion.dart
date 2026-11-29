@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -20,8 +19,8 @@ class ViewerMotion extends PageTransitionsBuilder {
   static const pages = PageTransitionsTheme(
     builders: {
       TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: ViewerMotion(),
+      TargetPlatform.macOS: ViewerMotion(),
       TargetPlatform.windows: ViewerMotion(),
       TargetPlatform.linux: ViewerMotion(),
       TargetPlatform.fuchsia: ViewerMotion(),

@@ -99,11 +99,6 @@ pub enum EventToUI {
     Texture(usize, bool), // (display, gpu_texture)
 }
 
-pub fn host_stop_system_key_propagate(_stopped: bool) {
-    #[cfg(windows)]
-    crate::platform::windows::stop_system_key_propagate(_stopped);
-}
-
 // This function is only used to count the number of control sessions.
 #[flutter_rust_bridge::frb(sync)]
 pub fn peer_get_sessions_count(id: String, conn_type: i32) -> usize {
@@ -1637,6 +1632,16 @@ pub fn main_make_invitation(id: String) -> String {
 #[flutter_rust_bridge::frb(sync)]
 pub fn main_import_peer_address(address: String) -> String {
     rustviewer_address::import(&address).unwrap_or_default()
+}
+
+pub fn main_get_direct_quic_addresses() -> String {
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    return crate::peer_direct::shareable_addresses().join("\n");
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    return crate::ipc::get_config("direct-quic-addresses")
+        .ok()
+        .flatten()
+        .unwrap_or_default();
 }
 
 #[flutter_rust_bridge::frb(sync)]

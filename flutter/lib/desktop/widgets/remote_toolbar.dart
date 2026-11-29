@@ -1,5 +1,6 @@
 import 'package:rustviewer/common/viewer_motion.dart';
 import 'package:rustviewer/common/viewer_symbols.dart';
+import 'package:rustviewer/common/viewer_theme.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart'
     as bind;
@@ -339,28 +340,20 @@ class _ToolbarTheme {
 
   static double dividerSpaceToAction = isWindows ? 8 : 14;
 
-  static const menuPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 8);
-  static const double menuButtonBorderRadius = 12;
-
   static Color borderColor(BuildContext context) =>
       Theme.of(context).colorScheme.outlineVariant;
 
   static Color dividerColor(BuildContext context) => borderColor(context);
 
-  static MenuStyle defaultMenuStyle(BuildContext context) => MenuStyle(
-    backgroundColor: WidgetStatePropertyAll(
-      Theme.of(context).colorScheme.surfaceContainerHigh,
-    ),
-    side: MaterialStateProperty.all(
-      BorderSide(width: 1, color: borderColor(context)),
-    ),
-    shape: const WidgetStatePropertyAll(
-      RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
-      ),
-    ),
-    padding: MaterialStateProperty.all(_ToolbarTheme.menuPadding),
-  );
+  static MenuStyle defaultMenuStyle(BuildContext context) =>
+      viewerVerticalMenuStyle.copyWith(
+        backgroundColor: WidgetStatePropertyAll(
+          Theme.of(context).colorScheme.surfaceContainerHigh,
+        ),
+        side: WidgetStatePropertyAll(
+          BorderSide(width: 1, color: borderColor(context)),
+        ),
+      );
 
   static ButtonStyle iconButtonStyle(
     BuildContext context, {
@@ -404,7 +397,7 @@ class _ToolbarTheme {
         (states) => RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(
             states.contains(WidgetState.pressed)
-                ? 12
+                ? 8
                 : iconRadius + (12 - iconRadius) * selection,
           ),
         ),
@@ -997,28 +990,19 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
           textStyle: MaterialStatePropertyAll(
             TextStyle(fontWeight: FontWeight.normal),
           ),
-          shape: MaterialStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                _ToolbarTheme.menuButtonBorderRadius,
-              ),
-            ),
-          ),
         ),
       ),
       dividerTheme: DividerThemeData(
         space: _ToolbarTheme.dividerSpaceToAction,
         color: _ToolbarTheme.dividerColor(context),
       ),
-      menuBarTheme: MenuBarThemeData(
-        style:
-            MenuStyle(
-              padding: MaterialStatePropertyAll(EdgeInsets.zero),
-              elevation: MaterialStatePropertyAll(0),
-              shape: MaterialStatePropertyAll(BeveledRectangleBorder()),
-            ).copyWith(
-              backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-            ),
+      menuBarTheme: const MenuBarThemeData(
+        style: MenuStyle(
+          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+          elevation: WidgetStatePropertyAll(0),
+          shape: WidgetStatePropertyAll(StadiumBorder()),
+          backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+        ),
       ),
     );
   }
@@ -1441,26 +1425,6 @@ class ScreenAdjustor {
     }
   }
 
-  adjustWindow(BuildContext context) {
-    return futureBuilder(
-      future: isWindowCanBeAdjusted(context),
-      hasData: (data) {
-        final visible = data as bool;
-        if (!visible) return Offstage();
-        return Column(
-          children: [
-            MenuButton(
-              child: Text(translate('Adjust Window')),
-              onPressed: () => doAdjustWindow(context),
-              ffi: ffi,
-            ),
-            Divider(),
-          ],
-        );
-      },
-    );
-  }
-
   // Linux screen and work-area coordinates can use different units or become
   // unreliable across Wayland/X11 state changes, so normalize reported frames
   // and cache usable work-area measurements before sizing the window.
@@ -1818,10 +1782,9 @@ class _DisplayMenuState extends State<_DisplayMenu> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    menuChildrenGetter(_IconSubmenuButtonState state) {
+    List<Widget> menuChildrenGetter(_IconSubmenuButtonState state) {
       final menuChildren = <Widget>[
-        _screenAdjustor.adjustWindow(context),
-        viewStyle(customPercent: _customPercent),
+        windowAndViewStyle(),
         scrollStyle(state, colorScheme),
         imageQuality(),
         codec(),
@@ -1839,19 +1802,17 @@ class _DisplayMenuState extends State<_DisplayMenu> {
           ),
         if (ffi.connType == ConnType.defaultConn) cursorToggles(),
         Divider(),
-        toggles(),
       ];
       // privacy mode
       final privacyModeState = PrivacyModeState.find(id);
-      if (ffi.connType == ConnType.defaultConn &&
-          (pi.features.privacyMode || privacyModeState.isNotEmpty) &&
-          (ffiModel.keyboard || privacyModeState.isNotEmpty)) {
-        final privacyModeList = toolbarPrivacyMode(
-          privacyModeState,
-          context,
-          id,
-          ffi,
-        );
+      final privacyModeList =
+          ffi.connType == ConnType.defaultConn &&
+              (pi.features.privacyMode || privacyModeState.isNotEmpty) &&
+              (ffiModel.keyboard || privacyModeState.isNotEmpty)
+          ? toolbarPrivacyMode(privacyModeState, context, id, ffi)
+          : const <TToggleMenu>[];
+      menuChildren.add(toggles(last: privacyModeList.isEmpty));
+      if (privacyModeList.isNotEmpty) {
         if (privacyModeList.length == 1) {
           menuChildren.add(
             CkbMenuButton(
@@ -1892,7 +1853,38 @@ class _DisplayMenuState extends State<_DisplayMenu> {
     );
   }
 
-  viewStyle({required RxInt customPercent}) {
+  Widget windowAndViewStyle() {
+    return FutureBuilder<bool>(
+      future: _screenAdjustor.isWindowCanBeAdjusted(context),
+      builder: (menuContext, snapshot) {
+        final canAdjustWindow = snapshot.data == true;
+        return Column(
+          children: _toolbarMenuChildren(
+            menuContext,
+            [
+              if (canAdjustWindow) ...[
+                MenuButton(
+                  child: Text(translate('Adjust Window')),
+                  onPressed: () => _screenAdjustor.doAdjustWindow(context),
+                  ffi: ffi,
+                ),
+                const Divider(),
+              ] else ...[
+                // Keep the view-style controls mounted when adjustment is unavailable.
+                const Offstage(),
+                const Offstage(),
+              ],
+              viewStyle(customPercent: _customPercent, first: !canAdjustWindow),
+            ],
+            null,
+            roundLast: false,
+          ),
+        );
+      },
+    );
+  }
+
+  viewStyle({required RxInt customPercent, required bool first}) {
     return futureBuilder(
       future: toolbarViewStyle(
         context,
@@ -1908,16 +1900,25 @@ class _DisplayMenuState extends State<_DisplayMenu> {
             v.isNotEmpty && v.first.groupValue == kRemoteViewStyleCustom;
         return Column(
           children: [
-            for (final item in v)
-              RdoMenuButton<String>(
-                value: item.value,
-                groupValue: item.groupValue,
-                onChanged: item.onChanged,
-                child: item.child,
-                ffi: ffi,
-                closeOnActivate:
-                    item.value != kRemoteViewStyleCustom || isCustomSelected,
-              ),
+            ..._toolbarMenuChildren(
+              context,
+              [
+                for (final item in v)
+                  RdoMenuButton<String>(
+                    value: item.value,
+                    groupValue: item.groupValue,
+                    onChanged: item.onChanged,
+                    child: item.child,
+                    ffi: ffi,
+                    closeOnActivate:
+                        item.value != kRemoteViewStyleCustom ||
+                        isCustomSelected,
+                  ),
+              ],
+              null,
+              roundFirst: first,
+              roundLast: false,
+            ),
             if (!isCustomSelected) const Divider(),
             AuroraSelection(
               index: isCustomSelected ? 1 : 0,
@@ -2128,23 +2129,28 @@ class _DisplayMenuState extends State<_DisplayMenu> {
     );
   }
 
-  toggles() {
+  toggles({required bool last}) {
     return futureBuilder(
       future: toolbarDisplayToggle(context, id, ffi),
       hasData: (data) {
         final v = data as List<TToggleMenu>;
         if (v.isEmpty) return Offstage();
         return Column(
-          children: v
-              .map(
-                (e) => CkbMenuButton(
-                  value: e.value,
-                  onChanged: e.onChanged,
-                  child: e.child,
+          children: _toolbarMenuChildren(
+            context,
+            [
+              for (final item in v)
+                CkbMenuButton(
+                  value: item.value,
+                  onChanged: item.onChanged,
+                  child: item.child,
                   ffi: ffi,
                 ),
-              )
-              .toList(),
+            ],
+            null,
+            roundFirst: false,
+            roundLast: last,
+          ),
         );
       },
     );
@@ -3284,10 +3290,11 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
   @override
   Widget build(BuildContext context) {
     final menuStyle = _ToolbarTheme.defaultMenuStyle(context);
-    final menuChildren = widget
-        .menuChildrenGetter(this)
-        .map((e) => _buildPointerTrackWidget(e, widget.ffi))
-        .toList();
+    final menuChildren = _toolbarMenuChildren(
+      context,
+      widget.menuChildrenGetter(this),
+      widget.ffi,
+    );
     final button = SizedBox(
       width: widget.width ?? _ToolbarTheme.buttonSize,
       height: _ToolbarTheme.buttonSize,
@@ -3300,6 +3307,8 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
             final selection = progress.value.clamp(0.0, 1.0);
             return SubmenuButton(
               menuStyle: menuStyle,
+              alignmentOffset: const Offset(0, 4),
+              clipBehavior: Clip.antiAlias,
               style: _ToolbarTheme.iconButtonStyle(
                 context,
                 selection: selection,
@@ -3361,10 +3370,9 @@ class _SubmenuButton extends StatelessWidget {
     return SubmenuButton(
       key: key,
       child: child,
-      menuChildren: menuChildren
-          .map((e) => _buildPointerTrackWidget(e, ffi))
-          .toList(),
+      menuChildren: _toolbarMenuChildren(context, menuChildren, ffi),
       menuStyle: _ToolbarTheme.defaultMenuStyle(context),
+      clipBehavior: Clip.antiAlias,
     );
   }
 }
@@ -3867,13 +3875,44 @@ class InputModeMenu {
 
 _menuDismissCallback(FFI ffi) => ffi.inputModel.refreshMousePos();
 
-Widget _buildPointerTrackWidget(Widget child, FFI? ffi) {
-  return Listener(
-    onPointerHover: (PointerHoverEvent e) => {
-      if (ffi != null) {ffi.inputModel.lastMousePos = e.position},
-    },
-    child: MouseRegion(child: child),
-  );
+List<Widget> _toolbarMenuChildren(
+  BuildContext context,
+  List<Widget> children,
+  FFI? ffi, {
+  bool roundFirst = true,
+  bool roundLast = true,
+}) {
+  bool isRow(Widget child) => switch (child) {
+    Divider() => false,
+    Offstage(:final offstage, :final child) => !offstage && child is! Divider,
+    _ => true,
+  };
+  final first = children.indexWhere(isRow);
+  final last = children.lastIndexWhere(isRow);
+  final theme = MenuButtonTheme.of(context);
+  return [
+    for (final (index, child) in children.indexed)
+      Listener(
+        onPointerHover: ffi == null
+            ? null
+            : (event) => ffi.inputModel.lastMousePos = event.position,
+        child: MouseRegion(
+          child: MenuButtonTheme(
+            data: MenuButtonThemeData(
+              style: (theme.style ?? const ButtonStyle()).copyWith(
+                shape: WidgetStatePropertyAll(
+                  viewerMenuItemShape(
+                    first: roundFirst && index == first,
+                    last: roundLast && index == last,
+                  ),
+                ),
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+  ];
 }
 
 class EdgeThicknessControl extends StatelessWidget {

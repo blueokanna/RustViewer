@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common/formatter/id_formatter.dart';
+import 'package:rustviewer/common/viewer_theme.dart';
 import '../../../models/platform_model.dart';
 import 'package:rustviewer/models/peer_model.dart';
 import 'package:rustviewer/common.dart';
@@ -283,153 +284,156 @@ class AllPeersLoader {
   }
 }
 
-class AutocompletePeerTile extends StatefulWidget {
-  final VoidCallback onSelect;
-  final Peer peer;
+class PeerAutocompleteMenu extends StatelessWidget {
+  const PeerAutocompleteMenu({
+    super.key,
+    required this.options,
+    required this.onSelected,
+    required this.loading,
+  });
 
-  const AutocompletePeerTile({
-    Key? key,
-    required this.onSelect,
-    required this.peer,
-  }) : super(key: key);
-
-  @override
-  AutocompletePeerTileState createState() => AutocompletePeerTileState();
-}
-
-class AutocompletePeerTileState extends State<AutocompletePeerTile> {
-  List _frontN<T>(List list, int n) {
-    if (list.length <= n) {
-      return list;
-    } else {
-      return list.sublist(0, n);
-    }
-  }
+  final Iterable<Peer> options;
+  final AutocompleteOnSelected<Peer> onSelected;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
-    final double tileRadius = 5;
+    final menu = Theme.of(context).popupMenuTheme;
+    final highlighted = AutocompleteHighlightedOption.of(context);
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: Material(
+        color: menu.color,
+        elevation: menu.elevation ?? 0,
+        shape: viewerMenuShape,
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 200, maxWidth: 320),
+          child: loading
+              ? const SizedBox(
+                  width: 320,
+                  height: 52,
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  padding: viewerMenuPadding,
+                  itemCount: options.length,
+                  itemBuilder: (_, index) {
+                    final peer = options.elementAt(index);
+                    return _AutocompletePeerTile(
+                      peer: peer,
+                      shape: viewerVerticalMenuItemShape(index, options.length),
+                      highlighted: index == highlighted,
+                      onSelect: () => onSelected(peer),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AutocompletePeerTile extends StatelessWidget {
+  final VoidCallback onSelect;
+  final Peer peer;
+  final bool highlighted;
+  final ShapeBorder shape;
+
+  const _AutocompletePeerTile({
+    required this.onSelect,
+    required this.peer,
+    required this.highlighted,
+    required this.shape,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final name =
-        '${widget.peer.username}${widget.peer.username.isNotEmpty && widget.peer.hostname.isNotEmpty ? '@' : ''}${widget.peer.hostname}';
-    final greyStyle = TextStyle(
-        fontSize: 11,
-        color: Theme.of(context).textTheme.titleLarge?.color?.withOpacity(0.6));
-    final child = GestureDetector(
-        onTap: () => widget.onSelect(),
-        child: Padding(
-            padding: EdgeInsets.only(left: 5, right: 5),
-            child: Container(
-                height: 42,
-                margin: EdgeInsets.only(bottom: 5),
-                child: Row(
-                  mainAxisSize: MainAxisSize.max,
-                  children: [
-                    Container(
-                        decoration: BoxDecoration(
-                          color: str2color(
-                              '${widget.peer.id}${widget.peer.platform}', 0x7f),
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(tileRadius),
-                            bottomLeft: Radius.circular(tileRadius),
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        width: 42,
-                        height: null,
-                        child: Padding(
-                            padding: EdgeInsets.all(6),
-                    child: getPlatformImage(context, widget.peer.platform,
-                                size: 30))),
-                    Expanded(
-                      child: Container(
-                          padding: EdgeInsets.only(left: 10),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.background,
-                            borderRadius: BorderRadius.only(
-                              topRight: Radius.circular(tileRadius),
-                              bottomRight: Radius.circular(tileRadius),
+        [peer.username, peer.hostname].where((part) => part.isNotEmpty).join('@');
+    final detailStyle = theme.textTheme.labelSmall?.copyWith(
+      color: highlighted
+          ? colors.onSecondaryContainer
+          : colors.onSurfaceVariant,
+    );
+    final child = Material(
+      color: highlighted
+          ? colors.secondaryContainer
+          : colors.surfaceContainerLow,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        canRequestFocus: false,
+        onTap: onSelect,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 42),
+          child: Row(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: getPlatformImage(context, peer.platform, size: 30),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(4, 3, 8, 3),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(children: [
+                        getOnline(8, peer.online),
+                        Expanded(
+                          child: Text(
+                            peer.alias.isEmpty
+                                ? formatID(peer.id)
+                                : '${peer.alias} (${peer.id})',
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: highlighted
+                                  ? colors.onSecondaryContainer
+                                  : colors.onSurface,
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                  child: Container(
-                                      margin: EdgeInsets.only(top: 2),
-                                      child: Container(
-                                          margin: EdgeInsets.only(top: 2),
-                                          child: Column(
-                                            children: [
-                                              Container(
-                                                  margin:
-                                                      EdgeInsets.only(top: 2),
-                                                  child: Row(children: [
-                                                    getOnline(
-                                                        8, widget.peer.online),
-                                                    Expanded(
-                                                        child: Text(
-                                                      widget.peer.alias.isEmpty
-                                                          ? formatID(
-                                                              widget.peer.id)
-                                                          : widget.peer.alias,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .titleSmall,
-                                                    )),
-                                                    widget.peer.alias.isNotEmpty
-                                                        ? Padding(
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .only(
-                                                                    left: 5,
-                                                                    right: 5),
-                                                            child: Text(
-                                                              "(${widget.peer.id})",
-                                                              style: greyStyle,
-                                                              overflow:
-                                                                  TextOverflow
-                                                                      .ellipsis,
-                                                            ))
-                                                        : Container(),
-                                                  ])),
-                                              Align(
-                                                alignment: Alignment.centerLeft,
-                                                child: Text(
-                                                  name,
-                                                  style: greyStyle,
-                                                  textAlign: TextAlign.start,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            ],
-                                          )))),
-                            ],
-                          )),
-                    )
-                  ],
-                ))));
-    final colors = _frontN(widget.peer.tags, 25)
+                        ),
+                      ]),
+                      Text(name, style: detailStyle, overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final tagColors = peer.tags.take(25)
         .map((e) => gFFI.abModel.getCurrentAbTagColor(e))
         .toList();
     return Tooltip(
       message: !(isDesktop || isWebDesktop)
           ? ''
-          : widget.peer.tags.isNotEmpty
-              ? '${translate('Tags')}: ${widget.peer.tags.join(', ')}'
+          : peer.tags.isNotEmpty
+              ? '${translate('Tags')}: ${peer.tags.join(', ')}'
               : '',
-      child: Stack(children: [
-        child,
-        if (colors.isNotEmpty)
-          Positioned(
-            top: 5,
-            right: 10,
-            child: CustomPaint(
-              painter: TagPainter(radius: 3, colors: colors),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 5),
+        child: Stack(children: [
+          child,
+          if (tagColors.isNotEmpty)
+            PositionedDirectional(
+              top: 5,
+              end: 10,
+              child: CustomPaint(
+                painter: TagPainter(radius: 3, colors: tagColors),
+              ),
             ),
-          )
-      ]),
+        ]),
+      ),
     );
   }
 }

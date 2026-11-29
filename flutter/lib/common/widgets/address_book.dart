@@ -4,7 +4,6 @@ import 'package:rustviewer/native/bridge/flutter_ffi.dart'
 import 'dart:math';
 
 import 'package:bot_toast/bot_toast.dart';
-import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common/formatter/id_formatter.dart';
 import 'package:rustviewer/common/hbbs/hbbs.dart';
@@ -15,7 +14,7 @@ import 'package:rustviewer/desktop/widgets/popup_menu.dart';
 import 'package:rustviewer/models/ab_model.dart';
 import 'package:rustviewer/models/state_model.dart';
 import 'package:url_launcher/url_launcher_string.dart';
-import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
+import 'viewer_popup_menu.dart' as mod_menu;
 import 'package:get/get.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 
@@ -189,113 +188,39 @@ class _AddressBookState extends State<AddressBook> {
       return Offstage();
     }
     final names = gFFI.abModel.addressBookNames();
-    if (!names.contains(gFFI.abModel.currentName.value)) {
+    final current = gFFI.abModel.currentName.value;
+    if (!names.contains(current)) {
       return Offstage();
     }
-    // order: personal, divider, character order
-    // https://pub.dev/packages/dropdown_button2#3-dropdownbutton2-with-items-of-different-heights-like-dividers
-    final personalAddressBookName = gFFI.abModel.personalAddressBookName();
-    bool contains = names.remove(personalAddressBookName);
+    final personal = gFFI.abModel.personalAddressBookName();
+    final hasPersonal = names.remove(personal);
     names.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    if (contains) {
-      names.insert(0, personalAddressBookName);
-    }
+    if (hasPersonal) names.insert(0, personal);
 
-    Row buildItem(String e, {bool button = false}) {
-      return Row(
-        children: [
-          Expanded(
-            child: Tooltip(
-                waitDuration: Duration(milliseconds: 500),
-                message: gFFI.abModel.translatedName(e),
-                child: Text(
-                  gFFI.abModel.translatedName(e),
-                  style: button ? null : TextStyle(fontSize: 14.0),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: button ? TextAlign.center : null,
-                )),
-          ),
-        ],
-      );
-    }
-
-    final items = names
-        .map((e) => DropdownMenuItem(value: e, child: buildItem(e)))
-        .toList();
-    var menuItemStyleData = MenuItemStyleData(height: 36);
-    if (contains && items.length > 1) {
-      items.insert(1, DropdownMenuItem(enabled: false, child: Divider()));
-      List<double> customHeights = List.filled(items.length, 36);
-      customHeights[1] = 4;
-      menuItemStyleData = MenuItemStyleData(customHeights: customHeights);
-    }
-    final TextEditingController textEditingController = TextEditingController();
-
-    final isOptFixed = isOptionFixed(kOptionCurrentAbName);
-    return DropdownButton2<String>(
-      value: gFFI.abModel.currentName.value,
-      onChanged: isOptFixed
-          ? null
-          : (value) {
-              if (value != null) {
-                gFFI.abModel.setCurrentName(value);
-                bind.setLocalFlutterOption(k: kOptionCurrentAbName, v: value);
-              }
-            },
-      customButton: Obx(() => Container(
-            height: stateGlobal.isPortrait.isFalse ? 48 : 40,
-            child: Row(children: [
-              Expanded(
-                  child:
-                      buildItem(gFFI.abModel.currentName.value, button: true)),
-              Icon(Symbols.arrow_drop_down),
-            ]),
-          )),
-      underline: Container(
-        height: 0.7,
-        color: Theme.of(context).dividerColor.withOpacity(0.1),
+    return DropdownMenu<String>(
+      initialSelection: current,
+      enabled: !isOptionFixed(kOptionCurrentAbName),
+      expandedInsets: EdgeInsets.zero,
+      enableFilter: true,
+      requestFocusOnTap: true,
+      trailingIcon: const Icon(Symbols.expand_more),
+      selectedTrailingIcon: const Icon(Symbols.expand_less),
+      inputDecorationTheme: const InputDecorationThemeData(
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12),
       ),
-      menuItemStyleData: menuItemStyleData,
-      items: items,
-      isExpanded: true,
-      isDense: true,
-      dropdownSearchData: DropdownSearchData(
-        searchController: textEditingController,
-        searchInnerWidgetHeight: 50,
-        searchInnerWidget: Container(
-          height: 50,
-          padding: const EdgeInsets.only(
-            top: 8,
-            bottom: 4,
-            right: 8,
-            left: 8,
+      dropdownMenuEntries: [
+        for (final name in names)
+          DropdownMenuEntry(
+            value: name,
+            label: gFFI.abModel.translatedName(name),
           ),
-          child: TextFormField(
-            expands: true,
-            maxLines: null,
-            controller: textEditingController,
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
-              ),
-              hintText: translate('Search'),
-              hintStyle: const TextStyle(fontSize: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ).workaroundFreezeLinuxMint(),
-        ),
-        searchMatchFn: (item, searchValue) {
-          return item.value
-              .toString()
-              .toLowerCase()
-              .contains(searchValue.toLowerCase());
-        },
-      ),
+      ],
+      onSelected: (value) {
+        if (value == null) return;
+        gFFI.abModel.setCurrentName(value);
+        bind.setLocalFlutterOption(k: kOptionCurrentAbName, v: value);
+      },
     );
   }
 

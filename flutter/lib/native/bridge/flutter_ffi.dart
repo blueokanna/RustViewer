@@ -23,11 +23,6 @@ Future<void> stopGlobalEventStream({required String appType}) => RustViewerCore
     .api
     .crateFlutterFfiStopGlobalEventStream(appType: appType);
 
-Future<void> hostStopSystemKeyPropagate({required bool stopped}) =>
-    RustViewerCore.instance.api.crateFlutterFfiHostStopSystemKeyPropagate(
-      stopped: stopped,
-    );
-
 int peerGetSessionsCount({required String id, required int connType}) =>
     RustViewerCore.instance.api.crateFlutterFfiPeerGetSessionsCount(
       id: id,
@@ -1158,6 +1153,9 @@ String mainImportPeerAddress({required String address}) => RustViewerCore
     .instance
     .api
     .crateFlutterFfiMainImportPeerAddress(address: address);
+
+Future<String> mainGetDirectQuicAddresses() =>
+    RustViewerCore.instance.api.crateFlutterFfiMainGetDirectQuicAddresses();
 
 bool mainIsOptionFixed({required String key}) =>
     RustViewerCore.instance.api.crateFlutterFfiMainIsOptionFixed(key: key);

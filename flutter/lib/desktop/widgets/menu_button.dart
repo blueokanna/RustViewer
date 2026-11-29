@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class MenuButton extends StatefulWidget {
+class MenuButton extends StatelessWidget {
   final GestureTapCallback? onPressed;
   final Color color;
   final Color hoverColor;
@@ -22,42 +22,30 @@ class MenuButton extends StatefulWidget {
   });
 
   @override
-  State<MenuButton> createState() => _MenuButtonState();
-}
-
-class _MenuButtonState extends State<MenuButton> {
-  bool _isHover = false;
-  final double _borderRadius = 8.0;
-
-  @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: widget.padding,
-      child: Tooltip(
-        waitDuration: Duration(milliseconds: 300),
-        message: widget.tooltip,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(_borderRadius),
-              color: _isHover ? widget.hoverColor : widget.color,
-            ),
-            child: InkWell(
-              hoverColor: widget.hoverColor,
-              onHover: (val) {
-                setState(() {
-                  _isHover = val;
-                });
-              },
-              borderRadius: BorderRadius.circular(_borderRadius),
-              splashColor: widget.splashColor,
-              enableFeedback: widget.enableFeedback,
-              onTap: widget.onPressed,
-              child: widget.child,
-            ),
-          ),
+      padding: padding,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        enableFeedback: enableFeedback,
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size.square(32)),
+          backgroundColor: WidgetStatePropertyAll(color),
+          overlayColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled))
+              return Colors.transparent;
+            if (states.contains(WidgetState.pressed)) {
+              return splashColor ?? colors.onSurface.withValues(alpha: .10);
+            }
+            if (states.contains(WidgetState.hovered)) return hoverColor;
+            return null;
+          }),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
+        icon: child,
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../mobile/pages/home_page.dart';
+import 'viewer_popup_menu.dart' show ViewerPopupMenuButton;
 
 enum ChatPageType { mobileMain, desktopCM }
 
@@ -26,7 +27,7 @@ class ChatPage extends StatelessWidget implements PageShape {
 
   @override
   final appBarActions = [
-    PopupMenuButton<MessageKey>(
+    ViewerPopupMenuButton<MessageKey>(
       tooltip: "",
       icon: unreadTopRightBuilder(
         gFFI.chatModel.mobileUnreadSum,

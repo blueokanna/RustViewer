@@ -1,4 +1,6 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart'
+    show ViewerPopupMenuButton;
 import 'dart:async';
 import 'dart:io';
 
@@ -6,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_breadcrumb/flutter_breadcrumb.dart';
 import 'package:rustviewer/models/file_model.dart';
 import 'package:get/get.dart';
-import 'package:toggle_switch/toggle_switch.dart';
 
 import '../../common.dart';
 import '../../common/widgets/dialog.dart';
@@ -290,30 +291,29 @@ class _FileManagerPageState extends State<FileManagerPage> {
                 onPressed: () => clientClose(gFFI.sessionId, gFFI)),
           ]),
           centerTitle: true,
-          title: ToggleSwitch(
-            initialLabelIndex: showLocal ? 0 : 1,
-            activeBgColor: [MyTheme.idColor],
-            inactiveBgColor: Theme.of(context).brightness == Brightness.light
-                ? MyTheme.grayBg
-                : null,
-            inactiveFgColor: Theme.of(context).brightness == Brightness.light
-                ? Colors.black54
-                : null,
-            totalSwitches: 2,
-            minWidth: 100,
-            fontSize: 15,
-            iconSize: 18,
-            labels: [translate("Local"), translate("Remote")],
-            icons: [Symbols.phone_android, Symbols.screen_share],
-            onToggle: (index) {
-              final current = showLocal ? 0 : 1;
-              if (index != current) {
-                setState(() => showLocal = !showLocal);
-              }
-            },
+          title: SegmentedButton<bool>(
+            style: SegmentedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            segments: [
+              ButtonSegment(
+                value: true,
+                label: Text(translate('Local')),
+                icon: const Icon(Symbols.phone_android),
+              ),
+              ButtonSegment(
+                value: false,
+                label: Text(translate('Remote')),
+                icon: const Icon(Symbols.screen_share),
+              ),
+            ],
+            selected: {showLocal},
+            showSelectedIcon: false,
+            onSelectionChanged: (selection) =>
+                setState(() => showLocal = selection.single),
           ),
           actions: [
-            PopupMenuButton<String>(
+            ViewerPopupMenuButton<String>(
                 tooltip: "",
                 icon: Icon(Symbols.more_vert),
                 itemBuilder: (context) {
@@ -736,7 +736,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                               }
                               setState(() {});
                             })
-                        : PopupMenuButton<String>(
+                        : ViewerPopupMenuButton<String>(
                             tooltip: "",
                             icon: Icon(Symbols.more_vert),
                             itemBuilder: (context) {
@@ -860,7 +860,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                 icon: Icon(Symbols.arrow_upward),
                 onPressed: controller.goToParentDirectory,
               ),
-              PopupMenuButton<SortBy>(
+              ViewerPopupMenuButton<SortBy>(
                   tooltip: "",
                   icon: Icon(Symbols.sort),
                   itemBuilder: (context) {

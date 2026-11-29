@@ -4,7 +4,6 @@ import 'package:rustviewer/common.dart';
 import 'package:rustviewer/models/input_model.dart';
 import 'package:rustviewer/models/model.dart';
 import 'package:get/get.dart';
-import 'package:toggle_switch/toggle_switch.dart';
 
 typedef OnTouchModeChange = void Function(bool);
 
@@ -27,15 +26,10 @@ class GestureHelp extends StatefulWidget {
 }
 
 class _GestureHelpState extends State<GestureHelp> {
-  late int _selectedIndex;
-  late bool _touchMode;
+  bool _touchMode;
   final VirtualMouseMode _virtualMouseMode;
 
-  _GestureHelpState(bool touchMode, VirtualMouseMode virtualMouseMode)
-      : _virtualMouseMode = virtualMouseMode {
-    _touchMode = touchMode;
-    _selectedIndex = _touchMode ? 1 : 0;
-  }
+  _GestureHelpState(this._touchMode, this._virtualMouseMode);
 
   /// Helper to exit relative mouse mode when certain conditions are met.
   /// This reduces code duplication across multiple UI callbacks.
@@ -66,31 +60,25 @@ class _GestureHelpState extends State<GestureHelp> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ToggleSwitch(
-                        initialLabelIndex: _selectedIndex,
-                        activeFgColor: Colors.white,
-                        inactiveFgColor: Colors.white60,
-                        activeBgColor: [MyTheme.accent],
-                        inactiveBgColor: Theme.of(context).hintColor,
-                        totalSwitches: 2,
-                        minWidth: 150,
-                        fontSize: 15,
-                        iconSize: 18,
-                        labels: [
-                          translate("Mouse mode"),
-                          translate("Touch mode")
+                      SegmentedButton<bool>(
+                        segments: [
+                          ButtonSegment(
+                            value: false,
+                            label: Text(translate('Mouse mode')),
+                            icon: const Icon(Symbols.mouse),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            label: Text(translate('Touch mode')),
+                            icon: const Icon(Symbols.touch_app),
+                          ),
                         ],
-                        icons: [Symbols.mouse, Symbols.touch_app],
-                        onToggle: (index) {
-                          setState(() {
-                            if (_selectedIndex != index) {
-                              _selectedIndex = index ?? 0;
-                              _touchMode = index == 0 ? false : true;
-                              widget.onTouchModeChange(_touchMode);
-                              // Exit relative mouse mode when switching to touch mode
-                              _exitRelativeMouseModeIf(_touchMode);
-                            }
-                          });
+                        selected: {_touchMode},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (selection) {
+                          setState(() => _touchMode = selection.single);
+                          widget.onTouchModeChange(_touchMode);
+                          _exitRelativeMouseModeIf(_touchMode);
                         },
                       ),
                       Transform.translate(

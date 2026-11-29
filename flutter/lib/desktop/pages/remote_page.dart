@@ -1,5 +1,6 @@
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
-    if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
+    if (dart.library.html) 'package:rustviewer/web/bridge.dart'
+    as bind;
 import 'dart:async';
 
 import 'package:window_manager/window_manager.dart';
@@ -153,16 +154,20 @@ class _RemotePageState extends State<RemotePage>
       // SchedulerBinding.instance.lifecycleState is null in the first connection in a new window.
       _macOSLifecycleState = SchedulerBinding.instance.lifecycleState;
       WidgetsBinding.instance.addObserver(this);
-      _tabStateSubscription =
-          widget.tabController?.state.listen(_onMacOSTabStateChanged);
+      _tabStateSubscription = widget.tabController?.state.listen(
+        _onMacOSTabStateChanged,
+      );
     }
     Get.put<FFI>(_ffi, tag: widget.id);
     _ffi.imageModel.addCallbackOnFirstImage((String peerId) {
       _ffi.canvasModel.activateLocalCursor();
       showKBLayoutTypeChooserIfNeeded(
-          _ffi.ffiModel.pi.platform, _ffi.dialogManager);
-      _ffi.recordingModel
-          .updateStatus(bind.sessionGetIsRecording(sessionId: _ffi.sessionId));
+        _ffi.ffiModel.pi.platform,
+        _ffi.dialogManager,
+      );
+      _ffi.recordingModel.updateStatus(
+        bind.sessionGetIsRecording(sessionId: _ffi.sessionId),
+      );
     });
     _ffi.canvasModel.initializeEdgeScrollFallback(this);
     _ffi.start(
@@ -177,8 +182,10 @@ class _RemotePageState extends State<RemotePage>
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-      _ffi.dialogManager
-          .showLoading(translate('Connecting...'), onCancel: closeConnection);
+      _ffi.dialogManager.showLoading(
+        translate('Connecting...'),
+        onCancel: closeConnection,
+      );
     });
     WakelockManager.enable(_uniqueKey);
 
@@ -188,9 +195,13 @@ class _RemotePageState extends State<RemotePage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Session option should be set after models.dart/FFI.start
       _showRemoteCursor.value = bind.sessionGetToggleOptionSync(
-          sessionId: sessionId, arg: 'show-remote-cursor');
+        sessionId: sessionId,
+        arg: 'show-remote-cursor',
+      );
       _zoomCursor.value = bind.sessionGetToggleOptionSync(
-          sessionId: sessionId, arg: kOptionZoomCursor);
+        sessionId: sessionId,
+        arg: kOptionZoomCursor,
+      );
     });
     windowManager.addListener(this);
     // if (!_isCustomCursorInited) {
@@ -236,7 +247,9 @@ class _RemotePageState extends State<RemotePage>
       final pi = _ffi.ffiModel.pi;
       if (pi.platform != kPeerPlatformLinux || !pi.isWayland) return;
       final mapSupported = bind.sessionIsKeyboardModeSupported(
-          sessionId: sessionId, mode: kKeyMapMode);
+        sessionId: sessionId,
+        mode: kKeyMapMode,
+      );
       if (!mapSupported) return;
       final current = await bind.sessionGetKeyboardMode(sessionId: sessionId);
       if (!mounted) return;
@@ -245,7 +258,9 @@ class _RemotePageState extends State<RemotePage>
         return;
       }
       await bind.sessionSetKeyboardMode(
-          sessionId: sessionId, value: kKeyMapMode);
+        sessionId: sessionId,
+        value: kKeyMapMode,
+      );
       if (!mounted) return;
       await _ffi.inputModel.updateKeyboardMode();
       if (!mounted) return;
@@ -341,12 +356,14 @@ class _RemotePageState extends State<RemotePage>
     if (!isMacOS) return;
     // A secondary engine may stay hidden while its window is visible, so
     // explicit pointer/fullscreen recovery must bypass the global lifecycle.
-    final lifecycleAllowsInput = allowInactiveLifecycle ||
+    final lifecycleAllowsInput =
+        allowInactiveLifecycle ||
         _macOSLifecycleState == null ||
         _macOSLifecycleState == AppLifecycleState.resumed;
     // Input stays pointer-gated except for focused fullscreen recovery, which
     // compensates when macOS omits PointerEnter during a Space switch.
-    final shouldFocus = lifecycleAllowsInput &&
+    final shouldFocus =
+        lifecycleAllowsInput &&
         _isMacOSKeyboardContextActive &&
         !_macOSInputSuppressed &&
         _blockableOverlayState.middleBlocked.isFalse &&
@@ -388,11 +405,13 @@ class _RemotePageState extends State<RemotePage>
     // macOS can focus a fullscreen Space without sending PointerEnter. Native
     // window focus is authoritative here; a later blur cancels this generation
     // before an off-screen window can restore input.
-    final shouldInferPointerInside = !_cursorOverImage.value &&
+    final shouldInferPointerInside =
+        !_cursorOverImage.value &&
         allowHiddenLifecycle &&
         stateGlobal.fullscreen.isTrue &&
         contextActive;
-    final canRestore = contextActive &&
+    final canRestore =
+        contextActive &&
         _blockableOverlayState.middleBlocked.isFalse &&
         (_cursorOverImage.value || shouldInferPointerInside);
     if (!_macOSFullScreenFocusRecovery.consume(generation)) return;
@@ -427,9 +446,7 @@ class _RemotePageState extends State<RemotePage>
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _queueMacOSKeyboardAfterFullScreen({
-    bool allowHiddenLifecycle = false,
-  }) {
+  void _queueMacOSKeyboardAfterFullScreen({bool allowHiddenLifecycle = false}) {
     final generation = _macOSFullScreenFocusRecovery.queue();
     if (_macOSLifecycleState == AppLifecycleState.paused ||
         _macOSLifecycleState == AppLifecycleState.detached) {
@@ -651,10 +668,6 @@ class _RemotePageState extends State<RemotePage>
     super.dispose();
     debugPrint("REMOTE PAGE dispose session $sessionId ${widget.id}");
 
-    // Defensive cleanup: ensure host system-key propagation is reset even if
-    // MouseRegion.onExit never fired (e.g., tab closed while cursor inside).
-    if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: true);
-
     _pointerLockCenterDebounceTimer?.cancel();
     _pointerLockCenterDebounceTimer = null;
     _waylandKeyboardModeWorker?.dispose();
@@ -679,8 +692,10 @@ class _RemotePageState extends State<RemotePage>
     _timer?.cancel();
     _ffi.dialogManager.dismissAll();
     if (closeSession) {
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
-          overlays: SystemUiOverlay.values);
+      await SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: SystemUiOverlay.values,
+      );
     }
     WakelockManager.disable(_uniqueKey);
     await Get.delete<FFI>(tag: widget.id);
@@ -688,63 +703,64 @@ class _RemotePageState extends State<RemotePage>
   }
 
   Widget emptyOverlay() => BlockableOverlay(
-        /// the Overlay key will be set with _blockableOverlayState in BlockableOverlay
-        /// see override build() in [BlockableOverlay]
-        state: _blockableOverlayState,
-        underlying: Container(
-          color: Colors.transparent,
-        ),
-      );
+    /// the Overlay key will be set with _blockableOverlayState in BlockableOverlay
+    /// see override build() in [BlockableOverlay]
+    state: _blockableOverlayState,
+    underlying: Container(color: Colors.transparent),
+  );
 
   Widget buildBody(BuildContext context) {
     remoteToolbar(BuildContext context) => RemoteToolbar(
-          id: widget.id,
-          ffi: _ffi,
-          state: widget.toolbarState,
-          onEnterOrLeaveImageSetter: (id, func) {
-            _instanceIdOnEnterOrLeaveImage4Toolbar = id;
-            _onEnterOrLeaveImage4Toolbar = func;
-          },
-          onEnterOrLeaveImageCleaner: (id) {
-            // If _instanceIdOnEnterOrLeaveImage4Toolbar != id
-            // it means `_onEnterOrLeaveImage4Toolbar` is not set or it has been changed to another toolbar.
-            if (_instanceIdOnEnterOrLeaveImage4Toolbar == id) {
-              _instanceIdOnEnterOrLeaveImage4Toolbar = null;
-              _onEnterOrLeaveImage4Toolbar = null;
-            }
-          },
-          setRemoteState: setState,
-        );
+      id: widget.id,
+      ffi: _ffi,
+      state: widget.toolbarState,
+      onEnterOrLeaveImageSetter: (id, func) {
+        _instanceIdOnEnterOrLeaveImage4Toolbar = id;
+        _onEnterOrLeaveImage4Toolbar = func;
+      },
+      onEnterOrLeaveImageCleaner: (id) {
+        // If _instanceIdOnEnterOrLeaveImage4Toolbar != id
+        // it means `_onEnterOrLeaveImage4Toolbar` is not set or it has been changed to another toolbar.
+        if (_instanceIdOnEnterOrLeaveImage4Toolbar == id) {
+          _instanceIdOnEnterOrLeaveImage4Toolbar = null;
+          _onEnterOrLeaveImage4Toolbar = null;
+        }
+      },
+      setRemoteState: setState,
+    );
 
     bodyWidget() {
       return Stack(
         children: [
           Container(
-              color: kColorCanvas,
-              child: RawKeyFocusScope(
-                  focusNode: _rawKeyFocusNode,
-                  onFocusChange: (bool imageFocused) {
-                    debugPrint(
-                        "onFocusChange(window active:${!_isWindowBlur}) $imageFocused");
-                    // See [onWindowBlur].
-                    if (isWindows) {
-                      if (_isWindowBlur) {
-                        imageFocused = false;
-                        Future.delayed(Duration.zero, () {
-                          _rawKeyFocusNode.unfocus();
-                        });
-                      }
-                      if (imageFocused) {
-                        _ffi.inputModel.enterOrLeave(true);
-                      } else {
-                        _ffi.inputModel.enterOrLeave(false);
-                      }
-                    } else if (isMacOS) {
-                      _onMacOSFocusChange();
-                    }
-                  },
-                  inputModel: _ffi.inputModel,
-                  child: getBodyForDesktop(context))),
+            color: kColorCanvas,
+            child: RawKeyFocusScope(
+              focusNode: _rawKeyFocusNode,
+              onFocusChange: (bool imageFocused) {
+                debugPrint(
+                  "onFocusChange(window active:${!_isWindowBlur}) $imageFocused",
+                );
+                // See [onWindowBlur].
+                if (isWindows) {
+                  if (_isWindowBlur) {
+                    imageFocused = false;
+                    Future.delayed(Duration.zero, () {
+                      _rawKeyFocusNode.unfocus();
+                    });
+                  }
+                  if (imageFocused) {
+                    _ffi.inputModel.enterOrLeave(true);
+                  } else {
+                    _ffi.inputModel.enterOrLeave(false);
+                  }
+                } else if (isMacOS) {
+                  _onMacOSFocusChange();
+                }
+              },
+              inputModel: _ffi.inputModel,
+              child: getBodyForDesktop(context),
+            ),
+          ),
           Stack(
             children: [
               _ffi.ffiModel.pi.isSet.isTrue &&
@@ -754,29 +770,37 @@ class _RemotePageState extends State<RemotePage>
                       if (!_ffi.ffiModel.isPeerAndroid) {
                         return Offstage();
                       } else {
-                        return Obx(() => Offstage(
-                              offstage: _ffi.dialogManager
-                                  .mobileActionsOverlayVisible.isFalse,
-                              child: Overlay(initialEntries: [
+                        return Obx(
+                          () => Offstage(
+                            offstage: _ffi
+                                .dialogManager
+                                .mobileActionsOverlayVisible
+                                .isFalse,
+                            child: Overlay(
+                              initialEntries: [
                                 makeMobileActionsOverlayEntry(
                                   () => _ffi.dialogManager
                                       .setMobileActionsOverlayVisible(false),
                                   ffi: _ffi,
-                                )
-                              ]),
-                            ));
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
                       }
                     }(),
               // Use Overlay to enable rebuild every time on menu button click.
               // Hide toolbar when relative mouse mode is active to prevent
               // cursor from escaping to toolbar area.
-              Obx(() => _ffi.inputModel.relativeMouseMode.value
-                  ? const Offstage()
-                  : _ffi.ffiModel.pi.isSet.isTrue
-                      ? Overlay(initialEntries: [
-                          OverlayEntry(builder: remoteToolbar)
-                        ])
-                      : remoteToolbar(context)),
+              Obx(
+                () => _ffi.inputModel.relativeMouseMode.value
+                    ? const Offstage()
+                    : _ffi.ffiModel.pi.isSet.isTrue
+                    ? Overlay(
+                        initialEntries: [OverlayEntry(builder: remoteToolbar)],
+                      )
+                    : remoteToolbar(context),
+              ),
               _ffi.ffiModel.pi.isSet.isFalse ? emptyOverlay() : Offstage(),
             ],
           ),
@@ -787,7 +811,8 @@ class _RemotePageState extends State<RemotePage>
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
       body: Obx(() {
-        final imageReady = _ffi.ffiModel.pi.isSet.isTrue &&
+        final imageReady =
+            _ffi.ffiModel.pi.isSet.isTrue &&
             _ffi.ffiModel.waitForFirstImage.isFalse;
         if (imageReady) {
           // If the privacy mode(disable physical displays) is switched,
@@ -819,17 +844,21 @@ class _RemotePageState extends State<RemotePage>
   Widget build(BuildContext context) {
     super.build(context);
     return WillPopScope(
-        onWillPop: () async {
-          clientClose(sessionId, _ffi);
-          return false;
-        },
-        child: MultiProvider(providers: [
+      onWillPop: () async {
+        clientClose(sessionId, _ffi);
+        return false;
+      },
+      child: MultiProvider(
+        providers: [
           ChangeNotifierProvider.value(value: _ffi.ffiModel),
           ChangeNotifierProvider.value(value: _ffi.imageModel),
           ChangeNotifierProvider.value(value: _ffi.cursorModel),
           ChangeNotifierProvider.value(value: _ffi.canvasModel),
           ChangeNotifierProvider.value(value: _ffi.recordingModel),
-        ], child: buildBody(context)));
+        ],
+        child: buildBody(context),
+      ),
+    );
   }
 
   void enterView(PointerEnterEvent evt) {
@@ -919,7 +948,8 @@ class _RemotePageState extends State<RemotePage>
         // ensure the grab-key thread is running when our users are clicking the remote canvas.
         if ((isWindows || isMacOS) && _isWindowBlur) {
           debugPrint(
-              "Unexpected status: onPointerDown is triggered while the remote window is in blur status");
+            "Unexpected status: onPointerDown is triggered while the remote window is in blur status",
+          );
           _isWindowBlur = false;
         }
         if (isMacOS) {
@@ -933,7 +963,9 @@ class _RemotePageState extends State<RemotePage>
           _macOSLocalFocusLost = false;
           stateGlobal.getInputSource(force: true);
           _syncMacOSKeyboardGrab(
-              reassert: !isInputSourceFlutter, allowInactiveLifecycle: true);
+            reassert: !isInputSourceFlutter,
+            allowInactiveLifecycle: true,
+          );
         } else if (!_rawKeyFocusNode.hasFocus) {
           _rawKeyFocusNode.requestFocus();
         }
@@ -945,17 +977,11 @@ class _RemotePageState extends State<RemotePage>
 
   Widget getBodyForDesktop(BuildContext context) {
     var paints = <Widget>[
-      MouseRegion(
-        onEnter: (evt) {
-          if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: false);
-        },
-        onExit: (evt) {
-          if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: true);
-        },
-        child: _ViewStyleUpdater(
-          canvasModel: _ffi.canvasModel,
-          inputModel: _ffi.inputModel,
-          child: Builder(builder: (context) {
+      _ViewStyleUpdater(
+        canvasModel: _ffi.canvasModel,
+        inputModel: _ffi.inputModel,
+        child: Builder(
+          builder: (context) {
             final peerDisplay = CurrentDisplayState.find(widget.id);
             return Obx(
               () => _ffi.ffiModel.pi.isSet.isFalse
@@ -970,36 +996,40 @@ class _RemotePageState extends State<RemotePage>
                         remoteCursorMoved: _remoteCursorMoved,
                         listenerBuilder: (child) =>
                             _buildRawTouchAndPointerRegion(
-                                child, enterView, leaveView),
+                              child,
+                              enterView,
+                              leaveView,
+                            ),
                         ffi: _ffi,
                       );
                     }),
             );
-          }),
+          },
         ),
-      )
+      ),
     ];
 
     if (!_ffi.canvasModel.cursorEmbedded) {
-      paints
-          .add(Obx(() => _showRemoteCursor.isFalse || _remoteCursorMoved.isFalse
+      paints.add(
+        Obx(
+          () => _showRemoteCursor.isFalse || _remoteCursorMoved.isFalse
               ? Offstage()
-              : CursorPaint(
-                  id: widget.id,
-                  zoomCursor: _zoomCursor,
-                )));
+              : CursorPaint(id: widget.id, zoomCursor: _zoomCursor),
+        ),
+      );
     }
     paints.add(
       Positioned(
         top: 10,
         right: 10,
         child: _buildRawTouchAndPointerRegion(
-            QualityMonitor(_ffi.qualityMonitorModel), null, null),
+          QualityMonitor(_ffi.qualityMonitorModel),
+          null,
+          null,
+        ),
       ),
     );
-    return Stack(
-      children: paints,
-    );
+    return Stack(children: paints);
   }
 
   @override
@@ -1075,16 +1105,16 @@ class ImagePaint extends StatefulWidget {
   final RxBool remoteCursorMoved;
   final Widget Function(Widget)? listenerBuilder;
 
-  ImagePaint(
-      {Key? key,
-      required this.ffi,
-      required this.id,
-      required this.zoomCursor,
-      required this.cursorOverImage,
-      required this.keyboardEnabled,
-      required this.remoteCursorMoved,
-      this.listenerBuilder})
-      : super(key: key);
+  ImagePaint({
+    Key? key,
+    required this.ffi,
+    required this.id,
+    required this.zoomCursor,
+    required this.cursorOverImage,
+    required this.keyboardEnabled,
+    required this.remoteCursorMoved,
+    this.listenerBuilder,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ImagePaintState();
@@ -1112,79 +1142,88 @@ class _ImagePaintState extends State<ImagePaint> {
     bool isViewOriginal() => c.viewStyle.style == kRemoteViewStyleOriginal;
 
     mouseRegion({child}) => Obx(() {
-          double getCursorScale() {
-            var c = Provider.of<CanvasModel>(context);
-            if (isDesktop) {
-              return _getDesktopCursorScale(c, dpr);
-            } else {
-              return zoomCursor.value || isViewOriginal() ? s : 1.0;
-            }
-          }
+      double getCursorScale() {
+        var c = Provider.of<CanvasModel>(context);
+        if (isDesktop) {
+          return _getDesktopCursorScale(c, dpr);
+        } else {
+          return zoomCursor.value || isViewOriginal() ? s : 1.0;
+        }
+      }
 
-          return MouseRegion(
-              cursor: cursorOverImage.isTrue
-                  ? c.cursorEmbedded
-                      ? SystemMouseCursors.none
-                      // Hide cursor when relative mouse mode is active
-                      : widget.ffi.inputModel.relativeMouseMode.value
-                          ? SystemMouseCursors.none
-                          : keyboardEnabled.isTrue
-                              ? (() {
-                                  if (remoteCursorMoved.isTrue) {
-                                    _lastRemoteCursorMoved = true;
-                                    return SystemMouseCursors.none;
-                                  } else {
-                                    if (_lastRemoteCursorMoved) {
-                                      _lastRemoteCursorMoved = false;
-                                      _firstEnterImage.value = true;
-                                    }
-                                    return _buildCustomCursor(
-                                        context, getCursorScale());
-                                  }
-                                }())
-                              : _buildDisabledCursor(context, getCursorScale())
-                  : MouseCursor.defer,
-              onHover: (evt) {},
-              child: child);
-        });
+      return MouseRegion(
+        cursor: cursorOverImage.isTrue
+            ? c.cursorEmbedded
+                  ? SystemMouseCursors.none
+                  // Hide cursor when relative mouse mode is active
+                  : widget.ffi.inputModel.relativeMouseMode.value
+                  ? SystemMouseCursors.none
+                  : keyboardEnabled.isTrue
+                  ? (() {
+                      if (remoteCursorMoved.isTrue) {
+                        _lastRemoteCursorMoved = true;
+                        return SystemMouseCursors.none;
+                      } else {
+                        if (_lastRemoteCursorMoved) {
+                          _lastRemoteCursorMoved = false;
+                          _firstEnterImage.value = true;
+                        }
+                        return _buildCustomCursor(context, getCursorScale());
+                      }
+                    }())
+                  : _buildDisabledCursor(context, getCursorScale())
+            : MouseCursor.defer,
+        onHover: (evt) {},
+        child: child,
+      );
+    });
     if (c.imageOverflow.isTrue && c.scrollStyle != ScrollStyle.scrollauto) {
       final paintWidth = c.getDisplayWidth() * s;
       final paintHeight = c.getDisplayHeight() * s;
       final paintSize = Size(paintWidth, paintHeight);
       final paintWidget =
           m.useTextureRender || widget.ffi.ffiModel.pi.forceTextureRender
-              ? _BuildPaintTextureRender(
-                  c, s, Offset.zero, paintSize, isViewOriginal())
-              : _buildScrollbarNonTextureRender(m, paintSize, s);
+          ? _BuildPaintTextureRender(
+              c,
+              s,
+              Offset.zero,
+              paintSize,
+              isViewOriginal(),
+            )
+          : _buildScrollbarNonTextureRender(m, paintSize, s);
       return NotificationListener<ScrollNotification>(
-          onNotification: (notification) {
-            c.updateScrollPercent();
-            return false;
-          },
-          child: mouseRegion(
-            child: Obx(() => _buildCrossScrollbarFromLayout(
-                  context,
-                  _buildListener(paintWidget),
-                  c.size,
-                  paintSize,
-                  c.scrollHorizontal,
-                  c.scrollVertical,
-                )),
-          ));
+        onNotification: (notification) {
+          c.updateScrollPercent();
+          return false;
+        },
+        child: mouseRegion(
+          child: Obx(
+            () => _buildCrossScrollbarFromLayout(
+              context,
+              _buildListener(paintWidget),
+              c.size,
+              paintSize,
+              c.scrollHorizontal,
+              c.scrollVertical,
+            ),
+          ),
+        ),
+      );
     } else {
       if (c.size.width > 0 && c.size.height > 0) {
         final paintWidget =
             m.useTextureRender || widget.ffi.ffiModel.pi.forceTextureRender
-                ? _BuildPaintTextureRender(
-                    c,
-                    s,
-                    Offset(
-                      isLinux ? c.x.toInt().toDouble() : c.x,
-                      isLinux ? c.y.toInt().toDouble() : c.y,
-                    ),
-                    c.size,
-                    isViewOriginal())
-                : _buildScrollAutoNonTextureRender(m, c, s);
+            ? _BuildPaintTextureRender(
+                c,
+                s,
+                Offset(
+                  isLinux ? c.x.toInt().toDouble() : c.x,
+                  isLinux ? c.y.toInt().toDouble() : c.y,
+                ),
+                c.size,
+                isViewOriginal(),
+              )
+            : _buildScrollAutoNonTextureRender(m, c, s);
         return mouseRegion(child: _buildListener(paintWidget));
       } else {
         return Container();
@@ -1245,7 +1284,10 @@ class _ImagePaintState extends State<ImagePaint> {
   }
 
   Widget _buildScrollbarNonTextureRender(
-      ImageModel m, Size imageSize, double s) {
+    ImageModel m,
+    Size imageSize,
+    double s,
+  ) {
     double sizeScale = s;
     if (widget.ffi.ffiModel.isPeerLinux) {
       final displays = widget.ffi.ffiModel.pi.getCurDisplays();
@@ -1260,7 +1302,10 @@ class _ImagePaintState extends State<ImagePaint> {
   }
 
   Widget _buildScrollAutoNonTextureRender(
-      ImageModel m, CanvasModel c, double s) {
+    ImageModel m,
+    CanvasModel c,
+    double s,
+  ) {
     double sizeScale = s;
     if (widget.ffi.ffiModel.isPeerLinux) {
       final displays = widget.ffi.ffiModel.pi.getCurDisplays();
@@ -1271,15 +1316,21 @@ class _ImagePaintState extends State<ImagePaint> {
     return CustomPaint(
       size: Size(c.size.width, c.size.height),
       painter: ImagePainter(
-          image: m.image,
-          x: c.x / sizeScale,
-          y: c.y / sizeScale,
-          scale: sizeScale),
+        image: m.image,
+        x: c.x / sizeScale,
+        y: c.y / sizeScale,
+        scale: sizeScale,
+      ),
     );
   }
 
   Widget _BuildPaintTextureRender(
-      CanvasModel c, double s, Offset offset, Size size, bool isViewOriginal) {
+    CanvasModel c,
+    double s,
+    Offset offset,
+    Size size,
+    bool isViewOriginal,
+  ) {
     final ffiModel = c.parent.target!.ffiModel;
     final displays = ffiModel.pi.getCurDisplays();
     final children = <Widget>[];
@@ -1290,25 +1341,31 @@ class _ImagePaintState extends State<ImagePaint> {
     final isPeerLinux = ffiModel.isPeerLinux;
     final curDisplay = ffiModel.pi.currentDisplay;
     for (var i = 0; i < displays.length; i++) {
-      final textureId = widget.ffi.textureModel
-          .getTextureId(curDisplay == kAllDisplayValue ? i : curDisplay);
+      final textureId = widget.ffi.textureModel.getTextureId(
+        curDisplay == kAllDisplayValue ? i : curDisplay,
+      );
       if (true) {
         // both "textureId.value != -1" and "true" seems ok
         final sizeScale = isPeerLinux ? s / displays[i].scale : s;
-        children.add(Positioned(
-          left: (displays[i].x - rect.left) * s + offset.dx,
-          top: (displays[i].y - rect.top) * s + offset.dy,
-          width: displays[i].width * sizeScale,
-          height: displays[i].height * sizeScale,
-          child: _trackCursorDisplay(
-            Obx(() => Texture(
+        children.add(
+          Positioned(
+            left: (displays[i].x - rect.left) * s + offset.dx,
+            top: (displays[i].y - rect.top) * s + offset.dy,
+            width: displays[i].width * sizeScale,
+            height: displays[i].height * sizeScale,
+            child: _trackCursorDisplay(
+              Obx(
+                () => Texture(
                   textureId: textureId.value,
-                  filterQuality:
-                      isViewOriginal ? FilterQuality.none : FilterQuality.low,
-                )),
-            displays[i],
+                  filterQuality: isViewOriginal
+                      ? FilterQuality.none
+                      : FilterQuality.low,
+                ),
+              ),
+              displays[i],
+            ),
           ),
-        ));
+        );
       }
     }
     return SizedBox(
@@ -1368,9 +1425,7 @@ class _ImagePaintState extends State<ImagePaint> {
     } else {
       widget = Row(
         children: [
-          Container(
-            width: ((layoutSize.width - size.width) ~/ 2).toDouble(),
-          ),
+          Container(width: ((layoutSize.width - size.width) ~/ 2).toDouble()),
           widget,
         ],
       );
@@ -1440,11 +1495,8 @@ class CursorPaint extends StatelessWidget {
   final String id;
   final RxBool zoomCursor;
 
-  const CursorPaint({
-    Key? key,
-    required this.id,
-    required this.zoomCursor,
-  }) : super(key: key);
+  const CursorPaint({Key? key, required this.id, required this.zoomCursor})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {

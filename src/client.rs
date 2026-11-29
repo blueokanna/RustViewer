@@ -56,7 +56,7 @@ use hbb_common::{
     rand,
     rendezvous_proto::*,
     sha2::{Digest, Sha256},
-    socket_client::{connect_tcp, connect_tcp_local, ipv4_to_ipv6, new_direct_udp_for_unverified},
+    socket_client::{connect_relay, connect_tcp, connect_tcp_local, new_direct_udp_for_unverified},
     sodiumoxide::{base64, crypto::sign},
     timeout,
     tokio::{
@@ -355,6 +355,20 @@ impl Client {
         if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {
             bail!("Incoming only mode");
         }
+        if let Some(endpoint) = rustviewer_address::direct::Endpoint::parse(peer) {
+            if interface.is_force_relay() || Config::is_proxy() || crate::is_udp_disabled() {
+                bail!("Direct QUIC requires UDP and a connection without a relay or proxy");
+            }
+            let (stream, pk) = crate::peer_direct::connect(endpoint).await?;
+            return Ok((
+                (stream, true, pk, None, "libp2p QUIC"),
+                (0, String::new()),
+                false,
+            ));
+        }
+        if rustviewer_address::direct::Endpoint::is_explicit(peer) {
+            bail!("Invalid direct QUIC address");
+        }
         // to-do: remember the port for each peer, so that we can retry easier
         if crate::is_direct_ip_access(peer) {
             if interface.get_lch().read().unwrap().peer_relay {
@@ -362,8 +376,7 @@ impl Client {
             }
             return Ok((
                 (
-                    connect_tcp_local(check_port(peer, RELAY_PORT + 1), None, CONNECT_TIMEOUT)
-                        .await?,
+                    crate::peer_direct::connect_tcp(check_port(peer, RELAY_PORT + 1)).await?,
                     true,
                     None,
                     None,
@@ -1748,12 +1761,9 @@ impl Client {
         conn_type: ConnType,
         ipv4: bool,
     ) -> ResultType<Stream> {
-        let mut conn = connect_tcp(
-            ipv4_to_ipv6(check_port(relay_server, RELAY_PORT), ipv4),
-            CONNECT_TIMEOUT,
-        )
-        .await
-        .with_context(|| "Failed to connect to relay server")?;
+        let mut conn = connect_relay(check_port(relay_server, RELAY_PORT), ipv4, CONNECT_TIMEOUT)
+            .await
+            .with_context(|| "Failed to connect to relay server")?;
         let mut msg_out = RendezvousMessage::new();
         msg_out.set_request_relay(RequestRelay {
             licence_key: key.to_owned(),
@@ -2871,7 +2881,9 @@ impl LoginConfigHandler {
         shared_password: Option<String>,
         conn_token: Option<String>,
     ) {
-        let mut id = id;
+        let mut id = rustviewer_address::direct::Endpoint::parse(&id)
+            .map(|endpoint| endpoint.to_string())
+            .unwrap_or(id);
         if id.contains("@") {
             let mut v = id.split("@");
             let raw_id: &str = v.next().unwrap_or_default();
@@ -3739,7 +3751,10 @@ impl LoginConfigHandler {
             let server = Config::get_rendezvous_server();
             (format!("{my_id}@{server}"), id.clone())
         } else {
-            (my_id, self.id.clone())
+            let login_id = rustviewer_address::direct::Endpoint::parse(&self.id)
+                .map(|endpoint| endpoint.socket_addr().to_string())
+                .unwrap_or_else(|| self.id.clone());
+            (my_id, login_id)
         };
         let mut avatar = get_builtin_option(keys::OPTION_AVATAR);
         if avatar.is_empty() {

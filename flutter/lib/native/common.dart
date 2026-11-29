@@ -1,9 +1,16 @@
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
-    if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
+    if (dart.library.html) 'package:rustviewer/web/bridge.dart'
+    as bind;
 import 'dart:io';
 
-String importPeerAddress(String input) => bind.mainImportPeerAddress(address: input);
+String importPeerAddress(String input) =>
+    bind.mainImportPeerAddress(address: input);
 String makePeerInvitation(String id) => bind.mainMakeInvitation(id: id);
+Future<List<String>> getDirectQuicAddresses() async =>
+    (await bind.mainGetDirectQuicAddresses())
+        .split('\n')
+        .where((address) => address.isNotEmpty)
+        .toList(growable: false);
 
 final isAndroid_ = Platform.isAndroid;
 final isIOS_ = Platform.isIOS;

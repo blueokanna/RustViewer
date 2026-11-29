@@ -1,4 +1,5 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as mod_menu;
 // original cm window in Sciter version.
 
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
@@ -916,7 +917,7 @@ class _CmControlPanel extends StatelessWidget {
                   final x = details.globalPosition.dx;
                   final y = details.globalPosition.dy;
                   final position = RelativeRect.fromLTRB(x, y, x, y);
-                  showMenu(
+                  mod_menu.showMenu(
                     context: context,
                     position: position,
                     items: devices

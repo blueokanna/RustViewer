@@ -16,7 +16,7 @@ import 'package:rustviewer/common/widgets/peers_view.dart';
 import 'package:rustviewer/common/widgets/peer_card.dart';
 import 'package:rustviewer/consts.dart';
 import 'package:rustviewer/desktop/widgets/popup_menu.dart';
-import 'package:rustviewer/desktop/widgets/material_mod_popup_menu.dart'
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart'
     as mod_menu;
 import 'package:rustviewer/desktop/widgets/tabbar_widget.dart';
 import 'package:rustviewer/models/ab_model.dart';
@@ -26,7 +26,6 @@ import 'package:rustviewer/models/peer_tab_model.dart';
 import 'package:rustviewer/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
-import 'package:pull_down_button/pull_down_button.dart';
 
 import '../../common.dart';
 
@@ -317,7 +316,7 @@ class _PeerTabPageState extends State<PeerTabPage> {
       );
     }
     if (mobileTabContextMenuPos != null) {
-      showMenu(
+      mod_menu.showMenu(
         context: context,
         position: mobileTabContextMenuPos!,
         items: items,
@@ -627,36 +626,31 @@ class _PeerTabPageState extends State<PeerTabPage> {
     final searchWidth = 120;
     final otherActionWidth = 18 + 10;
 
-    dropDown(List<Widget> menus) {
-      final padding = 6.0;
-      final textColor = Theme.of(context).textTheme.titleLarge?.color;
-      return PullDownButton(
-        buttonBuilder:
-            (BuildContext context, Future<void> Function() showMenu) {
-              return _hoverAction(
-                context: context,
-                toolTip: translate('More'),
-                child: Icon(Symbols.unfold_more, size: 18, color: textColor),
-                onTap: showMenu,
-              );
-            },
-        routeTheme: PullDownMenuRouteTheme(
-          width: menus.length * (otherActionWidth + padding * 2) * 1.0,
-        ),
-        itemBuilder: (context) => [
-          PullDownMenuEntryImpl(
+    Widget dropDown(List<Widget> menus) {
+      return MenuAnchor(
+        clipBehavior: Clip.antiAlias,
+        alignmentOffset: const Offset(0, 4),
+        menuChildren: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: menus
-                  .map(
-                    (e) => Material(
-                      child: e.paddingSymmetric(horizontal: padding),
-                    ),
-                  )
-                  .toList(),
+              children: [
+                for (final menu in menus)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: menu,
+                  ),
+              ],
             ),
           ),
         ],
+        builder: (context, controller, _) => _hoverAction(
+          context: context,
+          toolTip: translate('More'),
+          child: const Icon(Symbols.unfold_more, size: 18),
+          onTap: () => controller.isOpen ? controller.close() : controller.open(),
+        ),
       );
     }
 
@@ -909,7 +903,7 @@ class _PeerViewDropdownState extends State<PeerViewDropdown> {
         final y = details.globalPosition.dy;
         menuPos = RelativeRect.fromLTRB(x, y, x, y);
       },
-      onTap: () => showMenu(
+      onTap: () => mod_menu.showMenu(
         context: context,
         position: menuPos,
         items: items,
@@ -993,7 +987,7 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
         final y = details.globalPosition.dy;
         menuPos = RelativeRect.fromLTRB(x, y, x, y);
       },
-      onTap: () => showMenu(
+      onTap: () => mod_menu.showMenu(
         context: context,
         position: menuPos,
         items: items,
@@ -1034,15 +1028,4 @@ Widget _hoverAction({
       ),
     ),
   );
-}
-
-class PullDownMenuEntryImpl extends StatelessWidget
-    implements PullDownMenuEntry {
-  final Widget child;
-  const PullDownMenuEntryImpl({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return child;
-  }
 }

@@ -1,4 +1,5 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
+import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as mod_menu;
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:async';
@@ -469,7 +470,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
           .toList(),
     ];
     () async {
-      var index = await showMenu(
+      var index = await mod_menu.showMenu(
         context: context,
         position: RelativeRect.fromLTRB(x, y, x, y),
         items: more,
@@ -538,7 +539,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
       final size = MediaQuery.of(context).size;
       final x = 120.0;
       final y = size.height;
-      var index = await showMenu(
+      var index = await mod_menu.showMenu(
         context: context,
         position: RelativeRect.fromLTRB(x, y, x, y),
         items: menuItems,

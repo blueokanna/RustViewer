@@ -17,6 +17,7 @@ import 'package:rustviewer/models/peer_model.dart';
 import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../common/viewer_motion.dart';
+import '../../common/viewer_theme.dart';
 import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 
@@ -197,6 +198,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
 
   final RxBool _idInputFocused = false.obs;
   final FocusNode _idFocusNode = FocusNode();
+  final FocusNode _connectMenuFocus = FocusNode();
   final TextEditingController _idEditingController = TextEditingController();
 
   bool isWindowMinimized = false;
@@ -233,6 +235,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
     _allPeersLoader.clear();
     _idFocusNode.removeListener(onFocusChanged);
     _idFocusNode.dispose();
+    _connectMenuFocus.dispose();
     _idEditingController.dispose();
     if (Get.isRegistered<IDTextEditingController>()) {
       Get.delete<IDTextEditingController>();
@@ -334,6 +337,23 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
   Widget _buildRemoteIDTextField(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    var selectedSuggestion = false;
+    final menuActions = <(String, IconData, VoidCallback)>[
+      (
+        translate('Connect via relay'),
+        Symbols.alt_route,
+        () => onConnect(forceRelay: true),
+      ),
+      (translate('Transfer file'), Symbols.folder,
+          () => onConnect(isFileTransfer: true)),
+      (translate('View camera'), Symbols.videocam,
+          () => onConnect(isViewCamera: true)),
+      ('${translate('Terminal')} (beta)', Symbols.terminal,
+          () => onConnect(isTerminal: true)),
+      if (isDesktop)
+        (translate('TCP tunneling'), Symbols.lan,
+            () => onConnect(isTcpTunneling: true)),
+    ];
     return Material(
       color: colors.secondaryContainer,
       shape: const RoundedRectangleBorder(
@@ -367,6 +387,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
               children: [
                 Expanded(
                     child: RawAutocomplete<Peer>(
+                   displayStringForOption: (peer) => peer.id,
                   optionsBuilder: (TextEditingValue textEditingValue) {
                     if (textEditingValue.text == '') {
                       _autocompleteOpts = const [];
@@ -451,12 +472,22 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                           onChanged: (v) {
                             _idController.id = v;
                           },
-                          onSubmitted: (_) {
-                            onConnect();
+                          onEditingComplete: () {
+                            fieldTextEditingController.clearComposing();
+                            selectedSuggestion = false;
+                            if (_autocompleteOpts
+                                .any((peer) => peer.id.isNotEmpty)) {
+                              onFieldSubmitted();
+                            }
+                            if (!selectedSuggestion) {
+                              fieldFocusNode.unfocus();
+                              onConnect();
+                            }
                           },
                         ).workaroundFreezeLinuxMint());
                   },
                   onSelected: (option) {
+                    selectedSuggestion = true;
                     setState(() {
                       _idController.id = option.id;
                       FocusScope.of(context).unfocus();
@@ -465,64 +496,11 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                   optionsViewBuilder: (BuildContext context,
                       AutocompleteOnSelected<Peer> onSelected,
                       Iterable<Peer> options) {
-                    options = _autocompleteOpts;
-                    double maxHeight = options.length * 50;
-                    if (options.length == 1) {
-                      maxHeight = 52;
-                    } else if (options.length == 3) {
-                      maxHeight = 146;
-                    } else if (options.length == 4) {
-                      maxHeight = 193;
-                    }
-                    maxHeight = maxHeight.clamp(0, 200);
-
-                    return Align(
-                      alignment: Alignment.topLeft,
-                      child: Container(
-                          decoration: BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.3),
-                                blurRadius: 5,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
-                              child: Material(
-                                elevation: 4,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight: maxHeight,
-                                    maxWidth: 319,
-                                  ),
-                                  child: _allPeersLoader.peers.isEmpty &&
-                                          !_allPeersLoader.isPeersLoaded
-                                      ? Container(
-                                          height: 80,
-                                          child: Center(
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          ))
-                                      : Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 5),
-                                          child: ListView.builder(
-                                            itemCount: options.length,
-                                            itemBuilder: (_, index) {
-                                              final peer =
-                                                  options.elementAt(index);
-                                              return AutocompletePeerTile(
-                                                  peer: peer,
-                                                  onSelect: () =>
-                                                      onSelected(peer));
-                                            },
-                                          ),
-                                        ),
-                                ),
-                              ))),
+                    return PeerAutocompleteMenu(
+                      options: options,
+                      onSelected: onSelected,
+                      loading: _allPeersLoader.peers.isEmpty &&
+                          !_allPeersLoader.isPeersLoaded,
                     );
                   },
                 )),
@@ -535,12 +513,8 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                   height: 40.0,
                   child: FilledButton.icon(
                     icon: const Icon(Symbols.arrow_outward, size: 18),
-                    style: FilledButton.styleFrom(
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadiusDirectional.horizontal(
-                              start: Radius.circular(24),
-                              end: Radius.circular(6)),
-                        ),
+                    style: ButtonStyle(
+                        shape: viewerSplitButtonShape(leading: true),
                         animationDuration: ViewerMotion.interaction(context)),
                     onPressed: () {
                       onConnect();
@@ -548,55 +522,36 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                     label: Text(translate("Connect")),
                   ),
                 ),
-                const SizedBox(width: 2),
-                MenuAnchor(
-                  menuChildren: [
-                    for (final action in <(String, IconData, VoidCallback)>[
-                      (
-                        translate('Connect via relay'),
-                        Symbols.alt_route,
-                        () => onConnect(forceRelay: true)
-                      ),
-                      (
-                        translate('Transfer file'),
-                        Symbols.folder,
-                        () => onConnect(isFileTransfer: true)
-                      ),
-                      (
-                        translate('View camera'),
-                        Symbols.videocam,
-                        () => onConnect(isViewCamera: true)
-                      ),
-                      (
-                        '${translate('Terminal')} (beta)',
-                        Symbols.terminal,
-                        () => onConnect(isTerminal: true)
-                      ),
-                      if (isDesktop)
-                        (
-                          translate('TCP tunneling'),
-                          Symbols.lan,
-                          () => onConnect(isTcpTunneling: true)
-                        ),
-                    ])
-                      MenuItemButton(
-                          leadingIcon: Icon(action.$2),
-                          onPressed: action.$3,
-                          child: Text(action.$1)),
-                  ],
-                  builder: (context, controller, _) => IconButton.filledTonal(
-                    style: IconButton.styleFrom(
-                        backgroundColor: colors.primaryContainer,
-                        foregroundColor: colors.onPrimaryContainer,
-                        shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadiusDirectional.horizontal(
-                                start: Radius.circular(6),
-                                end: Radius.circular(24)))),
+                 const SizedBox(width: 2),
+                 MenuAnchor(
+                   childFocusNode: _connectMenuFocus,
+                   style: viewerVerticalMenuStyle,
+                   clipBehavior: Clip.antiAlias,
+                   alignmentOffset: const Offset(0, 4),
+                   menuChildren: [
+                     for (final (index, (label, icon, connect))
+                         in menuActions.indexed)
+                       MenuItemButton(
+                           style: viewerVerticalMenuItemStyle(
+                               index, menuActions.length),
+                           autofocus: index == 0,
+                           leadingIcon: Icon(icon),
+                           onPressed: connect,
+                           child: Text(label)),
+                   ],
+                   builder: (context, controller, _) => IconButton.filledTonal(
+                     focusNode: _connectMenuFocus,
+                     isSelected: controller.isOpen,
+                     style: ButtonStyle(
+                         animationDuration: ViewerMotion.interaction(context),
+                         shape: viewerSplitButtonShape(
+                             leading: false, expanded: controller.isOpen)),
                     tooltip: MaterialLocalizations.of(context).showMenuTooltip,
                     onPressed: () => controller.isOpen
                         ? controller.close()
                         : controller.open(),
-                    icon: const Icon(Symbols.expand_more),
+                     icon: const Icon(Symbols.expand_more),
+                     selectedIcon: const Icon(Symbols.expand_less),
                   ),
                 ),
               ]),

@@ -1014,6 +1014,8 @@ async fn handle(data: Data, stream: &mut Connection) {
                     ));
                 } else if name == "rendezvous_servers" {
                     value = Some(Config::get_rendezvous_servers().join(","));
+                } else if name == "direct-quic-addresses" {
+                    value = Some(crate::peer_direct::shareable_addresses().join("\n"));
                 } else if name == "fingerprint" {
                     value = if Config::get_key_confirmed() {
                         Some(crate::common::pk_to_fingerprint(Config::get_key_pair().1))
@@ -2323,6 +2325,8 @@ mod test {
             r#"{"t":"FileBlockFromCM","c":{"id":42,"file_num":1,"compressed":false,"conn_id":9}}"#,
             r#"{"t":"FS","c":{"t":"WriteBlock","c":{"id":42,"file_num":1,"data":[0,127,255],"compressed":false}}}"#,
             r#"{"t":"Config","c":["language","zh-cn"]}"#,
+            r#"{"t":"Config","c":["direct-quic-addresses",null]}"#,
+            r#"{"t":"Config","c":["direct-quic-addresses","first\nsecond"]}"#,
             r#"{"t":"RemoveTrustedDevices","c":[[0,255],[]]}"#,
             r#"{"t":"ReadJobInitResult","c":{"id":1,"file_num":3,"include_hidden":false,"conn_id":42,"result":{"Err":"canceled"}}}"#,
             r#"{"t":"PrivacyModeState","c":[1,{"t":"OffByPeer"},""]}"#,
