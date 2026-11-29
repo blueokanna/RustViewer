@@ -2,7 +2,7 @@
 
 <img src="res/rustviewer-mark.svg" width="88" height="88" alt="RustViewer brush mark">
 
-[简体中文](README-ZH.md) · [Wiki](wiki/Home.md) · [Releases](https://github.com/blueokanna/RustViewer/releases)
+[简体中文](README-ZH.md) · [Wiki](https://github.com/blueokanna/RustViewer/wiki) · [Releases](https://github.com/blueokanna/RustViewer/releases) · [Windows Actions](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
 
 RustViewer is a remote desktop application with a Rust session core and a Flutter interface. It supports peer-to-peer QUIC and TCP on reachable networks, plus device-ID connections through a self-hosted rendezvous server with automatic relay fallback. Session tools include keyboard and mouse control, clipboard sharing, file transfer and chat. Terminal, camera, capture and input capabilities depend on the platform and peer permissions.
 
@@ -37,6 +37,8 @@ In an archived Windows loopback HTTP comparison through the production FFI, each
 The workspace uses local source snapshots for platform and protocol integrations, including the ICE and SCTP extensions used by WebRTC sessions. The Cargo lockfile retains independent Git revisions for `cidre` and `x11`. Optional `hwcodec` and `vram` builds use a local codec snapshot whose redistribution terms remain unverified. [Dependency provenance](wiki/native-sources.md#current-source-layout) · [Cargo lockfile](Cargo.lock)
 
 ## Build for Windows x64
+
+GitHub Actions builds the Windows x64 Release bundle, runs the Rust and Flutter tests, and verifies the MSI and portable payloads. To publish a build from `main`, run **Windows x64** with **Publish the verified main build to GitHub Releases** enabled. The workflow takes its tag from `flutter/pubspec.yaml`, such as `v1.0.0+68`, and uploads unsigned packages, a verification report and `SHA256SUMS`. [Workflow](.github/workflows/windows.yml)
 
 Use Flutter 3.47.9, Rust with the MSVC toolchain (the workspace declares Rust 1.95), Visual Studio with the C++ desktop workload and Windows SDK, Python 3, Git, Ninja and LLVM. Set `VCPKG_ROOT` to a bootstrapped vcpkg checkout and `LIBCLANG_PATH` to the directory containing `libclang.dll`. In an x64 Visual Studio developer PowerShell, run the following from the project root to build with software codecs.
 

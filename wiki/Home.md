@@ -2,6 +2,10 @@
 
 [中文](Home-ZH.md)
 
+## Windows x64 downloads
+
+The Windows x64 workflow runs Rust and Flutter tests and checks the MSI and portable executable against the same compiled bundle. On GitHub Releases, choose the MSI for installation or the portable executable to run without installation. Both packages are unsigned. `SHA256SUMS` and `package-verification.json` identify the published files and the commit used to build them. [Releases](https://github.com/blueokanna/RustViewer/releases) · [Build runs](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
+
 ## Connect two devices
 
 ### Direct address

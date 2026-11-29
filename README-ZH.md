@@ -2,7 +2,7 @@
 
 <img src="res/rustviewer-mark.svg" width="88" height="88" alt="RustViewer 画笔标志">
 
-[English](README.md) · [项目 Wiki](wiki/Home-ZH.md) · [发行版本](https://github.com/blueokanna/RustViewer/releases)
+[English](README.md) · [项目 Wiki](https://github.com/blueokanna/RustViewer/wiki/Home-ZH) · [发行版本](https://github.com/blueokanna/RustViewer/releases) · [Windows Actions](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
 
 RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应用。它在网络可达时支持 QUIC 与 TCP 点对点连接，也支持通过自建会合服务器按设备 ID 连接，并在直连失败后自动回退到中继。会话工具包括键鼠控制、剪贴板共享、文件传输和聊天。终端、摄像头、屏幕采集和输入功能取决于平台与对端权限。
 
@@ -37,6 +37,8 @@ RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗�
 工作区使用本地源码快照实现平台和协议集成，包括 WebRTC 会话使用的 ICE 与 SCTP 扩展。Cargo 锁文件保留 `cidre` 和 `x11` 的独立 Git 修订。可选的 `hwcodec` 和 `vram` 构建使用本地编解码组件快照，其再分发许可尚待确认。[依赖来源](wiki/native-sources.md#current-source-layout) · [Cargo 锁文件](Cargo.lock)
 
 ## 构建 Windows x64 客户端
+
+GitHub Actions 构建 Windows x64 Release，运行 Rust 和 Flutter 测试，并逐文件核对 MSI 与便携版载荷。发布 `main` 分支的构建时，运行 **Windows x64** 并启用 **Publish the verified main build to GitHub Releases**。工作流按 `flutter/pubspec.yaml` 的版本生成标签，例如 `v1.0.0+68`，并上传未签名安装包、验证报告和 `SHA256SUMS`。[工作流](.github/workflows/windows.yml)
 
 需要 Flutter 3.47.9、Rust MSVC 工具链（工作区声明的版本为 Rust 1.95）、含 C++ 桌面开发工作负载及 Windows SDK 的 Visual Studio、Python 3、Git、Ninja 和 LLVM。将 `VCPKG_ROOT` 指向已初始化的 vcpkg 目录，将 `LIBCLANG_PATH` 指向包含 `libclang.dll` 的目录。在 x64 Visual Studio 开发者 PowerShell 中，从项目根目录执行以下命令，构建使用软件编解码的客户端。
 
