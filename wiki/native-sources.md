@@ -51,6 +51,10 @@ The production address parser uses the `Multiaddr` and `Protocol` types re-expor
 
 生产地址解析器使用 `libp2p 0.57.1` 重新导出的 `Multiaddr` 和 `Protocol` 类型，并关闭默认特性。锁 `39c0e686…a3fa` 和 `0758b434…1297` 均通过四项地址测试。WebSocket 本地分支保留运行中调整帧和消息上限的能力，以及有界的接收缓冲区增长。Flutter 资源已附上 MIT 声明。[原生依赖声明](../flutter/assets/licenses/native-dependency-notices.txt)
 
+RustViewer implements Windows input desktop detection and thread attachment in Rust using Win32. An interactive Windows test attached a worker thread to the input desktop, verified that a repeated attach kept the binding, and restored the thread's previous desktop. The source review still identifies inherited rendezvous and session protocols, VNC-derived process token selection, MediaPortal-derived installer code and the snapshots listed above. [Windows desktop implementation](../src/platform/windows/desktop.rs) · [Rendezvous protocol](../libs/hbb_common/protos/rendezvous.proto) · [Session protocol](../libs/base/protos/message.proto) · [Windows service code](../src/platform/windows.cc) · [MSI project](../res/msi/README.md)
+
+RustViewer 使用 Rust 调用 Win32，检测输入桌面并绑定工作线程。本机 Windows 交互测试验证了工作线程切换到输入桌面、重复调用时保持绑定，以及恢复线程原桌面。来源审查仍列有继承的会合与会话协议、源自 VNC 的进程令牌选择、源自 MediaPortal 的安装器代码，以及上表中的源码快照。[Windows 桌面实现](../src/platform/windows/desktop.rs) · [会合协议](../libs/hbb_common/protos/rendezvous.proto) · [会话协议](../libs/base/protos/message.proto) · [Windows 服务代码](../src/platform/windows.cc) · [MSI 工程](../res/msi/README.md)
+
 ## Build verification · 构建验证
 
 ### Current source · 当前源码

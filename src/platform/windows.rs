@@ -96,6 +96,7 @@ use winreg::{enums::*, RegKey};
 
 mod acl;
 mod cursor;
+mod desktop;
 mod installer_handoff;
 mod installer_shell;
 mod msi_registry;
@@ -106,6 +107,7 @@ pub use acl::{
     validate_path_for_portable_service_shmem_dir,
 };
 pub use cursor::get_cursor_data;
+pub use desktop::{desktop_changed, try_change_desktop};
 use installer_handoff::run_cmds;
 use installer_shell::{
     embedded_shortcut_commands, embedded_tray_shortcut_commands, escape_nested_cmd_ampersands,
@@ -258,8 +260,6 @@ unsafe extern "C" {
         as_user: BOOL,
         token_pid: &mut DWORD,
     ) -> BOOL;
-    fn selectInputDesktop() -> BOOL;
-    fn inputDesktopSelected() -> BOOL;
     fn is_windows_server() -> BOOL;
     fn is_windows_10_or_greater() -> BOOL;
     fn blank_screen(v: BOOL);
@@ -692,33 +692,6 @@ pub fn send_sas() {
             }
         }
     }
-}
-
-lazy_static::lazy_static! {
-    static ref SUPPRESS: Arc<Mutex<Instant>> = Arc::new(Mutex::new(Instant::now()));
-}
-
-pub fn desktop_changed() -> bool {
-    unsafe { inputDesktopSelected() == FALSE }
-}
-
-pub fn try_change_desktop() -> bool {
-    unsafe {
-        if inputDesktopSelected() == FALSE {
-            let res = selectInputDesktop() == TRUE;
-            if !res {
-                let mut s = SUPPRESS.lock().unwrap();
-                if s.elapsed() > std::time::Duration::from_secs(3) {
-                    log::error!("Failed to switch desktop: {}", io::Error::last_os_error());
-                    *s = Instant::now();
-                }
-            } else {
-                log::info!("Desktop switched");
-            }
-            return res;
-        }
-    }
-    return false;
 }
 
 fn share_rdp() -> BOOL {
