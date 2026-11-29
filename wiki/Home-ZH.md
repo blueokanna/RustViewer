@@ -4,7 +4,7 @@
 
 ## Windows x64 下载
 
-Windows x64 工作流运行 Rust 和 Flutter 测试，并以同一套编译产物为基准逐文件核验 MSI 与便携版。安装请选择 MSI，免安装运行请选择便携 EXE。两种包均未签名。`SHA256SUMS` 和 `package-verification.json` 记录发行文件的校验值与构建提交。[发行版本](https://github.com/blueokanna/RustViewer/releases) · [构建记录](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
+RustViewer `v1.0.0+68` 已发布 Windows x64 版。安装请选择 MSI，免安装运行请选择便携 EXE。两种包均未签名。GitHub Actions 运行了 Rust 与 Flutter 测试，并以同一套 Release 编译产物逐文件核验两个包。`SHA256SUMS` 和 `package-verification.json` 记录发行文件的校验值与构建提交。[下载](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68) · [构建与发布记录](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
 
 ## 连接两台设备
 

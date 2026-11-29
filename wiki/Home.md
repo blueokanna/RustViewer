@@ -4,7 +4,7 @@
 
 ## Windows x64 downloads
 
-The Windows x64 workflow runs Rust and Flutter tests and checks the MSI and portable executable against the same compiled bundle. On GitHub Releases, choose the MSI for installation or the portable executable to run without installation. Both packages are unsigned. `SHA256SUMS` and `package-verification.json` identify the published files and the commit used to build them. [Releases](https://github.com/blueokanna/RustViewer/releases) · [Build runs](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
+RustViewer `v1.0.0+68` is available for Windows x64. Choose the MSI for installation or the portable EXE to run without installation. Both packages are unsigned. GitHub Actions ran Rust and Flutter tests and checked both payloads against the same Release bundle. `SHA256SUMS` and `package-verification.json` record the release hashes and build commit. [Download](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68) · [Build and publish run](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
 
 ## Connect two devices
 

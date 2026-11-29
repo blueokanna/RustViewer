@@ -144,13 +144,18 @@ jobs:
           }
           release=$(find_release)
           if [[ -z "$release" ]]; then
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "RustViewer $tag" --notes "Windows x64 MSI and portable executable (unsigned). Both payloads were verified against the compiled Release bundle. See [the verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) and [usage instructions]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki)."
-            release=$(find_release)
+            release=$(gh api --method POST "repos/$GH_REPO/releases" \
+              -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -F draft=true \
+              -f name="RustViewer $tag" \
+              -f body="Windows x64 MSI and portable executable (unsigned). Both payloads were verified against the compiled Release bundle. See [the verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) and [usage instructions]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki).")
           elif [[ $(jq -r .draft <<< "$release") == false ]]; then
             echo "Release $tag already exists. Increment the build number before publishing another build." >&2
             exit 1
           fi
-          [[ $(jq -er .target_commitish <<< "$release") == "$GITHUB_SHA" ]]
+          if [[ $(jq -er .target_commitish <<< "$release") != "$GITHUB_SHA" ]]; then
+            echo "Draft release $tag points to a different commit than the build." >&2
+            exit 1
+          fi
           existing_tag=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" \
             | jq -sr --arg ref "refs/tags/$tag" 'add | map(select(.ref == $ref)) | first // empty | .ref')
           if [[ -n "$existing_tag" ]]; then

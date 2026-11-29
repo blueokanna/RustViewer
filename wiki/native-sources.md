@@ -57,6 +57,24 @@ RustViewer 使用 Rust 调用 Win32，检测输入桌面并绑定工作线程。
 
 ## Build verification · 构建验证
 
+### GitHub-hosted Windows x64 release · GitHub 托管 Windows x64 发行版
+
+GitHub Actions built and tested `v1.0.0+68` at `c108382391df37f7e43283190d73b2b81a9dcd2a`. The Windows job verified 38 files in each unsigned package against its compiled Release bundle and ran `--version` from the extracted MSI, which reported `1.0.0`. The second attempt reran the publish job and reused artifact `15310557591`. It checked all four uploaded asset digests before publishing. [Windows build](https://github.com/blueokanna/RustViewer/actions/runs/46258976858/job/141334039796) · [Publish job](https://github.com/blueokanna/RustViewer/actions/runs/46258976858/job/141346458753) · [Release](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68)
+
+GitHub Actions 使用提交 `c108382391df37f7e43283190d73b2b81a9dcd2a` 构建并测试了 `v1.0.0+68`。Windows 任务以编译产物为基准，逐项核验两个未签名包各自的 38 个文件。解包 MSI 后运行 `--version`，输出 `1.0.0`。第二次尝试仅重跑发布任务，复用工件 `15310557591`，并在公开发行版前核对全部四项上传资产的摘要。[Windows 构建](https://github.com/blueokanna/RustViewer/actions/runs/46258976858/job/141334039796) · [发布任务](https://github.com/blueokanna/RustViewer/actions/runs/46258976858/job/141346458753) · [发行版](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68)
+
+The Windows build passed 500 Rust library tests with five ignored, three isolated subprocess checks and 120 Flutter tests. A separate push run at the same commit also completed compilation, testing and packaging. [Release build and tests](https://github.com/blueokanna/RustViewer/actions/runs/46258976858/job/141334039796) · [Push run](https://github.com/blueokanna/RustViewer/actions/runs/46258975622)
+
+Windows 构建通过了 500 项 Rust 库测试，另有 5 项忽略。3 项隔离子进程检查和 120 项 Flutter 测试也通过了。同一提交的 push 运行另行通过了编译、测试和打包。[发行构建与测试](https://github.com/blueokanna/RustViewer/actions/runs/46258976858/job/141334039796) · [Push 运行](https://github.com/blueokanna/RustViewer/actions/runs/46258975622)
+
+After publication, a separate Windows check downloaded all four assets from their public URLs. It matched their SHA-256 digests against GitHub metadata and verified the three entries in `SHA256SUMS`. It compared all 38 files in each package with the build receipt and ran `--version` from the downloaded MSI's extracted executable. Both packages reported `NotSigned`. [Checksums](https://github.com/blueokanna/RustViewer/releases/download/v1.0.0%2B68/SHA256SUMS)
+
+发行版公开后，在 Windows 本机从公开网址下载全部四项资产，对照 GitHub 元数据核验 SHA-256，并验证了 `SHA256SUMS` 中的三项记录。两个包各自的 38 个文件均与构建报告一致。下载的 MSI 解包后再次运行了 `--version`。两个包的签名状态均为 `NotSigned`。[校验值](https://github.com/blueokanna/RustViewer/releases/download/v1.0.0%2B68/SHA256SUMS)
+
+The receipt hashes the Windows checkout of both lockfiles. The published `Cargo.lock` hash `093d3960…ef53` matches the CRLF form of the tagged source file. Its LF form hashes to `360c1478…756b`. [Package receipt](https://github.com/blueokanna/RustViewer/releases/download/v1.0.0%2B68/package-verification.json) · [Tagged Cargo.lock](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
+
+验证报告记录 Windows 检出的两份锁文件的哈希。发行版 `Cargo.lock` 的哈希 `093d3960…ef53` 与标签源码的 CRLF 形式一致，LF 形式的哈希为 `360c1478…756b`。[打包验证报告](https://github.com/blueokanna/RustViewer/releases/download/v1.0.0%2B68/package-verification.json) · [标签指向的 Cargo.lock](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
+
 ### Current source · 当前源码
 
 At lock `360c1478…756b`, the Windows x64 production-entry test obtained the QUIC share address through local IPC, exercised proxy and forced-relay policy, rejected an incorrect host identity and password, verified canonical address persistence, and checked listener release when UDP was disabled. It decoded a 1920 × 1080 VP8 desktop frame after authentication. The controller and host ran on one machine and connected over the host’s LAN address. A local TCP DNS fixture answered A and AAAA queries before the client reached the TCP login challenge. The local log is `rv-direct-native-session-crypto.log`. [Production-entry test](../src/peer_direct.rs)
