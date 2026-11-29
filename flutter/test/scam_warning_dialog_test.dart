@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:rustviewer/common.dart';
 import 'package:rustviewer/common/viewer_theme.dart';
 import 'package:rustviewer/mobile/pages/server_page.dart';
 import 'package:rustviewer/models/server_model.dart';
@@ -10,6 +12,15 @@ class _CoreApi extends Fake implements RustViewerCoreApi {
 
   @override
   bool crateFlutterFfiIsCustomClient() => false;
+
+  @override
+  bool crateFlutterFfiIsDisableAb() => false;
+
+  @override
+  bool crateFlutterFfiIsDisableAccount() => false;
+
+  @override
+  bool crateFlutterFfiIsDisableGroupPanel() => false;
 
   @override
   String crateFlutterFfiTranslate({
@@ -28,6 +39,13 @@ class _CoreApi extends Fake implements RustViewerCoreApi {
   };
 
   @override
+  String crateFlutterFfiMainGetLocalOption({required String key}) =>
+      options[key] ?? '';
+
+  @override
+  String crateFlutterFfiGetLocalFlutterOption({required String k}) => '';
+
+  @override
   Future<void> crateFlutterFfiMainSetLocalOption({
     required String key,
     required String value,
@@ -36,7 +54,7 @@ class _CoreApi extends Fake implements RustViewerCoreApi {
   }
 }
 
-class _ServerModel extends Fake implements ServerModel {
+class _ServerModel extends Fake with ChangeNotifier implements ServerModel {
   int serviceToggles = 0;
 
   @override
@@ -117,4 +135,63 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('start service respects decline and saved warning preference', (
+    tester,
+  ) async {
+    final api = _CoreApi();
+    final server = _ServerModel();
+    RustViewerCore.initMock(api: api);
+    addTearDown(RustViewerCore.dispose);
+    addTearDown(server.dispose);
+    final previousIsTest = isTest;
+    final previousDesktopType = desktopType;
+    isTest = true;
+    desktopType = DesktopType.cm;
+    addTearDown(() {
+      isTest = previousIsTest;
+      desktopType = previousDesktopType;
+    });
+    await initGlobalFFI();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MyTheme.lightTheme,
+        home: Scaffold(
+          body: ChangeNotifierProvider<ServerModel>.value(
+            value: server,
+            child: ServiceNotRunningNotification(),
+          ),
+        ),
+      ),
+    );
+
+    final start = find.text('Start service');
+    final skip = find.byType(CheckboxListTile);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(skip);
+    await tester.tap(skip);
+    await tester.tap(find.text('Decline'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(server.serviceToggles, 0);
+    expect(api.options, isEmpty);
+
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(skip).value, isFalse);
+    await tester.ensureVisible(skip);
+    await tester.tap(skip);
+    await tester.pump(const Duration(seconds: 12));
+    await tester.tap(find.text('I Agree'));
+    await tester.pumpAndSettle();
+    expect(api.options['show-scam-warning'], 'N');
+    expect(server.serviceToggles, 1);
+
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(server.serviceToggles, 2);
+  });
 }

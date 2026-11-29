@@ -7,7 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:rustviewer/common.dart'
-    show CustomAlertDialog, OverlayDialogManager, OverlayKeyState;
+    show
+        CustomAlertDialog,
+        OverlayDialogManager,
+        OverlayKeyState,
+        flatButtonStyle;
 import 'package:rustviewer/common/viewer_motion.dart';
 import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/common/viewer_theme.dart';
@@ -15,6 +19,8 @@ import 'package:rustviewer/common/widgets/animated_rotation_widget.dart';
 import 'package:rustviewer/desktop/widgets/popup_menu.dart'
     show PopupMenuChildrenItem;
 import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as popup;
+import 'package:rustviewer/mobile/pages/file_manager_page.dart'
+    show BottomSheetBody;
 
 void main() {
   testWidgets(
@@ -661,6 +667,49 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  testWidgets('file action sheet clips to the shared shape across rebuilds', (
+    tester,
+  ) async {
+    final theme = viewerTheme(
+      Brightness.light,
+      extensions: const [],
+      scrollbarTheme: const ScrollbarThemeData(),
+    );
+    var cancels = 0;
+    Future<void> showSheet(String text) => tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          bottomSheet: BottomSheetBody(
+            leading: const Icon(Symbols.check),
+            title: 'Selected',
+            text: text,
+            actions: const [
+              IconButton(icon: Icon(Symbols.delete), onPressed: null),
+            ],
+            onCanceled: () => cancels++,
+          ),
+        ),
+      ),
+    );
+    await showSheet('1 item');
+    await showSheet('2 items');
+    final cancel = find.byIcon(Symbols.cancel);
+    expect(cancel, findsOneWidget);
+    final material = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Material && widget.shape == theme.bottomSheetTheme.shape,
+      ),
+    );
+    expect(material, findsOneWidget);
+    expect(tester.widget<Material>(material).clipBehavior, Clip.antiAlias);
+    await tester.tap(cancel);
+    await tester.pump();
+    expect(cancels, 1);
+  });
+
   test('light and dark themes use the same route motion and Material 3', () {
     for (final brightness in Brightness.values) {
       final theme = viewerTheme(
@@ -673,6 +722,14 @@ void main() {
       expect(theme.pageTransitionsTheme, ViewerMotion.pages);
       expect(theme.colorScheme.surface, isNot(theme.colorScheme.onSurface));
       expect(theme.textTheme.bodyMedium?.fontFamily, viewerFontFamily);
+      final notificationStyle = theme.textButtonTheme.style!.merge(
+        flatButtonStyle,
+      );
+      expect(notificationStyle.shape!.resolve({}), const StadiumBorder());
+      expect(
+        notificationStyle.shape!.resolve({WidgetState.pressed}),
+        viewerSmallShape,
+      );
       expect(
         theme.textTheme.titleLarge?.fontFamilyFallback,
         containsAll(viewerFontFallback),

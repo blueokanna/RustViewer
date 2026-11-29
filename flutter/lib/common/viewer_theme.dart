@@ -111,6 +111,7 @@ ThemeData viewerTheme(
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: colors.surfaceContainerLow,
       modalBackgroundColor: colors.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),

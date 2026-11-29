@@ -930,7 +930,7 @@ class _FileManagerViewState extends State<FileManagerView> {
 }
 
 class BottomSheetBody extends StatelessWidget {
-  BottomSheetBody(
+  const BottomSheetBody(
       {required this.leading,
       required this.title,
       required this.text,
@@ -944,51 +944,40 @@ class BottomSheetBody extends StatelessWidget {
   final List<IconButton>? actions;
 
   @override
-  BottomSheet build(BuildContext context) {
-    // ignore: no_leading_underscores_for_local_identifiers
-    final _actions = actions ?? [];
-    return BottomSheet(
-      builder: (BuildContext context) {
-        return Container(
-            height: 65,
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-                color: MyTheme.accent50,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 15),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      leading,
-                      SizedBox(width: 16),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: TextStyle(fontSize: 18)),
-                          Text(text,
-                              style: TextStyle(fontSize: 14)) // TODO color
-                        ],
-                      )
-                    ],
-                  ),
-                  Row(children: () {
-                    _actions.add(IconButton(
-                      icon: Icon(Symbols.cancel),
-                      onPressed: onCanceled,
-                    ));
-                    return _actions;
-                  }())
-                ],
-              ),
-            ));
-      },
-      onClosing: () {},
-      // backgroundColor: MyTheme.grayBg,
-      enableDrag: false,
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 65,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                leading,
+                const SizedBox(width: 16),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 18)),
+                    Text(text, style: const TextStyle(fontSize: 14)),
+                  ],
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                ...?actions,
+                IconButton(
+                  icon: const Icon(Symbols.cancel),
+                  onPressed: onCanceled,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
