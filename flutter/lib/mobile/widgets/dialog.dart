@@ -9,6 +9,34 @@ import 'package:get/get.dart';
 
 import '../../common.dart';
 
+Widget buildDisplayPicker({
+  required int count,
+  required int selected,
+  required ValueChanged<int> onSelected,
+}) {
+  return Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      children: [
+        for (var i = 0; i < count; i++)
+          IconButton.outlined(
+            tooltip: '${translate('Switch display')} (${i + 1}/$count)',
+            isSelected: i == selected,
+            onPressed: () {
+              if (i != selected) onSelected(i);
+            },
+            icon: Text(
+              '${i + 1}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 void _showSuccess() {
   showToast(translate("Successful"));
 }

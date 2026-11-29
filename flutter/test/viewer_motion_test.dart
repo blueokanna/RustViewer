@@ -21,6 +21,16 @@ import 'package:rustviewer/desktop/widgets/popup_menu.dart'
 import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as popup;
 import 'package:rustviewer/mobile/pages/file_manager_page.dart'
     show BottomSheetBody;
+import 'package:rustviewer/mobile/widgets/dialog.dart' show buildDisplayPicker;
+import 'package:rustviewer/native/bridge/frb_generated.dart';
+
+class _TranslationApi extends Fake implements RustViewerCoreApi {
+  @override
+  String crateFlutterFfiTranslate({
+    required String name,
+    required String locale,
+  }) => name;
+}
 
 void main() {
   testWidgets(
@@ -666,6 +676,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  testWidgets(
+    'display picker marks the active display and switches to another',
+    (tester) async {
+      RustViewerCore.initMock(api: _TranslationApi());
+      addTearDown(RustViewerCore.dispose);
+      final selections = <int>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: viewerTheme(
+            Brightness.light,
+            extensions: const [],
+            scrollbarTheme: const ScrollbarThemeData(),
+          ),
+          home: Scaffold(
+            body: buildDisplayPicker(
+              count: 2,
+              selected: 0,
+              onSelected: selections.add,
+            ),
+          ),
+        ),
+      );
+      final buttons = find.byType(IconButton);
+      expect(buttons, findsNWidgets(2));
+      expect(tester.widget<IconButton>(buttons.first).isSelected, isTrue);
+      expect(tester.widget<IconButton>(buttons.last).isSelected, isFalse);
+      OutlinedBorder buttonShape(String label) {
+        final surface = find
+            .ancestor(of: find.text(label), matching: find.byType(Material))
+            .first;
+        return tester.widget<Material>(surface).shape! as OutlinedBorder;
+      }
+
+      expect(
+        (buttonShape('1') as RoundedRectangleBorder).borderRadius,
+        BorderRadius.circular(12),
+      );
+      expect(buttonShape('2'), isA<StadiumBorder>());
+      await tester.tap(buttons.first);
+      expect(selections, isEmpty);
+      final press = await tester.startGesture(tester.getCenter(find.text('2')));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(
+        buttonShape('2'),
+        isA<RoundedRectangleBorder>().having(
+          (shape) => shape.borderRadius,
+          'border radius',
+          viewerSmallShape.borderRadius,
+        ),
+      );
+      await press.up();
+      expect(selections, [1]);
+    },
+  );
 
   testWidgets('file action sheet clips to the shared shape across rebuilds', (
     tester,

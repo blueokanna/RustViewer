@@ -171,6 +171,10 @@ The local `1.0.0+68-direct-quic-toolbar-edges-360c1478` build assigns the outer 
 
 本地 `1.0.0+68-direct-quic-toolbar-edges-360c1478` 构建将显示设置菜单的外侧圆角分配给首尾可见控件，涵盖窗口调整和隐私控件按条件出现的情况。解包 MSI 在已认证的 QUIC 会话中打开了显示设置。按下方向键移动焦点，按右方向键打开画质子菜单，再按下方向键将子菜单焦点移到第二项。Escape 关闭菜单。归档记录了两张子菜单裁剪截图及区分焦点状态的像素采样。使用解包核心的 119 项 Flutter 测试全部通过，其中包含侧向子菜单的指针与键盘控件测试。工具栏与主题两个文件的定向分析报告四条提示。
 
+A follow-up on the same extracted MSI reopened Display Settings before hovering each row. The first row, Original Size, changed 2,729 pixels in the menu crop. The last row, Show Quality Monitor, changed 2,588. The captured state layers retain the larger upper corners on the first row and the larger lower corners on the last. This was a same-machine Windows QUIC session.
+
+在同一解包 MSI 上逐项重新打开显示设置后，首项“原始尺寸”的悬停截图有 2,729 个菜单采样像素变化，末项“显示质量监测”有 2,588 个像素变化。高亮保留首项较大的上角和末项较大的下角。本次使用 Windows 同机 QUIC 会话。
+
 In the same build, the extracted MSI showed the wrong-password dialog for an incorrect QUIC password. Enter in the connection field opened a loopback QUIC session, and the decoded desktop contained 28,036, 26,302, 28,010 and 28,000 pixels matching the four marker colors. The loopback forced-relay and automatic-fallback fixtures recorded seven and nine route events, respectively, and each started a VP8 handler.
 
 同一构建的解包 MSI 对错误的 QUIC 密码显示了错密弹窗。在连接框按 Enter 打开回环 QUIC 会话后，解码桌面中四种色标分别匹配 28,036、26,302、28,010 和 28,000 个像素。回环强制中继和自动回退夹具分别记录七个和九个路由事件，两者均启动 VP8 处理器。

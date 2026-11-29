@@ -657,8 +657,6 @@ Future<bool?> _openLoginDialog() async {
   var isInProgress = false;
   final oidcAuth = _OidcAuthController();
   final curOP = oidcAuth.curOP;
-  // Track hover state for the close icon
-  bool isCloseHovered = false;
 
   final loginOptions = [].obs;
   final loginOptionsError = Rxn<Object>();
@@ -876,25 +874,10 @@ Future<bool?> _openLoginDialog() async {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(translate('Login')).marginOnly(top: MyTheme.dialogPadding),
-            MouseRegion(
-              onEnter: (_) => setState(() => isCloseHovered = true),
-              onExit: (_) => setState(() => isCloseHovered = false),
-              child: InkWell(
-                child: Icon(
-                  Symbols.close,
-                  size: 25,
-                  // No need to handle the branch of null.
-                  // Because we can ensure the color is not null when debug.
-                  color: isCloseHovered
-                      ? Colors.white
-                      : Theme.of(
-                          context,
-                        ).textTheme.titleLarge?.color?.withOpacity(0.55),
-                ),
-                onTap: onDialogCancel,
-                hoverColor: Colors.red,
-                borderRadius: BorderRadius.circular(5),
-              ),
+            IconButton(
+              icon: const Icon(Symbols.close),
+              tooltip: translate('Close'),
+              onPressed: onDialogCancel,
             ).marginOnly(top: 10, right: 15),
           ],
         );
