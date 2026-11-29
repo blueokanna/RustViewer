@@ -14,6 +14,10 @@ In the Windows Release loopback test, a fixture rendezvous server and relay pair
 
 Windows Release 回环测试用会合与中继夹具，仅凭测试设备 ID 让控制端与受控端建立会话。两种策略下，客户端在配对后的 4 秒观察期内均未收到 VP8。密码策略下提交有效密码后收到 VP8，本机批准策略下受控端点「接受」后收到 VP8。测试通过客户端收到帧并初始化 VP8 处理器的日志判断。测试配置禁用了键盘、剪贴板和音频权限。[测试结果及二进制哈希](windows-device-id-verification.json) · [会话授权](../src/server/connection.rs#L2985) · [连接管理器](../flutter/lib/desktop/pages/server_page.dart)
 
+In a separate run of the same build, the approval window was resized to 300 × 290 physical pixels. Accept stayed visible beneath the scrollable request and permissions. The receiver accepted the request from the shortened window, and the client received VP8. [Test result and binary hashes](windows-device-id-verification.json)
+
+使用同一构建另行将批准窗口缩至 300 × 290 物理像素。「接受」仍显示在可滚动的请求与权限区下方。受控端在缩短的窗口中点「接受」后，客户端收到 VP8。[测试结果及二进制哈希](windows-device-id-verification.json)
+
 The local Rust production-entry test decoded a 1920 × 1080 VP8 frame over explicit libp2p QUIC to a LAN address on the same machine. It checked share IPC, an incorrect receiver identity and password, proxy and forced-relay policies, canonical address persistence and UDP listener shutdown. Device-ID QUIC preference requires a compatible rendezvous service that can forward and authenticate the candidates. End-to-end testing across separate NATs remains pending. [QUIC production-entry test](../src/peer_direct.rs#L392)
 
 本机 Rust 生产入口测试通过显式 libp2p QUIC 连接同机 LAN 地址，并解码了 1920 × 1080 的 VP8 画面。测试覆盖分享 IPC、错误受控端身份及密码、代理与强制中继策略、规范地址持久化，以及 UDP 监听关闭。设备 ID 优先使用 QUIC 仍需能够转发并认证候选地址的兼容会合服务。跨独立 NAT 的端到端测试仍待完成。[QUIC 生产入口测试](../src/peer_direct.rs#L392)

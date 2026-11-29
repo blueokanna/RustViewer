@@ -365,14 +365,12 @@ Widget buildConnectionCard(Client client) {
   return Consumer<ServerModel>(
     builder: (context, value, child) => LayoutBuilder(
       key: ValueKey(client.id),
-      builder: (context, constraints) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Column(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _CmHeader(client: client),
@@ -382,10 +380,16 @@ Widget buildConnectionCard(Client client) {
                     _PrivilegeBoard(client: client),
                 ],
               ),
-              _CmControlPanel(client: client),
-            ],
+            ),
           ),
-        ),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+            child: SingleChildScrollView(
+              reverse: true,
+              child: _CmControlPanel(client: client),
+            ),
+          ),
+        ],
       ),
     ).paddingSymmetric(vertical: 4.0, horizontal: 8.0),
   );

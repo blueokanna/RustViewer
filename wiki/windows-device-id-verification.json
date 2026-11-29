@@ -4,7 +4,7 @@
   "vp8_observation": "client initialized a video handler from a received VP8 frame",
   "runner_sha256": "2a2938cb821a5bf9fa05a1cb3c9b6a1608a753136877136fa9b46dae5c7b504f",
   "core_sha256": "bb46102b8d97721c8ef35379aebc2180b0ccf11e73e1b8b52a53f90648f7c251",
-  "aot_sha256": "1f7c6077dfcd0b54b10f6ee0682ee7844452b2b7b745ca8bd6462f1e4a8f5faf",
+  "aot_sha256": "1e9c5625ba47f24ed56a322f307048c5fdb4c12167325526a4d4c8e0a62b1748",
   "results": [
     {
       "policy": "password",
@@ -21,6 +21,16 @@
       "id_only_reached_session": true,
       "id_only_received_video": false,
       "local_approval_granted_vp8": true
+    },
+    {
+      "policy": "click",
+      "id_only_reached_session": true,
+      "id_only_received_video": false,
+      "local_approval_granted_vp8": true,
+      "approval_window_pixels": {
+        "width": 300,
+        "height": 290
+      }
     }
   ]
 }
