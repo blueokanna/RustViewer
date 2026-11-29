@@ -81,6 +81,10 @@ The receipt hashes the Windows checkout of both lockfiles. The published `Cargo.
 
 ### Current source · 当前源码
 
+The local Windows x64 Release build passed 125 Flutter tests with its native core loaded. The keyboard layout chooser regression checks selected semantics, the pressed shape, keyboard activation and preservation of the selected layout when a change is rejected. Targeted analysis reported zero findings. [Keyboard layout test](../flutter/test/viewer_motion_test.dart)
+
+本机 Windows x64 Release 构建加载同次编译的原生核心，通过 125 项 Flutter 测试。键盘布局选择器的回归覆盖选中语义、按压形状、键盘激活，以及切换被拒绝时保留原选项。定向静态分析结果为 0 条发现。[键盘布局测试](../flutter/test/viewer_motion_test.dart)
+
 At lock `360c1478…756b`, the Windows x64 production-entry test obtained the QUIC share address through local IPC, exercised proxy and forced-relay policy, rejected an incorrect host identity and password, verified canonical address persistence, and checked listener release when UDP was disabled. It decoded a 1920 × 1080 VP8 desktop frame after authentication. The controller and host ran on one machine and connected over the host’s LAN address. A local TCP DNS fixture answered A and AAAA queries before the client reached the TCP login challenge. The local log is `rv-direct-native-session-crypto.log`. [Production-entry test](../src/peer_direct.rs)
 
 使用锁 `360c1478…756b` 的 Windows x64 生产入口测试通过本机 IPC 获取 QUIC 分享地址，验证了代理和强制中继策略、错误主机身份和密码拒绝、规范地址持久化，以及禁用 UDP 后释放监听端口。认证成功后解码了 1920 × 1080 的 VP8 桌面画面。控制端和被控端运行在同一台机器上，经主机的 LAN 地址连接。客户端通过本地 TCP DNS 夹具完成 A 和 AAAA 查询，再抵达 TCP 登录入口。本机日志为 `rv-direct-native-session-crypto.log`。[生产入口测试](../src/peer_direct.rs)

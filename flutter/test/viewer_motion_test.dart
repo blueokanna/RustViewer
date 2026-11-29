@@ -16,6 +16,7 @@ import 'package:rustviewer/common/viewer_motion.dart';
 import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/common/viewer_theme.dart';
 import 'package:rustviewer/common/widgets/animated_rotation_widget.dart';
+import 'package:rustviewer/desktop/widgets/kb_layout_type_chooser.dart';
 import 'package:rustviewer/desktop/widgets/popup_menu.dart'
     show PopupMenuChildrenItem;
 import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as popup;
@@ -33,6 +34,69 @@ class _TranslationApi extends Fake implements RustViewerCoreApi {
 }
 
 void main() {
+  testWidgets('keyboard layout previews are single selectable buttons', (
+    tester,
+  ) async {
+    final choice = 'ISO'.obs;
+    final requests = <String>[];
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: KBLayoutTypeChooser(
+              chosenType: choice,
+              width: 360,
+              height: 200,
+              dividerWidth: 4,
+              cb: (layout) async {
+                requests.add(layout);
+                return layout == 'Not ISO';
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final iso = find.widgetWithText(OutlinedButton, 'ISO');
+      final notIso = find.widgetWithText(OutlinedButton, 'Not ISO');
+      expect(find.byType(OutlinedButton), findsNWidgets(2));
+      expect(
+        tester.getSemantics(iso).flagsCollection.isSelected,
+        ui.Tristate.isTrue,
+      );
+      expect(
+        tester.getSemantics(notIso).flagsCollection.isSelected,
+        ui.Tristate.isFalse,
+      );
+      final shape = tester.widget<OutlinedButton>(iso).style!.shape!;
+      expect(shape.resolve({WidgetState.pressed}), viewerSmallShape);
+      expect(
+        shape.resolve({WidgetState.focused}),
+        viewerToggleButtonShape.resolve({WidgetState.selected}),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(requests, ['Not ISO']);
+      expect(choice.value, 'Not ISO');
+      expect(
+        tester.getSemantics(notIso).flagsCollection.isSelected,
+        ui.Tristate.isTrue,
+      );
+
+      await tester.tap(iso);
+      await tester.pumpAndSettle();
+      expect(requests, ['Not ISO', 'ISO']);
+      expect(choice.value, 'Not ISO');
+    } finally {
+      semantics.dispose();
+    }
+  });
+
   testWidgets(
     'one moving indicator follows unequal tab widths in both directions',
     (tester) async {

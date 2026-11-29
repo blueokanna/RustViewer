@@ -1,19 +1,17 @@
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
-    if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
+    if (dart.library.html) 'package:rustviewer/web/bridge.dart'
+    as bind;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:rustviewer/consts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../common.dart';
+import '../../common/viewer_symbols.dart';
+import '../../common/viewer_theme.dart';
 
 typedef KBChosenCallback = Future<bool> Function(String);
 
-const double _kImageMarginVertical = 6.0;
-const double _kImageMarginHorizontal = 10.0;
-const double _kImageBorderWidth = 2.0;
-const double _kImagePaddingWidth = 4.0;
-const double _kBorderRadius = 16.0;
 const String _kKBLayoutTypeISO = 'ISO';
 const String _kKBLayoutTypeNotISO = 'Not ISO';
 
@@ -22,102 +20,88 @@ const _kKBLayoutImageMap = {
   _kKBLayoutTypeNotISO: 'kb_layout_not_iso',
 };
 
-class _KBImage extends StatelessWidget {
-  final String kbLayoutType;
-  final double imageWidth;
-  final RxString chosenType;
-  const _KBImage({
-    Key? key,
-    required this.kbLayoutType,
-    required this.imageWidth,
-    required this.chosenType,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Obx(() {
-      final selected = chosenType.value == kbLayoutType;
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(_kBorderRadius),
-          color: colors.surfaceContainerHigh,
-          border: Border.all(
-            color: selected ? colors.primary : colors.outlineVariant,
-            width: _kImageBorderWidth,
-          ),
-        ),
-        margin: EdgeInsets.symmetric(
-          horizontal: _kImageMarginHorizontal,
-          vertical: _kImageMarginVertical,
-        ),
-        padding: EdgeInsets.all(_kImagePaddingWidth),
-        child: SvgPicture.asset(
-          'assets/${_kKBLayoutImageMap[kbLayoutType] ?? ""}.svg',
-          width: imageWidth -
-              _kImageMarginHorizontal * 2 -
-              _kImagePaddingWidth * 2 -
-              _kImageBorderWidth * 2,
-        ),
-      );
-    });
-  }
-}
-
 class _KBChooser extends StatelessWidget {
   final String kbLayoutType;
   final double imageWidth;
   final RxString chosenType;
   final KBChosenCallback cb;
   const _KBChooser({
-    Key? key,
     required this.kbLayoutType,
     required this.imageWidth,
     required this.chosenType,
     required this.cb,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
-    onChanged(String? v) async {
-      if (v != null) {
-        if (await cb(v)) {
-          chosenType.value = v;
-        }
-      }
-    }
-
-    return Column(
-      children: [
-        TextButton(
-          onPressed: () {
-            onChanged(kbLayoutType);
-          },
-          child: _KBImage(
-            kbLayoutType: kbLayoutType,
-            imageWidth: imageWidth,
-            chosenType: chosenType,
+    final colors = Theme.of(context).colorScheme;
+    return Obx(() {
+      final selected = chosenType.value == kbLayoutType;
+      return SizedBox(
+        width: imageWidth,
+        child: MergeSemantics(
+          child: Semantics(
+            selected: selected,
+            inMutuallyExclusiveGroup: true,
+            child: OutlinedButton(
+              clipBehavior: Clip.antiAlias,
+              style:
+                  OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    backgroundColor: selected
+                        ? colors.secondaryContainer
+                        : colors.surfaceContainerHigh,
+                    foregroundColor: selected
+                        ? colors.onSecondaryContainer
+                        : colors.onSurface,
+                    side: BorderSide(
+                      color: selected ? colors.primary : colors.outlineVariant,
+                    ),
+                  ).copyWith(
+                    shape: WidgetStateProperty.resolveWith((states) {
+                      if (states.contains(WidgetState.pressed)) {
+                        return viewerSmallShape;
+                      }
+                      if (selected) {
+                        return viewerToggleButtonShape.resolve({
+                          WidgetState.selected,
+                        });
+                      }
+                      return viewerMenuShape;
+                    }),
+                  ),
+              onPressed: () async {
+                if (await cb(kbLayoutType)) chosenType.value = kbLayoutType;
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: SvgPicture.asset(
+                      'assets/${_kKBLayoutImageMap[kbLayoutType]}.svg',
+                      width: double.infinity,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        selected ? Symbols.check_circle : Symbols.circle,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(kbLayoutType),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-          style: TextButton.styleFrom(padding: EdgeInsets.zero),
         ),
-        TextButton(
-          child: Row(
-            children: [
-              Obx(() => Radio(
-                    splashRadius: 0,
-                    value: kbLayoutType,
-                    groupValue: chosenType.value,
-                    onChanged: onChanged,
-                  )),
-              Text(kbLayoutType),
-            ],
-          ),
-          onPressed: () {
-            onChanged(kbLayoutType);
-          },
-        ),
-      ],
-    );
+      );
+    });
   }
 }
 
@@ -151,9 +135,7 @@ class KBLayoutTypeChooser extends StatelessWidget {
               chosenType: chosenType,
               cb: cb,
             ),
-            VerticalDivider(
-              width: dividerWidth * 2,
-            ),
+            VerticalDivider(width: dividerWidth * 2),
             _KBChooser(
               kbLayoutType: _kKBLayoutTypeNotISO,
               imageWidth: imageWidth,
@@ -207,18 +189,20 @@ showKBLayoutTypeChooser(
 ) {
   dialogManager.show((setState, close, context) {
     return CustomAlertDialog(
-      title:
-          Text('${translate('Select local keyboard type')} ($localPlatform)'),
+      title: Text(
+        '${translate('Select local keyboard type')} ($localPlatform)',
+      ),
       content: KBLayoutTypeChooser(
-          chosenType: KBLayoutType,
-          width: 360,
-          height: 200,
-          dividerWidth: 4.0,
-          cb: (String v) async {
-            await bind.setLocalKbLayoutType(kbLayoutType: v);
-            KBLayoutType.value = bind.getLocalKbLayoutType();
-            return v == KBLayoutType.value;
-          }),
+        chosenType: KBLayoutType,
+        width: 360,
+        height: 200,
+        dividerWidth: 4.0,
+        cb: (String v) async {
+          await bind.setLocalKbLayoutType(kbLayoutType: v);
+          KBLayoutType.value = bind.getLocalKbLayoutType();
+          return v == KBLayoutType.value;
+        },
+      ),
       actions: [dialogButton('Close', onPressed: close)],
       onCancel: close,
     );
