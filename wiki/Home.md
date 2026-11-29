@@ -20,6 +20,8 @@ Open **ID/Relay Server** on both devices and enter the address of your rendezvou
 
 To use native QUIC, connect with the address from **Direct IP Access · QUIC**. Device-ID and `RV1:` connections use the configured rendezvous service to negotiate their transport.
 
+When the rendezvous server can find a device by its ID, someone who knows that ID can request a session. The receiving device applies its approval and password policy before granting access. On Windows the app uses the running service’s ID when available and otherwise reads the local profile. The Home and About pages display the same grouped ID, and copying it omits the spaces. [Verification](native-sources.md#desktop-navigation-and-device-id--桌面导航与设备-id)
+
 ## Network options
 
 In the desktop service’s `RustViewer2.toml` configuration, the following keys belong under `[options]`. Use the service account’s configuration if the application is installed as a service. Stop the application and service before editing the file, then restart. On an installed desktop, an administrator can also set an option using `rustviewer --option <key> <value>`.
@@ -44,6 +46,6 @@ The project README lists build instructions and verification commands. [Project 
 
 ## Upgrade with an existing configuration
 
-Keep your TOML configuration and peer files when upgrading. RustViewer reads saved options, encrypted address books and trusted-device records. Leave the `.download` and `.digest` files together beside an unfinished transfer. The receiver checks the source size and modification time before offering to resume.
+Keep your TOML configuration and peer files when upgrading. The desktop app preserves existing device IDs and reads saved options and trusted-device records. The current source exposes recent sessions, favorites and LAN discovery without the inherited account sign-in. Leave the `.download` and `.digest` files together beside an unfinished transfer. The receiver checks the source size and modification time before offering to resume.
 
 The Windows x64 QUIC build and older Windows, Android and Linux verification records are organized by Cargo lockfile. [Build verification](native-sources.md#build-verification--构建验证)

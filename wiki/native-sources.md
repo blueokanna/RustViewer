@@ -1,5 +1,27 @@
 # Native dependency sources · 原生依赖来源
 
+## Desktop navigation and device ID · 桌面导航与设备 ID
+
+The local Windows x64 Release build passed 504 Rust library tests and 126 Flutter tests. Seven Rust tests were ignored. Targeted Dart analysis reported zero errors, two warnings and 65 informational findings. The lockfile contains 1,030 packages and has LF SHA-256 `a9f6956dd5e24eaa3c2898da2d486be1ad22f1cc47cdc0b7a9d05fc71b11a52e`. Locked offline resolution passed for Windows x64, Linux x64, macOS ARM64, and Android x64, ARM64 and ARMv7. [Cargo lockfile](../Cargo.lock)
+
+本机 Windows x64 Release 构建通过 504 项 Rust 库测试和 126 项 Flutter 测试，另有 7 项 Rust 测试忽略。Dart 定向分析报告 0 条错误、2 条警告和 65 条提示。本次 Cargo 锁包含 1,030 个包，LF SHA-256 为 `a9f6956dd5e24eaa3c2898da2d486be1ad22f1cc47cdc0b7a9d05fc71b11a52e`。Windows x64、Linux x64、macOS ARM64 以及 Android x64、ARM64 和 ARMv7 均通过锁定离线依赖解析。[Cargo 锁文件](../Cargo.lock)
+
+The English light and Simplified Chinese dark Windows windows were captured from isolated profiles. The legacy cloud-only device tab layout opened on Recent sessions. Home and About showed the same ID within each profile. The English profile generated a new numeric ID and copied both its ungrouped value and an `RV1:` invitation. The Chinese profile explicitly loaded `987654321` as test data and displayed `987 654 321`. The original screenshot’s runtime configuration and rendezvous registration are unverified. [English screenshots](../README.md#interface) · [Chinese screenshots](../README-ZH.md#界面)
+
+英文浅色和简体中文深色截图来自隔离配置下运行的 Windows 桌面程序。仅启用旧云端设备标签的配置回退到最近会话。每套配置的主页与关于页都显示同一 ID。英文配置生成了新数字 ID，可复制无空格的原始值和 `RV1:` 邀请。中文配置显式加载测试值 `987654321`，界面显示为 `987 654 321`。原截图运行时使用的配置和会合注册仍未查实。[英文截图](../README.md#interface) · [中文截图](../README-ZH.md#界面)
+
+In the Windows Release loopback test, a fixture rendezvous server and relay paired the controlling app with the receiving app using only a test device ID. With either the password or local approval policy, the client received zero VP8 frames during the four-second observation after pairing. It received VP8 after supplying the valid password or after Accept was pressed in the receiving app. The test detected a received frame through initialization of the client's VP8 handler. The profile disabled keyboard, clipboard and audio permissions. [Test result and binary hashes](windows-device-id-verification.json) · [Session authorization](../src/server/connection.rs#L2985) · [Connection manager](../flutter/lib/desktop/pages/server_page.dart)
+
+Windows Release 回环测试用会合与中继夹具，仅凭测试设备 ID 让控制端与受控端建立会话。两种策略下，客户端在配对后的 4 秒观察期内均未收到 VP8。密码策略下提交有效密码后收到 VP8，本机批准策略下受控端点「接受」后收到 VP8。测试通过客户端收到帧并初始化 VP8 处理器的日志判断。测试配置禁用了键盘、剪贴板和音频权限。[测试结果及二进制哈希](windows-device-id-verification.json) · [会话授权](../src/server/connection.rs#L2985) · [连接管理器](../flutter/lib/desktop/pages/server_page.dart)
+
+The local Rust production-entry test decoded a 1920 × 1080 VP8 frame over explicit libp2p QUIC to a LAN address on the same machine. It checked share IPC, an incorrect receiver identity and password, proxy and forced-relay policies, canonical address persistence and UDP listener shutdown. Device-ID QUIC preference requires a compatible rendezvous service that can forward and authenticate the candidates. End-to-end testing across separate NATs remains pending. [QUIC production-entry test](../src/peer_direct.rs#L392)
+
+本机 Rust 生产入口测试通过显式 libp2p QUIC 连接同机 LAN 地址，并解码了 1920 × 1080 的 VP8 画面。测试覆盖分享 IPC、错误受控端身份及密码、代理与强制中继策略、规范地址持久化，以及 UDP 监听关闭。设备 ID 优先使用 QUIC 仍需能够转发并认证候选地址的兼容会合服务。跨独立 NAT 的端到端测试仍待完成。[QUIC 生产入口测试](../src/peer_direct.rs#L392)
+
+The GitHub-hosted Windows runs and public release have their own inputs. The push runs at `94c2e1e` and `a899437` cover their respective commits. The public `v1.0.0+68` packages were built from `c108382`. [Title-bar and device-ID push run](https://github.com/blueokanna/RustViewer/actions/runs/46275051063) · [Earlier push run](https://github.com/blueokanna/RustViewer/actions/runs/46264718785) · [Public release build](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
+
+GitHub 托管的 Windows 运行和公开发行版各有独立的构建输入。`94c2e1e` 和 `a899437` 的 push 运行各对应其提交。公开版 `v1.0.0+68` 的安装包构建自 `c108382`。[标题栏与设备 ID 的 push 运行](https://github.com/blueokanna/RustViewer/actions/runs/46275051063) · [前次 push 运行](https://github.com/blueokanna/RustViewer/actions/runs/46264718785) · [公开发行构建](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
+
 ## Current source layout
 
 The following local snapshots replace their former Git entries in Cargo. The revisions identify the source used for the migration. Local changes include manifest adjustments for nested workspaces and target selection in the hardware codec build script.
@@ -24,15 +46,15 @@ The AMF and Intel Media SDK directories include their upstream license files. Th
 
 AMF 和 Intel Media SDK 目录附有上游许可证。NVIDIA 源码的许可条款见各文件头部。固定版本的 `hwcodec` crate 缺少许可证文件及 Cargo 许可字段。截至 2026 年 11 月 28 日，上游许可问题仍处于开放状态且无回复。Windows 签名驱动名称及历史序列化标识属于兼容数据。Cargo 默认特性使用软件编解码。[AMF 许可证](../third_party/hwcodec/externals/AMF_v1.4.35/LICENSE.txt) · [Media SDK 许可证](../third_party/hwcodec/externals/MediaSDK_22.5.4/LICENSE) · [固定版本的 crate 清单](https://github.com/rustdesk-org/hwcodec/blob/778df1f99597722473b29443bac22ae6c23946fe/Cargo.toml) · [上游许可问题](https://github.com/rustdesk-org/hwcodec/issues/10)
 
-The current Cargo lockfile lists 1,032 packages and has SHA-256 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b` with LF line endings. Its Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. The 42 Cargo manifests passed a case-insensitive scan for `rustdesk` and the former Git URLs. The lockfile excludes `reqwest`, `hyper`, `hyper-util` and `h2`. Locked offline dependency resolution with `flutter,hwcodec,vram` passed for Windows x64 and ARM64, Linux x64 and ARM64, macOS x64 and ARM64, iOS ARM64, and Android x64, ARM64 and ARMv7. These results cover dependency resolution. [Cargo lockfile](../Cargo.lock) · [Address and transport crate](../libs/peer-address/Cargo.toml)
+The current lockfile’s Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. The 42 Cargo manifests passed a case-insensitive scan for `rustdesk` and the former Git URLs. The lockfile excludes `reqwest`, `hyper`, `hyper-util`, `h2` and `mac_address`. The public release used the earlier 1,032-package lockfile, SHA-256 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b` with LF line endings. At that lock, offline dependency resolution with `flutter,hwcodec,vram` passed for Windows x64 and ARM64, Linux x64 and ARM64, macOS x64 and ARM64, iOS ARM64, and Android x64, ARM64 and ARMv7. [Current lockfile](../Cargo.lock) · [Release lockfile](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
 
-当前 Cargo 锁文件含 1,032 个包，按 LF 换行计算的 SHA-256 为 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b`。Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。42 份 Cargo 清单通过对 `rustdesk` 及原 Git URL 的大小写无关扫描。锁文件不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。启用 `flutter,hwcodec,vram` 后，Windows、Linux 和 macOS 的 x64 与 ARM64，iOS ARM64，以及 Android x64、ARM64 与 ARMv7 均通过锁定离线依赖解析。这些结果覆盖依赖解析阶段。[Cargo 锁文件](../Cargo.lock) · [地址与传输 crate](../libs/peer-address/Cargo.toml)
+当前 Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。42 份 Cargo 清单通过对 `rustdesk` 及原 Git URL 的大小写无关扫描。锁文件不含 `reqwest`、`hyper`、`hyper-util`、`h2` 或 `mac_address`。公开发行版使用较早的 1,032 包锁文件，按 LF 换行计算的 SHA-256 为 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b`。使用该锁且启用 `flutter,hwcodec,vram` 时，Windows、Linux 和 macOS 的 x64 与 ARM64，iOS ARM64，以及 Android x64、ARM64 与 ARMv7 均通过锁定离线依赖解析。[当前锁文件](../Cargo.lock) · [发行版锁文件](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
 
 The application and its `libs` crates declare no direct `serde`, `serde_derive` or `serde_json` dependencies. The `arboard`, `hwcodec`, `rdev` and WebRTC snapshots retain Serde declarations, including optional and test dependencies. [Workspace manifest](../Cargo.toml) · [Cargo lockfile](../Cargo.lock)
 
 应用及 `libs` 下的 crate 未直接声明 `serde`、`serde_derive` 或 `serde_json`。`arboard`、`hwcodec`、`rdev` 和 WebRTC 快照仍有 Serde 声明，其中包含可选依赖及测试依赖。[工作区清单](../Cargo.toml) · [Cargo 锁文件](../Cargo.lock)
 
-| Rust target · Rust 目标 | Default runtime packages by name and version · 默认运行时包数（按名称及版本） |
+| Rust target · Rust 目标 | Release lock default runtime packages by name and version · 发行版锁的默认运行时包数（按名称及版本） |
 | --- | ---: |
 | `x86_64-pc-windows-msvc` | 481 |
 | `x86_64-unknown-linux-gnu` | 600 |

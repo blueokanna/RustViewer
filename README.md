@@ -18,9 +18,15 @@ RustViewer provides no hosted relay. Source builds default to empty rendezvous a
 
 ## Interface
 
-Light and dark themes use Material 3 color roles and Expressive control shapes. The share, context and session toolbar menus use inset state layers with rounded outer rows. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons. [Icon definitions](flutter/lib/common/viewer_symbols.dart) · [Android launcher resources](flutter/android/app/src/main/res)
+Light and dark themes use Material 3 color roles and Expressive control shapes. The share, context and session toolbar menus use inset state layers with rounded outer rows. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons. [Material 3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) · [Icon definitions](flutter/lib/common/viewer_symbols.dart) · [Android launcher resources](flutter/android/app/src/main/res)
 
-The desktop title bar provides Home and Settings navigation. Settings uses a Material navigation drawer. The About page credits blueokanna for RustViewer and identifies the portions derived from RustDesk. Device management includes recent sessions, favorites and LAN discovery. Password and approval settings are managed on the receiving device.
+The desktop title bar provides Home and Settings navigation. Settings uses a Material navigation drawer. The About page credits blueokanna for RustViewer and identifies the portions derived from RustDesk. Device management includes recent sessions, favorites and LAN discovery. The receiving device manages passwords and shows the incoming request, permissions and approval actions in a Material window.
+
+![Windows Home in the light theme with a test device ID and the connection field](res/screenshots/windows-home-en.png)
+
+![Windows Settings and About in the light theme with the author credit and license](res/screenshots/windows-about-en.png)
+
+These screenshots come from a local Windows x64 Release build running with an isolated test profile and no ID server configured. [Desktop verification](wiki/native-sources.md#desktop-navigation-and-device-id--桌面导航与设备-id)
 
 Aurora schedules active springs on one Flutter ticker per isolate and preserves their position and velocity when the destination changes. Navigation uses shared progress for the moving indicator and selected icon states. The indicator stretches between the measured tab bounds. Mobile pages retain their state in separate repaint boundaries, and Flutter’s render flow composites their translation, scale and opacity. Dialog and menu transitions update opacity and transforms at the render-object level. Aurora respects reduced motion and mirrors directional transitions for right-to-left layouts. [Motion implementation](flutter/lib/common/viewer_motion.dart) · [Theme](flutter/lib/common/viewer_theme.dart)
 

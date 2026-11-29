@@ -22,6 +22,7 @@ cert.pfx
 !res/32x32.png
 !res/128x128.png
 !res/128x128@2x.png
+!res/screenshots/*.png
 !flutter/assets/icon.svg
 !flutter/assets/icon.png
 !flutter/assets/kb_layout_iso.svg

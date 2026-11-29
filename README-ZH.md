@@ -18,9 +18,15 @@ RustViewer 不提供托管中继。源码构建默认不配置会合服务器与
 
 ## 界面
 
-浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。分享、上下文和会话工具栏菜单使用带内边距的状态层，首尾项使用外侧圆角。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
+浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。分享、上下文和会话工具栏菜单使用带内边距的状态层，首尾项使用外侧圆角。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[Material 3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) · [图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
 
-桌面标题栏提供主页和设置导航。设置页采用 Material 导航抽屉。关于页为 RustViewer 署名 blueokanna，并注明源自 RustDesk 的部分。设备管理包括最近会话、收藏和局域网发现。密码与批准策略由受控设备管理。
+桌面标题栏提供主页和设置导航。设置页采用 Material 导航抽屉。关于页为 RustViewer 署名 blueokanna，并注明源自 RustDesk 的部分。设备管理包括最近会话、收藏和局域网发现。受控设备管理密码，并在 Material 窗口中显示传入请求、权限和批准操作。
+
+![Windows 深色主页，显示测试设备 ID 与连接输入框](res/screenshots/windows-home-zh-cn.png)
+
+![Windows 深色设置与关于页，显示作者署名和许可证](res/screenshots/windows-about-zh-cn.png)
+
+截图来自本机 Windows x64 Release 构建，使用未配置 ID 服务器的隔离测试配置。[桌面验证](wiki/native-sources.md#desktop-navigation-and-device-id--桌面导航与设备-id)
 
 Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目标变化时延续当前位置和速度。导航指示器与图标选中状态共享进度，指示器根据标签的实测边界拉伸。移动页面保留状态并设有独立的重绘边界，由 Flutter 渲染层合成位移、缩放与透明度。对话框和菜单在渲染对象层更新透明度及变换。Aurora 遵循系统的减少动态效果设置，并在从右向左的界面中镜像有方向的过渡。[动效实现](flutter/lib/common/viewer_motion.dart) · [主题](flutter/lib/common/viewer_theme.dart)
 

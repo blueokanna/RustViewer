@@ -605,12 +605,10 @@ class _DesktopTabState extends State<DesktopTab>
 
   /// Check whether to show ListView
   ///
-  /// Conditions:
-  /// - hide single item when only has one item (home) on [DesktopTabPage].
+  /// Hide the single title in compact install windows.
   bool isHideSingleItem() {
     return state.value.tabs.length == 1 &&
-        (controller.tabType == DesktopTabType.main ||
-            controller.tabType == DesktopTabType.install);
+        controller.tabType == DesktopTabType.install;
   }
 
   Widget _buildBar() {
@@ -934,8 +932,7 @@ class _ListView extends StatelessWidget {
 
   /// Check whether to show ListView
   ///
-  /// Conditions:
-  /// - hide single item when only has one item (home) on [DesktopTabPage].
+  /// Hide the tab strip in the install window.
   bool isHideSingleItem() {
     return controller.tabType == DesktopTabType.install;
   }
