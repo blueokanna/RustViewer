@@ -18,6 +18,10 @@ In a separate run of the same build, the approval window was resized to 300 × 2
 
 使用同一构建另行将批准窗口缩至 300 × 290 物理像素。「接受」仍显示在可滚动的请求与权限区下方。受控端在缩短的窗口中点「接受」后，客户端收到 VP8。[测试结果及二进制哈希](windows-device-id-verification.json)
 
+The Flutter suite passed 127 tests after adding a connection-card layout regression. The widget test uses long Russian labels and enlarged text to check that the approval buttons remain visible when scrolling permissions. It also checks that voice and switch-sides actions can be reached when they share the action panel. [Widget test](../flutter/test/cm_test.dart)
+
+加入连接卡片布局回归测试后，Flutter 共通过 127 项测试。组件测试使用较长的俄语文案和放大的字体，验证滚动权限区域时批准按钮仍可见，并验证语音通话和反转访问方向共用操作区时均可滚动到达。[组件测试](../flutter/test/cm_test.dart)
+
 The local Rust production-entry test decoded a 1920 × 1080 VP8 frame over explicit libp2p QUIC to a LAN address on the same machine. It checked share IPC, an incorrect receiver identity and password, proxy and forced-relay policies, canonical address persistence and UDP listener shutdown. Device-ID QUIC preference requires a compatible rendezvous service that can forward and authenticate the candidates. End-to-end testing across separate NATs remains pending. [QUIC production-entry test](../src/peer_direct.rs#L392)
 
 本机 Rust 生产入口测试通过显式 libp2p QUIC 连接同机 LAN 地址，并解码了 1920 × 1080 的 VP8 画面。测试覆盖分享 IPC、错误受控端身份及密码、代理与强制中继策略、规范地址持久化，以及 UDP 监听关闭。设备 ID 优先使用 QUIC 仍需能够转发并认证候选地址的兼容会合服务。跨独立 NAT 的端到端测试仍待完成。[QUIC 生产入口测试](../src/peer_direct.rs#L392)
