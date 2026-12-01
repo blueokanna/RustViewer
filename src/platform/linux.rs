@@ -1363,11 +1363,13 @@ pub fn is_prelogin() -> bool {
     if is_flatpak() {
         return false;
     }
-    let name = get_active_username();
-    if let Ok(res) = run_cmds(&format!("getent passwd {}", name)) {
-        return res.contains("/bin/false") || res.contains("/usr/sbin/nologin");
+    let username = get_active_username();
+    if username.is_empty() {
+        return false;
     }
-    false
+    get_user_by_name(&username).is_some_and(|user| {
+        user.shell() == Path::new("/bin/false") || user.shell() == Path::new("/usr/sbin/nologin")
+    })
 }
 
 // Check "Lock".

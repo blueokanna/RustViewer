@@ -579,14 +579,17 @@ mod tests {
                 );
             }
             drop(stream);
-            assert!(tokio::time::timeout(Duration::from_secs(8), async {
+            let reported_close = tokio::time::timeout(Duration::from_secs(8), async {
                 while let Some(authorized) = closed_sessions.recv().await {
                     if authorized {
                         return true;
                     }
                 }
                 false
-            }).await?);
+            })
+            .await
+            .context("connection manager did not report the authenticated session closing")?;
+            assert!(reported_close, "connection manager fixture stopped before session close");
 
             let session = tokio::task::spawn_blocking(move || {
                 crate::flutter::session_add(
