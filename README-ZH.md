@@ -21,6 +21,8 @@ Windows、macOS、Linux 和 Android 都可作为 `RV2_` 会话的控制端或受
 
 RustViewer 不提供托管中继。源码构建默认不配置会合服务器与 ICE 服务。发行方可在编译核心时设置 `RUSTVIEWER_RENDEZVOUS_SERVER`、`RUSTVIEWER_RENDEZVOUS_KEY` 和 `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN`。部署方可为 TCP 直连域名指定 TCP DNS 解析器，并配置自己的 STUN 或 TURN 地址。[网络配置](wiki/Home-ZH.md)
 
+已在 Android 17 ARM64 真机上通过 Wi-Fi 直连 Linux，完成密码认证并通过 QUIC 显示远端动态桌面。[真机测试和截图](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
+
 ## 界面
 
 浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。分享、上下文和会话工具栏菜单使用带内边距的状态层，首尾项使用外侧圆角。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[Material 3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) · [图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
@@ -33,13 +35,19 @@ RustViewer 不提供托管中继。源码构建默认不配置会合服务器与
 
 截图来自本机 Windows x64 Release 构建，使用未配置 ID 服务器的隔离测试配置。[桌面验证](wiki/native-sources.md#desktop-navigation-and-device-id--桌面导航与设备-id)
 
+![Ubuntu Xvfb 环境中的 Linux 浅色主页](res/screenshots/linux-home-en.png)
+
+Linux 截图来自 Ubuntu 24.04 WSL 1 的 Xvfb 显示环境，运行 x64 Release 应用。[QUIC 验证](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
+
 Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目标变化时延续当前位置和速度。导航指示器与图标选中状态共享进度，指示器根据标签的实测边界拉伸。移动页面保留状态并设有独立的重绘边界，由 Flutter 渲染层合成位移、缩放与透明度。对话框和菜单在渲染对象层更新透明度及变换。Aurora 遵循系统的减少动态效果设置，并在从右向左的界面中镜像有方向的过渡。[动效实现](flutter/lib/common/viewer_motion.dart) · [主题](flutter/lib/common/viewer_theme.dart)
 
 归档的 Windows Profile 基准在宽 408 逻辑像素的视口中滚动包含 1,000 台设备的网格八次。Expressive 的帧构建耗时 P95 为 23.94–28.60 毫秒，slim 基线为 23.62–27.81 毫秒。加载网格后的进程常驻内存分别为 226–229 MB 和 215–222 MB。[原始测量与构建哈希](wiki/windows-measurements.json)
 
 ## 构建归档
 
-GitHub 发行版 `v1.0.0+69` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自 `8a17ea6`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
+Windows x64 QUIC 验证工件包含未签名 MSI、便携 EXE、`SHA256SUMS` 和 38 项文件核验报告。Android 验证构建提供 ARM64、ARMv7 和 x86_64 的未签名 APK。[Windows 验证工件](https://github.com/blueokanna/RustViewer/actions/runs/46657712075/artifacts/15495462608) · [Android 验证工件](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
+
+GitHub 发行版 `v1.0.0+69` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自本轮添加公网 QUIC 直连码之前的 `8a17ea6`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
 Windows x64 工具栏版的本地归档为 `1.0.0+68-direct-quic-toolbar-edges-360c1478`，包含未签名 MSI、便携版、源码快照和验证日志。早期 Windows 包及 Android ARM64、ARMv7、x86_64 APK 有各自的记录。[Windows 工具栏版](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [历史归档](wiki/native-sources.md#archived-packages--归档安装包)
 
@@ -47,7 +55,7 @@ Windows x64 工具栏版的本地归档为 `1.0.0+68-direct-quic-toolbar-edges-3
 
 RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗时，并用 Tokio 执行异步超时。[时钟实现](libs/hbb_common/src/clock.rs)
 
-`libp2p 0.57.1` 承载绑定对端身份的 QUIC v1 会话。配置自建 DNS 服务器后，`recurse-x 0.2.6` 解析 TCP 直连域名。Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件上传。Cargo 锁文件包含 1,030 个包，不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。共享 WebSocket 栈使用 Tungstenite，支持在连接期间调整接收限额。[QUIC 传输](libs/peer-address/src/direct.rs) · [DNS 解析](libs/peer-address/src/dns.rs) · [HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
+`libp2p 0.57.1` 承载绑定对端身份的 QUIC v1 会话。配置自建 DNS 服务器后，`recurse-x 0.2.6` 解析 TCP 直连域名。Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件上传。Cargo 锁文件不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。共享 WebSocket 栈使用 Tungstenite，支持在连接期间调整接收限额。[QUIC 传输](libs/peer-address/src/direct.rs) · [DNS 解析](libs/peer-address/src/dns.rs) · [HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
 
 归档的 Windows 回环 HTTP 对照通过生产 FFI 对两份 MSI 核心各运行两轮，每轮执行 64 次请求，每次返回 16 KiB。请求延迟 P95 在 `021ca8df…d986` 构建上为 18.12–22.81 毫秒，在 slim 构建上为 16.03–23.32 毫秒。[原始测量与构建哈希](wiki/windows-measurements.json)
 

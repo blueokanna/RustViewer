@@ -40,9 +40,43 @@ The Windows Release production-entry test on the same source verified that QUIC 
 
 同一源码的 Windows Release 生产入口测试验证了 QUIC 拒绝错误对端身份和错误密码。提交正确密码后，测试通过同机 LAN 地址解码了 1920 × 1080 的 VP8 桌面画面。[Rust 生产入口测试](../src/peer_direct.rs#L392)
 
-The local Android build packaged the current Flutter interface and software-codec cores for ARM64, ARMv7 and x86_64. Each APK contained the four expected native libraries for its ABI. Locally test-signed copies passed APK integrity, v2 and v3 signature, and ZIP alignment checks. The Android 34 emulator remained offline in ADB, so this round has package verification only. [Android build instructions](../flutter/README.md#f-droid-android-builds)
+The local Windows x64 archive `windows-local-74e8e624` was built from `1ec9503`. The unsigned MSI and portable EXE each matched all 38 files in the compiled Release bundle. The executable extracted from the MSI reported `1.0.0`. WiX reported ICE60, ICE61 and ICE84. The archive includes the verification report and `SHA256SUMS`. [Build source](https://github.com/blueokanna/RustViewer/tree/1ec950388d107079a3c3e23c102ed5225e331aa0)
 
-本机 Android 构建将当前 Flutter 界面和软件编解码核心打包为 ARM64、ARMv7 和 x86_64 版本。每份 APK 的四个原生库均符合对应 ABI。使用本机测试证书签出的副本通过了 APK 完整性、v2/v3 签名及 ZIP 对齐检查。Android 34 模拟器在 ADB 中始终离线，本轮完成了安装包验证。[Android 构建说明](../flutter/README.md#f-droid-android-builds)
+本机 Windows x64 归档 `windows-local-74e8e624` 构建自 `1ec9503`。未签名 MSI 和便携 EXE 各自与编译产物的全部 38 个文件逐项匹配。MSI 解包后的程序输出版本 `1.0.0`。WiX 报告 ICE60、ICE61 和 ICE84。归档包含打包核验报告和 `SHA256SUMS`。[构建源码](https://github.com/blueokanna/RustViewer/tree/1ec950388d107079a3c3e23c102ed5225e331aa0)
+
+| Local Windows x64 file · 本机 Windows x64 文件 | SHA-256 |
+| --- | --- |
+| `rustviewer-1.0.0-x64.msi` | `2db2415b5cc0aa31cfa4fbf47b7e0ba3760d4b61a782ef7d9a407897f41c64ac` |
+| `rustviewer-1.0.0-portable.exe` | `03196374c74fc06119cca2e33e9995172554e8d114d4af98921983c1b4e676c0` |
+| `package-verification.json` | `e0bd0eb6c4a0d86bd4779048061b44608ca8161baa6230198c44647346775f8e` |
+
+The GitHub Windows validation run built `1ec9503` with `publish=false`. Its unsigned MSI and portable executable each matched the 38-file Release manifest, and the downloaded archive and packaged files matched their advertised SHA-256 digests. [Windows CI](https://github.com/blueokanna/RustViewer/actions/runs/46657712075) · [Windows artifact](https://github.com/blueokanna/RustViewer/actions/runs/46657712075/artifacts/15495462608)
+
+GitHub 的 Windows 验证运行使用 `publish=false` 构建 `1ec9503`。未签名 MSI 和便携 EXE 分别与 38 项 Release 文件清单一致。下载的归档和包文件均与公布的 SHA-256 摘要一致。[Windows CI](https://github.com/blueokanna/RustViewer/actions/runs/46657712075) · [Windows 工件](https://github.com/blueokanna/RustViewer/actions/runs/46657712075/artifacts/15495462608)
+
+The local Android build packaged the Flutter interface and software-codec cores for ARM64, ARMv7 and x86_64. Each APK contained the four expected native libraries for its ABI. Locally test-signed copies passed APK integrity, v2/v3 signature and 16 KiB ZIP alignment checks. GitHub Actions also built all three unsigned APKs from `ce7c71d`. [Android build instructions](../flutter/README.md#f-droid-android-builds) · [Android CI artifacts](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
+
+本机 Android 构建将 Flutter 界面和软件编解码核心打包为 ARM64、ARMv7 和 x86_64 版本。每份 APK 的四个原生库均符合对应 ABI。使用本机测试证书签出的副本通过了 APK 完整性、v2/v3 签名及 16 KiB ZIP 对齐检查。GitHub Actions 也使用 `ce7c71d` 构建了三个 ABI 的未签名 APK。[Android 构建说明](../flutter/README.md#f-droid-android-builds) · [Android CI 工件](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
+
+An Android 17 ARM64 phone installed the local test-signed APK, launched the Flutter UI and completed native FFI initialization. The phone used an `RV2_` address to connect over Wi-Fi to the Ubuntu 24.04 WSL 1 host on the same LAN. It reached the password challenge, authenticated, and rendered two distinct frames of a moving 1440 × 900 Xvfb desktop pattern. The host used an isolated profile with keyboard, clipboard and audio permissions disabled. The tested APK has SHA-256 `da9c3bd0092582ecb25e6c08d05e595502b1322ed24a0f3f107cfe77d01671e3`. [Android session screenshot](../res/screenshots/android-linux-quic.png)
+
+一台 Android 17 ARM64 真机安装了本机测试签名 APK，启动 Flutter 界面并完成原生 FFI 初始化。手机通过 Wi-Fi 使用 `RV2_` 地址连接同一局域网内的 Ubuntu 24.04 WSL 1 主机。会话到达密码验证，认证后手机渲染了两帧不同的 1440 × 900 Xvfb 动态测试画面。受控端使用隔离配置并关闭键盘、剪贴板及音频权限。实测 APK 的 SHA-256 为 `da9c3bd0092582ecb25e6c08d05e595502b1322ed24a0f3f107cfe77d01671e3`。[Android 会话截图](../res/screenshots/android-linux-quic.png)
+
+On Ubuntu 24.04 under WSL 1, the corrected Linux production-entry test passed with and without an X11 display. The Xvfb run decoded a 1440 × 900 VP8 frame over authenticated QUIC to a same-machine LAN address. Both runs reached the TCP login challenge after the configured TCP DNS fixture answered A and AAAA queries. The hosted Ubuntu runner passed all seven address tests, including IPv6. The local IPv6 test returned `EINVAL` under WSL 1. [Linux production-entry fix](https://github.com/blueokanna/RustViewer/commit/2265e95547726831d43b8ce92ef61ae4645587fd) · [Hosted address tests](https://github.com/blueokanna/RustViewer/actions/runs/46657600151/job/142678156941)
+
+Ubuntu 24.04 WSL 1 中，修正后的 Linux 生产入口测试在有 X11 和无显示环境下均通过。Xvfb 测试通过同机 LAN 地址建立认证 QUIC 会话，解码了 1440 × 900 的 VP8 画面。两次测试均在配置的 TCP DNS 夹具应答 A 和 AAAA 查询后抵达 TCP 登录入口。GitHub 托管 Ubuntu 通过了全部 7 项地址库测试，包括 IPv6。本机 WSL 1 的 IPv6 测试返回 `EINVAL`。[Linux 生产入口修正](https://github.com/blueokanna/RustViewer/commit/2265e95547726831d43b8ce92ef61ae4645587fd) · [托管地址测试](https://github.com/blueokanna/RustViewer/actions/runs/46657600151/job/142678156941)
+
+GitHub’s Ubuntu 24.04 x64 runner built the Release bundle from `2265e95` after passing all seven QUIC address tests and the authenticated production session test. The downloaded archive matched the GitHub artifact digest. The 37-file bundle contains an x86-64 ELF executable, Rust core, Flutter engine and app library. The bundled `rustviewer-linux-x64.tar.gz` has SHA-256 `a994412e345c36c6aeab38c0ffff61f291a4a13a48ef2a8fef6665ef41e280ce`. [Linux CI](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/job/142690246708) · [Linux artifact](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/artifacts/15495674263)
+
+GitHub 的 Ubuntu 24.04 x64 runner 通过全部 7 项 QUIC 地址测试及生产会话认证测试后，使用 `2265e95` 生成了 Release 包。下载的归档通过 GitHub 工件摘要校验。包内 37 个文件中的可执行文件、Rust 核心、Flutter 引擎和应用库均为 x86-64 ELF。包内 `rustviewer-linux-x64.tar.gz` 的 SHA-256 为 `a994412e345c36c6aeab38c0ffff61f291a4a13a48ef2a8fef6665ef41e280ce`。[Linux CI](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/job/142690246708) · [Linux 工件](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/artifacts/15495674263)
+
+The local Linux x64 Release bundle from `2265e95` opened its main window and initialized Flutter FFI on Xvfb. The archive contains 37 files. Its native core matches the separately built Release library, and both the executable and core are x86-64 ELF with all dynamic library dependencies resolved on the test system. The SHA-256 for `rustviewer-linux-x64-wsl.tar.gz` is `06f2ddb11be12dcf17e2bdba0e045e5d9ef487c8e04fdbb7de72ffe04d8e230a`. A separate startup attempt in WSL 1 aborted with a Dart `munmap` error. [Linux screenshot](../res/screenshots/linux-home-en.png)
+
+本机使用 `2265e95` 构建的 Linux x64 Release 应用在 Xvfb 中打开主窗口并完成 Flutter FFI 初始化。归档含 37 个文件，原生核心与独立编译的 Release 库一致。可执行文件与核心均为 x86-64 ELF，测试系统可解析全部动态库依赖。`rustviewer-linux-x64-wsl.tar.gz` 的 SHA-256 为 `06f2ddb11be12dcf17e2bdba0e045e5d9ef487c8e04fdbb7de72ffe04d8e230a`。另一次 WSL 1 启动出现 Dart `munmap` 错误并中止。[Linux 截图](../res/screenshots/linux-home-en.png)
+
+The public Windows `v1.0.0+69` release used commit `8a17ea6`. Its four assets were downloaded and checked against their release digests, package report and file manifest. That release predates these public QUIC invitations. [Release](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Release workflow](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
+
+Windows 公开发行版 `v1.0.0+69` 使用提交 `8a17ea6`。发行后回下载了四项资产，对照发行摘要、打包报告和文件清单核验。该发行版早于本节的公网 QUIC 直连码更新。[发行版](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [发行工作流](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
 ## Current source layout
 

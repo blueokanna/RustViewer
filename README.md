@@ -21,6 +21,8 @@ Internet `RV2_` connections require a UDP-reachable receiver. If carrier-grade N
 
 RustViewer provides no hosted relay. Source builds default to empty rendezvous and ICE settings. Distributors can define `RUSTVIEWER_RENDEZVOUS_SERVER`, `RUSTVIEWER_RENDEZVOUS_KEY` and `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN` when compiling the core. Operators can also configure a TCP DNS resolver for direct TCP hostnames and supply their own STUN or TURN endpoints. [Network configuration](wiki/Home.md)
 
+An Android 17 ARM64 phone authenticated directly to Linux over Wi-Fi and rendered its moving desktop over QUIC. [Device test and screenshot](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
+
 ## Interface
 
 Light and dark themes use Material 3 color roles and Expressive control shapes. The share, context and session toolbar menus use inset state layers with rounded outer rows. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons. [Material 3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) · [Icon definitions](flutter/lib/common/viewer_symbols.dart) · [Android launcher resources](flutter/android/app/src/main/res)
@@ -33,13 +35,19 @@ The desktop title bar provides Home and Settings navigation. Settings uses a Mat
 
 These screenshots come from a local Windows x64 Release build running with an isolated test profile and no ID server configured. [Desktop verification](wiki/native-sources.md#desktop-navigation-and-device-id--桌面导航与设备-id)
 
+![Linux Home in the light theme on an Ubuntu Xvfb display](res/screenshots/linux-home-en.png)
+
+The Linux screenshot shows the x64 Release app running on Ubuntu 24.04 under WSL 1 with Xvfb. [QUIC verification](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
+
 Aurora schedules active springs on one Flutter ticker per isolate and preserves their position and velocity when the destination changes. Navigation uses shared progress for the moving indicator and selected icon states. The indicator stretches between the measured tab bounds. Mobile pages retain their state in separate repaint boundaries, and Flutter’s render flow composites their translation, scale and opacity. Dialog and menu transitions update opacity and transforms at the render-object level. Aurora respects reduced motion and mirrors directional transitions for right-to-left layouts. [Motion implementation](flutter/lib/common/viewer_motion.dart) · [Theme](flutter/lib/common/viewer_theme.dart)
 
 The archived Windows Profile benchmark scrolled a 1,000-device grid eight times at a viewport width of 408 logical pixels. Build-frame P95 was 23.94–28.60 ms for Expressive and 23.62–27.81 ms for the slim baseline. Resident memory after loading the grid was 226–229 MB and 215–222 MB, respectively. [Raw measurements and build hashes](wiki/windows-measurements.json)
 
 ## Build archives
 
-GitHub Release `v1.0.0+69` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `8a17ea6`. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
+The Windows x64 QUIC validation artifact includes an unsigned MSI, a portable executable, `SHA256SUMS` and a 38-file verification report. Android validation builds provide unsigned APKs for ARM64, ARMv7 and x86_64. [Windows validation artifact](https://github.com/blueokanna/RustViewer/actions/runs/46657712075/artifacts/15495462608) · [Android validation artifacts](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
+
+GitHub Release `v1.0.0+69` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `8a17ea6` before public QUIC invitations were added. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
 The Windows x64 toolbar build is archived locally as `1.0.0+68-direct-quic-toolbar-edges-360c1478`. The archive includes the unsigned MSI, portable executable, source snapshot and verification logs. Earlier Windows and Android ARM64, ARMv7 and x86_64 packages have separate records. [Windows toolbar build](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [Historical archives](wiki/native-sources.md#archived-packages--归档安装包)
 
@@ -47,7 +55,7 @@ The Windows x64 toolbar build is archived locally as `1.0.0+68-direct-quic-toolb
 
 RustViewer uses `tzcraft 0.1.2` for calendar time, `Instant` for elapsed time and Tokio for asynchronous deadlines. [Clock implementation](libs/hbb_common/src/clock.rs)
 
-`libp2p 0.57.1` runs identity-pinned QUIC v1 sessions, and `recurse-x 0.2.6` resolves direct TCP hostnames when a self-hosted DNS server is configured. Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded recording uploads. The Cargo lockfile contains 1,030 packages and excludes `reqwest`, `hyper`, `hyper-util` and `h2`. The shared WebSocket stack uses Tungstenite with live receive limits. [QUIC transport](libs/peer-address/src/direct.rs) · [DNS resolution](libs/peer-address/src/dns.rs) · [HTTP client](src/hbbs_http/http_client.rs) · [Session proxy](libs/hbb_common/src/proxy.rs) · [WebSocket transport](libs/hbb_common/src/websocket.rs)
+`libp2p 0.57.1` runs identity-pinned QUIC v1 sessions, and `recurse-x 0.2.6` resolves direct TCP hostnames when a self-hosted DNS server is configured. Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded recording uploads. The Cargo lockfile excludes `reqwest`, `hyper`, `hyper-util` and `h2`. The shared WebSocket stack uses Tungstenite with live receive limits. [QUIC transport](libs/peer-address/src/direct.rs) · [DNS resolution](libs/peer-address/src/dns.rs) · [HTTP client](src/hbbs_http/http_client.rs) · [Session proxy](libs/hbb_common/src/proxy.rs) · [WebSocket transport](libs/hbb_common/src/websocket.rs)
 
 In an archived Windows loopback HTTP comparison through the production FFI, each MSI core ran twice with 64 requests for a 16 KiB response per run. Request latency P95 was 18.12–22.81 ms for the `021ca8df…d986` build and 16.03–23.32 ms for the slim build. [Raw measurements and build hashes](wiki/windows-measurements.json)
 
