@@ -47,9 +47,11 @@ The archived Windows Profile benchmark scrolled a 1,000-device grid eight times 
 
 The Windows x64 QUIC validation artifact includes an unsigned MSI, a portable executable, `SHA256SUMS` and a 38-file verification report. The Linux x64 Release bundle was tested under Xvfb. Android validation builds provide unsigned APKs for ARM64, ARMv7 and x86_64. [Windows packages](https://github.com/blueokanna/RustViewer/actions/runs/46674882833/artifacts/15504989816) · [Linux bundle](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500427184) · [Android APKs](https://github.com/blueokanna/RustViewer/actions/runs/46666726315#artifacts) · [Build verification](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
 
-The macOS 12+ validation apps use ad-hoc signing. Both architectures passed the native QUIC address and authenticated session tests on macOS runners. [Apple Silicon app](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15503754381) · [Intel app](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15504912106)
+The macOS 12+ validation apps use ad-hoc signing. Both architectures passed the native QUIC address and authenticated session tests on macOS runners. The Apple Silicon app also loaded the bundled core and reported its version in CI. [Apple Silicon app](https://github.com/blueokanna/RustViewer/actions/runs/46673904300/artifacts/15510320236) · [Intel app](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15509012097)
 
 The iOS 15 ARM64 artifact contains the unsigned controller app. Installing a build on an iPhone or iPad requires Apple signing and provisioning. [iOS app artifact](https://github.com/blueokanna/RustViewer/actions/runs/46673904300/artifacts/15506315618) · [iOS build instructions](flutter/README.md)
+
+The hosted native matrix at `4ea8f22` passed all seven Linux, Android and Apple jobs. [Complete native build](https://github.com/blueokanna/RustViewer/actions/runs/46673016476)
 
 GitHub Release `v1.0.0+69` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `8a17ea6` before public QUIC invitations were added. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
