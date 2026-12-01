@@ -86,6 +86,17 @@ The hosted native matrix at `4ea8f22` passed all seven jobs in one run. It produ
 
 `4ea8f22` 的托管原生矩阵在同一轮通过全部七项任务，生成 Linux x64 应用包、Android ARM64、ARMv7 和 x86_64 APK、Apple Silicon 和 Intel macOS 应用，以及未签名的 iOS ARM64 应用。[完整原生 CI](https://github.com/blueokanna/RustViewer/actions/runs/46673016476)
 
+All seven downloaded artifact ZIPs from this run matched their GitHub SHA-256 digests. The Linux archive contains 37 files, with x86-64 ELF for the executable and main libraries. The three unsigned Android APKs passed integrity, ABI and 16 KiB alignment checks. The Apple archive checks are recorded below. [Native CI artifacts](https://github.com/blueokanna/RustViewer/actions/runs/46673016476#artifacts)
+
+这轮回下载的七个工件 ZIP 均匹配 GitHub 的 SHA-256 摘要。Linux 归档包含 37 个文件，可执行文件和主要动态库为 x86-64 ELF。三份未签名 Android APK 均通过完整性、ABI 和 16 KiB 对齐检查。Apple 应用包的检查结果见下文。[原生 CI 工件](https://github.com/blueokanna/RustViewer/actions/runs/46673016476#artifacts)
+
+| Linux and Android packages from `4ea8f22` · `4ea8f22` 的 Linux 与 Android 应用包 | SHA-256 |
+| --- | --- |
+| [`rustviewer-linux-x64.tar.gz`](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15503672310) | `9e10cf704c219a5c1b7ba0a926fe90f174bea3ca4519b861e7ee068d559d9174` |
+| [`app-arm64-v8a-release.apk`](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15503173009) | `720babeb11cc14d50f05dc2b48ff98200928efc30bb29efc9751d4be2e5d9aaf` |
+| [`app-armeabi-v7a-release.apk`](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15502159432) | `c2f00ace1ff07bc2db05b591273932272fe5e4af4f7c843bad6ab8203f5c6373` |
+| [`app-x86_64-release.apk`](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15503792490) | `2f293822e02fba050fd513b1ebb048453bc2541d5c4427efa46bede3332b9d65` |
+
 The local Android build packaged the Flutter interface and software-codec cores for ARM64, ARMv7 and x86_64. Each APK contained the four expected native libraries for its ABI. Locally test-signed copies passed APK integrity, v2/v3 signature and 16 KiB ZIP alignment checks. GitHub Actions also built all three APKs from `ce7c71d`. The three downloaded APKs passed ZIP integrity, ELF architecture and 16 KiB alignment checks and were confirmed unsigned. [Android build instructions](../flutter/README.md#f-droid-android-builds) · [Android CI artifacts](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
 
 本机 Android 构建将 Flutter 界面和软件编解码核心打包为 ARM64、ARMv7 和 x86_64 版本。每份 APK 的四个原生库均符合对应 ABI。使用本机测试证书签出的副本通过了 APK 完整性、v2/v3 签名及 16 KiB ZIP 对齐检查。GitHub Actions 也使用 `ce7c71d` 构建了三个 ABI 的 APK。三份回下载的 APK 均通过 ZIP 完整性、ELF 架构和 16 KiB 对齐检查，签名状态均为未签名。[Android 构建说明](../flutter/README.md#f-droid-android-builds) · [Android CI 工件](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
