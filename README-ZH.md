@@ -49,7 +49,7 @@ Windows x64 QUIC 验证工件包含未签名 MSI、便携 EXE、`SHA256SUMS` 和
 
 macOS 12 及以上的验证应用采用临时签名。两种架构均在 macOS runner 上通过原生 QUIC 地址和会话认证测试。[Apple Silicon 应用](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15503754381) · [Intel 应用](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15504912106)
 
-iOS 15 ARM64 工件包含未签名的控制端应用。安装到 iPhone 或 iPad 需要 Apple 签名及描述文件。[iOS 应用工件](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15505051052) · [iOS 构建说明](flutter/README.md)
+iOS 15 ARM64 工件包含未签名的控制端应用。安装到 iPhone 或 iPad 需要 Apple 签名及描述文件。[iOS 应用工件](https://github.com/blueokanna/RustViewer/actions/runs/46673904300/artifacts/15506315618) · [iOS 构建说明](flutter/README.md)
 
 GitHub 发行版 `v1.0.0+69` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自本轮添加公网 QUIC 直连码之前的 `8a17ea6`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 

@@ -49,7 +49,7 @@ The Windows x64 QUIC validation artifact includes an unsigned MSI, a portable ex
 
 The macOS 12+ validation apps use ad-hoc signing. Both architectures passed the native QUIC address and authenticated session tests on macOS runners. [Apple Silicon app](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15503754381) · [Intel app](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15504912106)
 
-The iOS 15 ARM64 artifact contains the unsigned controller app. Installing a build on an iPhone or iPad requires Apple signing and provisioning. [iOS app artifact](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15505051052) · [iOS build instructions](flutter/README.md)
+The iOS 15 ARM64 artifact contains the unsigned controller app. Installing a build on an iPhone or iPad requires Apple signing and provisioning. [iOS app artifact](https://github.com/blueokanna/RustViewer/actions/runs/46673904300/artifacts/15506315618) · [iOS build instructions](flutter/README.md)
 
 GitHub Release `v1.0.0+69` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `8a17ea6` before public QUIC invitations were added. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
