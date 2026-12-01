@@ -45,7 +45,9 @@ Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目
 
 ## 构建归档
 
-Windows x64 QUIC 验证工件包含未签名 MSI、便携 EXE、`SHA256SUMS` 和 38 项文件核验报告。Linux x64 Release 包已在 Xvfb 中验证启动。Android 验证构建提供 ARM64、ARMv7 和 x86_64 的未签名 APK。[Windows 安装包](https://github.com/blueokanna/RustViewer/actions/runs/46664972837/artifacts/15501550385) · [Linux 应用包](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500427184) · [Android APK](https://github.com/blueokanna/RustViewer/actions/runs/46666726315#artifacts) · [构建验证](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
+Windows x64 QUIC 验证工件包含未签名 MSI、便携 EXE、`SHA256SUMS` 和 38 项文件核验报告。Linux x64 Release 包已在 Xvfb 中验证启动。Android 验证构建提供 ARM64、ARMv7 和 x86_64 的未签名 APK。[Windows 安装包](https://github.com/blueokanna/RustViewer/actions/runs/46674882833/artifacts/15504989816) · [Linux 应用包](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500427184) · [Android APK](https://github.com/blueokanna/RustViewer/actions/runs/46666726315#artifacts) · [构建验证](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
+
+macOS 12 及以上的验证应用采用临时签名。两种架构均在 macOS runner 上通过原生 QUIC 地址和会话认证测试。[Apple Silicon 应用](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15503754381) · [Intel 应用](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15504912106)
 
 iOS 15 ARM64 工件包含未签名的控制端应用。安装到 iPhone 或 iPad 需要 Apple 签名及描述文件。[iOS 应用工件](https://github.com/blueokanna/RustViewer/actions/runs/46673016476/artifacts/15505051052) · [iOS 构建说明](flutter/README.md)
 
