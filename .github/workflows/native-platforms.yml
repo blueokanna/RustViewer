@@ -162,6 +162,8 @@ jobs:
               "$bundle/Contents/Frameworks/liblibrustviewer.dylib"; do
             test "$(xcrun lipo -archs "$executable")" = "$arch"
           done
+          xcrun otool -D "$bundle/Contents/Frameworks/liblibrustviewer.dylib" | grep -Fx '@rpath/liblibrustviewer.dylib'
+          xcrun otool -L "$bundle/Contents/MacOS/RustViewer" | grep -E '^[[:space:]]+@rpath/liblibrustviewer\.dylib[[:space:]]'
           codesign --force --sign - "$bundle/Contents/MacOS/service"
           codesign --force --sign - --options runtime --entitlements flutter/macos/Runner/Release.entitlements "$bundle"
           codesign --verify --deep --strict "$bundle"
