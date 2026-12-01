@@ -45,7 +45,7 @@ The archived Windows Profile benchmark scrolled a 1,000-device grid eight times 
 
 ## Build archives
 
-The Windows x64 QUIC validation artifact includes an unsigned MSI, a portable executable, `SHA256SUMS` and a 38-file verification report. Android validation builds provide unsigned APKs for ARM64, ARMv7 and x86_64. [Windows validation artifact](https://github.com/blueokanna/RustViewer/actions/runs/46657712075/artifacts/15495462608) · [Android validation artifacts](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
+The Windows x64 QUIC validation artifact includes an unsigned MSI, a portable executable, `SHA256SUMS` and a 38-file verification report. The Linux x64 Release bundle was tested under Xvfb. Android validation builds provide unsigned APKs for ARM64, ARMv7 and x86_64. [Windows packages](https://github.com/blueokanna/RustViewer/actions/runs/46664972837/artifacts/15501550385) · [Linux bundle](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500427184) · [Android APKs](https://github.com/blueokanna/RustViewer/actions/runs/46666726315#artifacts) · [Build verification](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
 
 GitHub Release `v1.0.0+69` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `8a17ea6` before public QUIC invitations were added. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 

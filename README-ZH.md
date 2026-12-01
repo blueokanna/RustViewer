@@ -45,7 +45,7 @@ Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目
 
 ## 构建归档
 
-Windows x64 QUIC 验证工件包含未签名 MSI、便携 EXE、`SHA256SUMS` 和 38 项文件核验报告。Android 验证构建提供 ARM64、ARMv7 和 x86_64 的未签名 APK。[Windows 验证工件](https://github.com/blueokanna/RustViewer/actions/runs/46657712075/artifacts/15495462608) · [Android 验证工件](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
+Windows x64 QUIC 验证工件包含未签名 MSI、便携 EXE、`SHA256SUMS` 和 38 项文件核验报告。Linux x64 Release 包已在 Xvfb 中验证启动。Android 验证构建提供 ARM64、ARMv7 和 x86_64 的未签名 APK。[Windows 安装包](https://github.com/blueokanna/RustViewer/actions/runs/46664972837/artifacts/15501550385) · [Linux 应用包](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500427184) · [Android APK](https://github.com/blueokanna/RustViewer/actions/runs/46666726315#artifacts) · [构建验证](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
 
 GitHub 发行版 `v1.0.0+69` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自本轮添加公网 QUIC 直连码之前的 `8a17ea6`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 

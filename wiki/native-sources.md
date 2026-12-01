@@ -60,6 +60,17 @@ GitHub 的 Windows 验证运行使用 `publish=false` 构建 `1ec9503`。解包 
 | `rustviewer-1.0.0-x64.msi` | `9424b20f655714d8425639971d0e28d8563608af3aaee2f7bdbbb580a560189d` |
 | `rustviewer-1.0.0-portable.exe` | `05e2978bf1d03956a6b2282248e1c0b455ef9efd2c582437434e0ccb28825bec` |
 
+The Windows validation build at `b38ab8b` also completed with `publish=false`. After downloading the artifact, both unsigned x64 packages matched the 38-file Release manifest, the executable extracted from the MSI reported `1.0.0`, and Windows reported both packages as unsigned. [Windows CI](https://github.com/blueokanna/RustViewer/actions/runs/46664972837) · [Windows packages](https://github.com/blueokanna/RustViewer/actions/runs/46664972837/artifacts/15501550385)
+
+`b38ab8b` 的 Windows 验证构建也使用 `publish=false` 完成。回下载后，两份 x64 包各自与 38 项 Release 文件清单一致，MSI 解包后的程序输出 `1.0.0`，Windows 签名检查显示两份包均未签名。[Windows CI](https://github.com/blueokanna/RustViewer/actions/runs/46664972837) · [Windows 安装包](https://github.com/blueokanna/RustViewer/actions/runs/46664972837/artifacts/15501550385)
+
+| Windows x64 file from `b38ab8b` · `b38ab8b` 的 Windows x64 文件 | SHA-256 |
+| --- | --- |
+| Artifact ZIP · 工件 ZIP | `f6983a4be986f1a74ce15de53eb7718233cbe6eaabdf7d7a996b477998625b57` |
+| `rustviewer-1.0.0-x64.msi` | `76daeb244878923bb5d2310c211f0ab88786d9646959c1acfc991c113f2cf0f7` |
+| `rustviewer-1.0.0-portable.exe` | `0fa8b752b267d61c0836da689ab1ee9e7bff788c701e9a771157b9a8d454e6b2` |
+| `package-verification.json` | `a869f6970ae4c28408b0082fb70b5348466dd1c2f6dc90b95f52fa41c3766448` |
+
 The local Android build packaged the Flutter interface and software-codec cores for ARM64, ARMv7 and x86_64. Each APK contained the four expected native libraries for its ABI. Locally test-signed copies passed APK integrity, v2/v3 signature and 16 KiB ZIP alignment checks. GitHub Actions also built all three APKs from `ce7c71d`. The three downloaded APKs passed ZIP integrity, ELF architecture and 16 KiB alignment checks and were confirmed unsigned. [Android build instructions](../flutter/README.md#f-droid-android-builds) · [Android CI artifacts](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
 
 本机 Android 构建将 Flutter 界面和软件编解码核心打包为 ARM64、ARMv7 和 x86_64 版本。每份 APK 的四个原生库均符合对应 ABI。使用本机测试证书签出的副本通过了 APK 完整性、v2/v3 签名及 16 KiB ZIP 对齐检查。GitHub Actions 也使用 `ce7c71d` 构建了三个 ABI 的 APK。三份回下载的 APK 均通过 ZIP 完整性、ELF 架构和 16 KiB 对齐检查，签名状态均为未签名。[Android 构建说明](../flutter/README.md#f-droid-android-builds) · [Android CI 工件](https://github.com/blueokanna/RustViewer/actions/runs/46658424708#artifacts)
@@ -69,6 +80,16 @@ The local Android build packaged the Flutter interface and software-codec cores 
 | [`arm64-v8a`](https://github.com/blueokanna/RustViewer/actions/runs/46658424708/artifacts/15495206737) | `504f5594dd1db99711e5b76eff24119e8e417a2546bb94e4e0b203236e270e36` |
 | [`armeabi-v7a`](https://github.com/blueokanna/RustViewer/actions/runs/46658424708/artifacts/15493984525) | `4622974359e6ed79c217d9f2416560d48853b1883a2a5f74517351624cf290ca` |
 | [`x86_64`](https://github.com/blueokanna/RustViewer/actions/runs/46658424708/artifacts/15495436627) | `ac7660ecab62a52e5f3d303ffe7c5419d924539c200f792315a9e9078aeea1c4` |
+
+All three Android jobs also succeeded at `7b298f0`. Each downloaded artifact ZIP matched GitHub's SHA-256 digest. The APKs passed integrity, architecture and 16 KiB alignment checks. Each contained the app, Flutter engine, C++ runtime and RustViewer core for its ABI. All three were unsigned. [Android CI](https://github.com/blueokanna/RustViewer/actions/runs/46666726315)
+
+`7b298f0` 的三个 Android 任务也均通过。回下载的工件 ZIP 均匹配 GitHub 的 SHA-256 摘要。APK 通过完整性、架构和 16 KiB 对齐检查，各自包含对应 ABI 的应用库、Flutter 引擎、C++ 运行库和 RustViewer 核心。三份 APK 均未签名。[Android CI](https://github.com/blueokanna/RustViewer/actions/runs/46666726315)
+
+| Android APK from `7b298f0` · `7b298f0` 的 Android 安装包 | SHA-256 |
+| --- | --- |
+| [`arm64-v8a`](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15499169328) | `844d05eb6039896d4cf9aae1f30e7d69775d4d75effc1f8fe6588996091813cd` |
+| [`armeabi-v7a`](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500382435) | `d13d86b4ab1c22a3a2e375c57ceac555e0dc1453b05019834275500d459d1e9d` |
+| [`x86_64`](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500356863) | `7e49e9dd89cf7dac9c4a1f7c4f3377c4acffad1533f1eb38b2bf3400e9c52935` |
 
 An Android 17 ARM64 phone installed the local test-signed APK, launched the Flutter UI and completed native FFI initialization. The phone used an `RV2_` address to connect over Wi-Fi to the Ubuntu 24.04 WSL 1 host on the same LAN. It reached the password challenge, authenticated, and rendered two distinct frames of a moving 1440 × 900 Xvfb desktop pattern. The host used an isolated profile with keyboard, clipboard and audio permissions disabled. The tested APK has SHA-256 `da9c3bd0092582ecb25e6c08d05e595502b1322ed24a0f3f107cfe77d01671e3`. [Android session screenshot](../res/screenshots/android-linux-quic.png)
 
@@ -81,6 +102,10 @@ Ubuntu 24.04 WSL 1 中，修正后的 Linux 生产入口测试在有 X11 和无�
 GitHub’s Ubuntu 24.04 x64 runner built the Release bundle from `2265e95` after passing all seven QUIC address tests and the authenticated production session test. The downloaded archive matched the GitHub artifact digest. The 37-file bundle contains an x86-64 ELF executable, Rust core, Flutter engine and app library. It opened its main window and initialized Flutter FFI under Xvfb in WSL 1. The bundled `rustviewer-linux-x64.tar.gz` has SHA-256 `a994412e345c36c6aeab38c0ffff61f291a4a13a48ef2a8fef6665ef41e280ce`. [Linux CI](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/job/142690246708) · [Linux artifact](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/artifacts/15495674263)
 
 GitHub 的 Ubuntu 24.04 x64 runner 通过全部 7 项 QUIC 地址测试及生产会话认证测试后，使用 `2265e95` 生成了 Release 包。下载的归档通过 GitHub 工件摘要校验。包内 37 个文件中的可执行文件、Rust 核心、Flutter 引擎和应用库均为 x86-64 ELF。该包在 WSL 1 的 Xvfb 中打开主窗口并完成 Flutter FFI 初始化。包内 `rustviewer-linux-x64.tar.gz` 的 SHA-256 为 `a994412e345c36c6aeab38c0ffff61f291a4a13a48ef2a8fef6665ef41e280ce`。[Linux CI](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/job/142690246708) · [Linux 工件](https://github.com/blueokanna/RustViewer/actions/runs/46661017288/artifacts/15495674263)
+
+The Linux x64 job at `7b298f0` passed the QUIC address and production-session tests. The downloaded 37-file bundle matched the GitHub artifact digest. Its executable, Rust core, Flutter engine and app library are x86-64 ELF. In WSL 1 under Xvfb, one run initialized Flutter FFI and then aborted on Dart's `munmap` error. A retry opened the main window, completed FFI initialization and stayed running through the eight-second startup check. The `rustviewer-linux-x64.tar.gz` SHA-256 is `7a284405c49394fcf2169919480aa08643e51f70494440eb2ca2df989a4c8309`. [Linux CI](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/job/142710602036) · [Linux bundle](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500427184)
+
+`7b298f0` 的 Linux x64 任务通过 QUIC 地址及生产会话测试。回下载的 37 文件包匹配 GitHub 工件摘要，可执行文件、Rust 核心、Flutter 引擎和应用库均为 x86-64 ELF。在 WSL 1 的 Xvfb 环境中，首次启动完成 Flutter FFI 初始化后因 Dart `munmap` 错误退出。重试打开主窗口、完成 FFI 初始化，并持续运行至 8 秒启动检查结束。`rustviewer-linux-x64.tar.gz` 的 SHA-256 为 `7a284405c49394fcf2169919480aa08643e51f70494440eb2ca2df989a4c8309`。[Linux CI](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/job/142710602036) · [Linux 应用包](https://github.com/blueokanna/RustViewer/actions/runs/46666726315/artifacts/15500427184)
 
 The local Linux x64 Release bundle from `2265e95` opened its main window and initialized Flutter FFI on Xvfb. The archive contains 37 files. Its native core matches the separately built Release library, and both the executable and core are x86-64 ELF with all dynamic library dependencies resolved on the test system. The SHA-256 for `rustviewer-linux-x64-wsl.tar.gz` is `06f2ddb11be12dcf17e2bdba0e045e5d9ef487c8e04fdbb7de72ffe04d8e230a`. A separate startup attempt in WSL 1 aborted with a Dart `munmap` error. [Linux screenshot](../res/screenshots/linux-home-en.png)
 
