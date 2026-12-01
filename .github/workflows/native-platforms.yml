@@ -168,8 +168,20 @@ jobs:
           xcrun otool -D "$bundle/Contents/Frameworks/liblibrustviewer.dylib" | grep -Fx '@rpath/liblibrustviewer.dylib'
           xcrun otool -L "$bundle/Contents/MacOS/RustViewer" | grep -E '^[[:space:]]+@rpath/liblibrustviewer\.dylib[[:space:]]'
           codesign --force --sign - "$bundle/Contents/MacOS/service"
-          codesign --force --sign - --options runtime --entitlements flutter/macos/Runner/Release.entitlements "$bundle"
+          # Ad-hoc signatures have no Team ID for hardened runtime library validation.
+          codesign --force --sign - --options 0x0 --entitlements flutter/macos/Runner/Release.entitlements "$bundle"
           codesign --verify --deep --strict "$bundle"
+          version=$(sed -n 's/^version: \([^+]*\)+.*/\1/p' flutter/pubspec.yaml)
+          python - "$bundle/Contents/MacOS/RustViewer" "$version" <<'PY'
+          import subprocess
+          import sys
+
+          executable, version = sys.argv[1:]
+          output = subprocess.check_output([executable, "--version"], text=True, timeout=45)
+          print(output, end="")
+          if version not in output.splitlines():
+              raise SystemExit(f"Expected the bundled Rust core to report {version}")
+          PY
           ditto -c -k --keepParent "$bundle" "rustviewer-macos-$ARTIFACT_ARCH.zip"
 
       - name: Build the unsigned iOS app
