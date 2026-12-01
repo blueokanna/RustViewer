@@ -65,6 +65,10 @@ fn link_vcpkg(mut path: PathBuf, name: &str) -> PathBuf {
         "cargo:rustc-link-lib=static={}",
         name.trim_start_matches("lib")
     );
+    if target_os == "ios" && name == "libyuv" {
+        // The iOS app force-loads the Rust staticlib, including libyuv's JPEG code.
+        println!("cargo:rustc-link-lib=static=jpeg");
+    }
     println!(
         "cargo:rustc-link-search={}",
         path.join("lib").to_str().unwrap()
@@ -234,7 +238,6 @@ fn main() {
     env::remove_var("CARGO_CFG_TARGET_FEATURE");
     env::set_var("CARGO_CFG_TARGET_FEATURE", "crt-static");
 
-    find_package("libyuv");
     gen_vcpkg_package("opus", "opus_ffi.h", "opus_ffi.rs", "^(opus_(encoder|decoder)_(create|destroy)|opus_(encode|decode)_float|opus_strerror|OPUS_APPLICATION_RESTRICTED_LOWDELAY)$");
     gen_vcpkg_package("libvpx", "vpx_ffi.h", "vpx_ffi.rs", "^[vV].*");
     gen_vcpkg_package("aom", "aom_ffi.h", "aom_ffi.rs", "^(aom|AOM|OBU|AV1).*");

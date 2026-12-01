@@ -77,7 +77,6 @@ jobs:
         env:
           TARGET_TRIPLET: ${{ matrix.triplet }}
           MACOSX_DEPLOYMENT_TARGET: '12.0'
-          IPHONEOS_DEPLOYMENT_TARGET: '15.0'
         run: |
           git init "$RUNNER_TEMP/vcpkg"
           git -C "$RUNNER_TEMP/vcpkg" fetch --depth 1 https://github.com/microsoft/vcpkg.git "$VCPKG_REVISION"
@@ -89,7 +88,11 @@ jobs:
           packages=(aom libvpx opus libyuv)
           # cargo expand runs against the host, including for the iOS build.
           for triplet in $(printf '%s\n' "$TARGET_TRIPLET" "$(uname -m | sed 's/x86_64/x64/')-osx" | sort -u); do
-            "$VCPKG_ROOT/vcpkg" install --classic --triplet "$triplet" "${packages[@]}" \
+            apple_env=(env -u IPHONEOS_DEPLOYMENT_TARGET)
+            if [[ "$triplet" == *-ios ]]; then
+              apple_env=(env -u MACOSX_DEPLOYMENT_TARGET IPHONEOS_DEPLOYMENT_TARGET=15.0)
+            fi
+            "${apple_env[@]}" "$VCPKG_ROOT/vcpkg" install --classic --triplet "$triplet" "${packages[@]}" \
               --overlay-ports="$PWD/res/vcpkg" --overlay-triplets="$PWD/res/vcpkg-triplets"
           done
           echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
@@ -176,6 +179,7 @@ jobs:
           bundle=flutter/build/ios/iphoneos/Runner.app
           if [[ ! -d "$bundle" ]]; then bundle=flutter/build/ios/iphoneos/RustViewer.app; fi
           executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")
+          test "$(xcrun lipo -archs "$bundle/$executable")" = arm64
           xcrun nm -gU "$bundle/$executable" | grep ' _session_get_rgba$'
           ditto -c -k --keepParent "$bundle" rustviewer-ios-arm64.zip
 

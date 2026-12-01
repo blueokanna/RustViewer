@@ -205,10 +205,14 @@ else()
         # Unset nasm and let AS do its job
         unset(AS_NASM)
     elseif(VCPKG_TARGET_IS_OSX)
+        # Clang can select the iOS platform for arm64 when both deployment variables are set.
+        unset(ENV{IPHONEOS_DEPLOYMENT_TARGET})
         if(VCPKG_TARGET_ARCHITECTURE STREQUAL "arm64")
             set(LIBVPX_TARGET "arm64-darwin20-gcc")
             if(DEFINED VCPKG_OSX_DEPLOYMENT_TARGET)
                 set(MAC_OSX_MIN_VERSION_CFLAGS --extra-cflags=-mmacosx-version-min=${VCPKG_OSX_DEPLOYMENT_TARGET} --extra-cxxflags=-mmacosx-version-min=${VCPKG_OSX_DEPLOYMENT_TARGET})
+            elseif(DEFINED ENV{MACOSX_DEPLOYMENT_TARGET})
+                set(MAC_OSX_MIN_VERSION_CFLAGS --extra-cflags=-mmacosx-version-min=$ENV{MACOSX_DEPLOYMENT_TARGET} --extra-cxxflags=-mmacosx-version-min=$ENV{MACOSX_DEPLOYMENT_TARGET})
             endif()
         else()
             set(LIBVPX_TARGET "${LIBVPX_TARGET_ARCH}-darwin17-gcc") # enable latest CPU instructions for best performance and less CPU usage on MacOS
