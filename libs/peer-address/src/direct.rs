@@ -345,11 +345,19 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     #[tokio::test]
-    async fn direct_session_authenticates_the_host_and_carries_bidirectional_data() -> io::Result<()>
-    {
+    async fn forwarded_ipv4_port_preserves_quic_peer_identity() -> io::Result<()> {
+        check_forwarded_port(std::net::Ipv4Addr::LOCALHOST.into()).await
+    }
+
+    #[tokio::test]
+    async fn forwarded_ipv6_port_preserves_quic_peer_identity() -> io::Result<()> {
+        check_forwarded_port(std::net::Ipv6Addr::LOCALHOST.into()).await
+    }
+
+    async fn check_forwarded_port(loopback: IpAddr) -> io::Result<()> {
         let mut seed = [7; 32];
         let mut listener = Listener::new(&mut seed)?;
-        listener.listen_on("127.0.0.1:0".parse().unwrap())?;
+        listener.listen_on(SocketAddr::new(loopback, 0))?;
         let socket = loop {
             if let SwarmEvent::NewListenAddr { address, .. } =
                 listener.swarm.select_next_some().await
@@ -375,10 +383,30 @@ mod tests {
         );
         assert!(Endpoint::parse(&format!("{}/p2p-circuit", endpoint.multiaddr())).is_none());
 
+        // Model an external UDP port on loopback while keeping the QUIC handshake end to end.
+        let forwarder = tokio::net::UdpSocket::bind((loopback, 0)).await?;
+        let external = forwarder.local_addr()?;
+        let advertised = Endpoint::new(external, peer).unwrap();
+        let invitation = crate::import(&advertised.multiaddr().to_string()).unwrap();
+        let forward = async move {
+            let mut client = None;
+            let mut packet = [0; 65_536];
+            loop {
+                let (size, source) = forwarder.recv_from(&mut packet).await?;
+                if source == socket {
+                    if let Some(client) = client {
+                        forwarder.send_to(&packet[..size], client).await?;
+                    }
+                } else {
+                    client = Some(source);
+                    forwarder.send_to(&packet[..size], socket).await?;
+                }
+            }
+        };
         let server = async move {
             let (mut stream, local, remote) = listener.accept().await?;
             assert_eq!(local, socket);
-            assert!(remote.ip().is_loopback());
+            assert_eq!(remote, external);
             let exchange = async move {
                 let mut data = [0; 5];
                 stream.read_exact(&mut data).await?;
@@ -399,6 +427,9 @@ mod tests {
                 Endpoint::new(socket, Keypair::generate_ed25519().public().to_peer_id()).unwrap();
             let error = connect(wrong, Duration::from_secs(3)).await.err().unwrap();
             assert_ne!(error.kind(), io::ErrorKind::TimedOut, "{error}");
+            let endpoint = Endpoint::parse(&invitation).unwrap();
+            assert_eq!(endpoint.socket_addr(), external);
+            assert_eq!(endpoint.peer_id(), peer);
             let mut stream = connect(endpoint, Duration::from_secs(3)).await?;
             stream.write_all(b"frame").await?;
             let mut data = [0; 3];
@@ -407,7 +438,10 @@ mod tests {
             Ok(())
         };
         tokio::time::timeout(Duration::from_secs(8), async {
-            tokio::try_join!(server, client)
+            tokio::select! {
+                result = async { tokio::try_join!(server, client) } => result.map(|_| ()),
+                result = forward => result,
+            }
         })
         .await??;
         Ok(())

@@ -1,5 +1,6 @@
 """Regenerate the RustViewer bridge with flutter_rust_bridge_codegen 2.13.0."""
 
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -7,6 +8,9 @@ import subprocess
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--rust-features')
+    args = parser.parse_args()
     flutter = Path(__file__).resolve().parent
     root = flutter.parent
     generator = shutil.which('flutter_rust_bridge_codegen')
@@ -21,14 +25,17 @@ def main():
         # FRB compares this path with a canonical Windows verbatim path.
         output = ('\\\\?\\UNC\\' + output[2:] if output.startswith('\\\\')
                   else '\\\\?\\' + output)
-    subprocess.run([
+    command = [
         generator, 'generate', '--rust-input', 'crate::flutter_ffi',
         '--rust-root', '.', '--rust-output', output, '--dart-root', 'flutter',
         '--dart-output', 'flutter/lib/native/bridge',
         '--dart-entrypoint-class-name', 'RustViewerCore', '--no-add-mod-to-lib',
         '--no-auto-upgrade-dependency', '--type-64bit-int', '--no-build-runner',
         '--no-dart-fix', '--stop-on-error',
-    ], cwd=root, check=True)
+    ]
+    if args.rust_features:
+        command.extend(['--rust-features', args.rust_features])
+    subprocess.run(command, cwd=root, check=True)
     subprocess.run([shutil.which('dart') or 'dart', 'run', 'build_runner', 'build',
                     '--delete-conflicting-outputs',
                     '--build-filter=lib/native/bridge/flutter_ffi.freezed.dart'],

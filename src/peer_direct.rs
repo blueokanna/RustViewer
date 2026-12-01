@@ -1,15 +1,25 @@
+#[cfg(not(target_os = "ios"))]
 use crate::server::{ConnectionMeta, ServerPtr};
 use hbb_common::{
-    config::{keys::OPTION_DIRECT_SERVER, option2bool, Config, CONNECT_TIMEOUT},
-    log, tcp, tokio, ResultType, Stream,
+    config::{Config, CONNECT_TIMEOUT},
+    tcp, ResultType, Stream,
 };
-use rustviewer_address::direct::{self, Endpoint, Listener, PeerId};
+#[cfg(not(target_os = "ios"))]
+use hbb_common::{
+    config::{keys::OPTION_DIRECT_SERVER, option2bool},
+    log, tokio,
+};
+use rustviewer_address::direct::{self, Endpoint};
+#[cfg(not(target_os = "ios"))]
+use rustviewer_address::direct::{Listener, PeerId};
+use std::{net::SocketAddr, time::Duration};
+#[cfg(not(target_os = "ios"))]
 use std::{
-    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
     sync::RwLock,
-    time::Duration,
 };
 
+#[cfg(not(target_os = "ios"))]
 struct BoundListener {
     port: u16,
     peer: PeerId,
@@ -17,10 +27,13 @@ struct BoundListener {
     ipv6: bool,
 }
 
+#[cfg(not(target_os = "ios"))]
 static BOUND_LISTENER: RwLock<Option<BoundListener>> = RwLock::new(None);
 
+#[cfg(not(target_os = "ios"))]
 struct PublishedListener;
 
+#[cfg(not(target_os = "ios"))]
 impl Drop for PublishedListener {
     fn drop(&mut self) {
         *BOUND_LISTENER.write().unwrap() = None;
@@ -57,6 +70,7 @@ pub(crate) async fn connect_tcp(target: String) -> ResultType<Stream> {
     Ok(Stream::Tcp(stream))
 }
 
+#[cfg(not(target_os = "ios"))]
 fn direct_port() -> Option<u16> {
     (option2bool(
         OPTION_DIRECT_SERVER,
@@ -67,6 +81,7 @@ fn direct_port() -> Option<u16> {
     .flatten()
 }
 
+#[cfg(not(target_os = "ios"))]
 pub(crate) fn shareable_addresses() -> Vec<String> {
     let (port, peer, ipv4, ipv6) = {
         let bound = BOUND_LISTENER.read().unwrap();
@@ -89,7 +104,7 @@ pub(crate) fn shareable_addresses() -> Vec<String> {
         .collect()
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "ios")))]
 fn active_ips() -> Vec<IpAddr> {
     default_net::get_interfaces()
         .into_iter()
@@ -175,6 +190,7 @@ fn active_ips() -> Vec<IpAddr> {
     addresses
 }
 
+#[cfg(not(target_os = "ios"))]
 fn listen(port: u16) -> ResultType<(Listener, PublishedListener)> {
     let (mut secret, public) = Config::get_key_pair();
     let listener = secret
@@ -203,6 +219,7 @@ fn listen(port: u16) -> ResultType<(Listener, PublishedListener)> {
     Ok((listener, PublishedListener))
 }
 
+#[cfg(not(target_os = "ios"))]
 pub(crate) async fn serve(server: ServerPtr) {
     let mut retry = tokio::time::interval(Duration::from_secs(1));
     loop {
@@ -246,7 +263,11 @@ pub(crate) async fn serve(server: ServerPtr) {
     }
 }
 
-#[cfg(all(test, feature = "flutter", target_os = "windows"))]
+#[cfg(all(
+    test,
+    feature = "flutter",
+    any(target_os = "windows", target_os = "linux", target_os = "macos")
+))]
 mod tests {
     use super::*;
     use crate::{

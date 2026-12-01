@@ -174,6 +174,8 @@ lazy_static::lazy_static! {
 }
 
 const PUBLIC_SERVER: &str = "public";
+const ID_SERVER_REQUIRED: &str =
+    "Device ID requires an ID/Relay Server. Paste a QUIC address for a direct connection.";
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn get_key_state(key: enigo::Key) -> bool {
@@ -397,7 +399,7 @@ impl Client {
         } else {
             if other_server == PUBLIC_SERVER {
                 let Some(host) = config::DEFAULT_RENDEZVOUS.filter(|host| !host.is_empty() && !config::RS_PUB_KEY.is_empty()) else {
-                    bail!("Configure an ID/Relay Server and its public key");
+                    bail!(ID_SERVER_REQUIRED);
                 };
                 (check_port(host, RENDEZVOUS_PORT), Vec::new(), true)
             } else {
@@ -406,7 +408,7 @@ impl Client {
         };
 
         if rendezvous_server.is_empty() {
-            bail!("Configure an ID/Relay Server and its public key");
+            bail!(ID_SERVER_REQUIRED);
         }
 
         // Same relay gate as the v6 socket below: under any forced relay the v6 punch cannot

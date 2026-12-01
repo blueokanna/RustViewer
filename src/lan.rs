@@ -1,8 +1,8 @@
 #[cfg(not(target_os = "ios"))]
+use hbb_common::config::Config;
 use hbb_common::{
     ResultType, allow_err,
     anyhow::bail,
-    config::Config,
     config::{self, RENDEZVOUS_PORT},
     log,
     protobuf::Message as _,
@@ -83,6 +83,7 @@ pub async fn discover() -> ResultType<()> {
     Ok(())
 }
 
+#[cfg(not(target_os = "ios"))]
 pub fn send_wol(id: String) {
     let interfaces = default_net::get_interfaces();
     for peer in &config::LanPeers::load().peers {

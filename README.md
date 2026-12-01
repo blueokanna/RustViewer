@@ -8,11 +8,16 @@ RustViewer is a remote desktop application with a Rust session core and a Flutte
 
 ## Connect two devices
 
-1. For direct QUIC on a LAN, enable **Direct IP access** on the receiving device and allow UDP on the configured port. Open its share menu and select **Direct IP Access · QUIC**. Paste the shared address into the connection field on the controlling device and authenticate. The address pins the receiver’s cryptographic identity and is stored as `RV2_…`.
-2. For direct TCP access, enable the same setting and enter the receiver’s reachable host and port or its TCP Multiaddr, for example `/ip4/192.0.2.10/tcp/21118`.
-3. For an ID-based connection, open **ID/Relay Server** on both devices and configure your rendezvous server and its public key. Enter the remote device ID or import its `RV1:` invitation, then authenticate. **Connect via relay** explicitly requests your configured relay.
+1. For direct QUIC on a LAN, select **Enable direct IP access** on the receiving device and allow UDP on the configured port. Open its share menu and select **Direct IP access · QUIC**. Paste the shared address into the connection field on the controlling device and authenticate. The address pins the receiver’s cryptographic identity and is stored as `RV2_…`.
+2. For direct QUIC over the Internet, enable the same setting on the receiver. Use a reachable public IPv4 or IPv6 address. If the receiver is behind an IPv4 router, forward an external UDP port to its direct-access port. On the receiver, choose **Share public QUIC address** and enter the public IP and external UDP port. Send the resulting `RV2_…` code to the controlling device. libp2p QUIC connects without a rendezvous server or relay.
+3. For direct TCP access, enable the same setting and enter the receiver’s reachable host and port or its TCP Multiaddr, for example `/ip4/192.0.2.10/tcp/21118`.
+4. For an ID-based connection, open **ID/Relay Server** on both devices and configure your rendezvous server and its public key. Enter the remote device ID or import its `RV1:` invitation, then authenticate. **Connect via relay** explicitly requests your configured relay.
 
-A device ID or `RV1:` invitation lets someone request a connection when the configured server can locate the device. The receiving device applies its password and local approval settings before granting access. Spaces in the displayed ID are for readability. The copy button copies the ID without spaces.
+The receiving device applies its password and local approval settings to every connection path. Spaces in the displayed ID are for readability. The copy button copies the ID without spaces.
+
+Windows, macOS, Linux and Android can act as either peer for `RV2_` sessions. On an Android receiver, turn on **Direct IP access** in **Settings → Share screen**, then start screen sharing before copying the QUIC address. On iPhone and iPad, paste the invitation on the **Connection** page and allow **Local Network** access for LAN sessions. iOS supports the controlling role.
+
+Internet `RV2_` connections require a UDP-reachable receiver. If carrier-grade NAT blocks incoming IPv4, use a reachable IPv6 address and allow the UDP port through the receiver’s firewall.
 
 RustViewer provides no hosted relay. Source builds default to empty rendezvous and ICE settings. Distributors can define `RUSTVIEWER_RENDEZVOUS_SERVER`, `RUSTVIEWER_RENDEZVOUS_KEY` and `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN` when compiling the core. Operators can also configure a TCP DNS resolver for direct TCP hostnames and supply their own STUN or TURN endpoints. [Network configuration](wiki/Home.md)
 
@@ -34,7 +39,7 @@ The archived Windows Profile benchmark scrolled a 1,000-device grid eight times 
 
 ## Build archives
 
-GitHub Release `v1.0.0+68` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `c108382`. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
+GitHub Release `v1.0.0+69` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `8a17ea6`. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
 The Windows x64 toolbar build is archived locally as `1.0.0+68-direct-quic-toolbar-edges-360c1478`. The archive includes the unsigned MSI, portable executable, source snapshot and verification logs. Earlier Windows and Android ARM64, ARMv7 and x86_64 packages have separate records. [Windows toolbar build](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [Historical archives](wiki/native-sources.md#archived-packages--归档安装包)
 
@@ -72,6 +77,8 @@ Pop-Location
 ```
 
 Launch `flutter/build/windows/x64/runner/Debug/rustviewer.exe` with the DLLs and `data` directory alongside it. Use `--release` to build the `runner/Release` bundle. The Windows Flutter build compiles the Rust core and virtual display library. Android uses separate native build and packaging steps. [Android build instructions](flutter/README.md#f-droid-android-builds)
+
+The native platforms workflow defines a Linux x64 bundle, separate Intel and Apple silicon apps for macOS 12 and later, an unsigned ARM64 app for iOS 15 and later, and unsigned Android APKs for ARM64, ARMv7 and x86_64. Installing the iOS build on a device requires Apple signing and a provisioning profile. [Build workflow](.github/workflows/native-platforms.yml) · [Flutter build instructions](flutter/README.md)
 
 ## Verification
 

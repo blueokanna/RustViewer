@@ -23,6 +23,9 @@ case "$abi" in
     x86_64)      platform=android-x64; rust_target=x86_64-linux-android; ndk_target=$rust_target; features=flutter ;;
     *) echo "Flutter 3.47.9 supports APKs for arm64-v8a, armeabi-v7a and x86_64. Requested: $abi" >&2; exit 2 ;;
 esac
+if [[ ${RUSTVIEWER_ANDROID_SOFTWARE_CODECS:-0} == 1 ]]; then
+    features=flutter
+fi
 
 cd "$(dirname "$0")/.."
 ndk_version=28.2.13676358

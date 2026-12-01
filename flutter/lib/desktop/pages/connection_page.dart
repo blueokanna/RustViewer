@@ -460,7 +460,9 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                               ),
                               hintText: _idInputFocused.value
                                   ? null
-                                  : translate('Enter Remote ID'),
+                                  : translate(isWeb
+                                      ? 'Enter Remote ID'
+                                      : 'Enter remote ID or address'),
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 15, vertical: 13)),
                           controller: fieldTextEditingController,

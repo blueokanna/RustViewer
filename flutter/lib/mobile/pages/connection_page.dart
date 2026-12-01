@@ -1,7 +1,6 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common/formatter/id_formatter.dart';
@@ -232,8 +231,8 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         style: Theme.of(context).textTheme.titleLarge,
                         decoration: InputDecoration(
                           filled: false,
-                          labelText: translate('Remote ID'),
-                          // hintText: 'Enter your remote ID',
+                          labelText: translate(
+                              isWeb ? 'Remote ID' : 'Enter remote ID or address'),
                           border: InputBorder.none,
                           helperStyle: const TextStyle(
                             fontWeight: FontWeight.bold,

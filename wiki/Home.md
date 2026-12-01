@@ -4,21 +4,23 @@
 
 ## Windows x64 downloads
 
-RustViewer `v1.0.0+68` is available for Windows x64. Choose the MSI for installation or the portable EXE to run without installation. Both packages are unsigned. GitHub Actions ran Rust and Flutter tests and checked both payloads against the same Release bundle. `SHA256SUMS` and `package-verification.json` record the release hashes and build commit. [Download](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68) · [Build and publish run](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
+RustViewer `v1.0.0+69` is available for Windows x64. Choose the MSI for installation or the portable EXE to run without installation. Both packages are unsigned. GitHub Actions ran Rust and Flutter tests and checked both payloads against the same Release bundle. `SHA256SUMS` and `package-verification.json` record the release hashes and build commit. [Download](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Build and publish run](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
 ## Connect two devices
 
 ### Direct address
 
-Enable **Direct IP access** on the receiving device and allow UDP traffic on its direct-access port. From the share menu, select **Direct IP Access · QUIC** and choose an address reachable from the controlling device. Paste the address into the controlling device’s connection field and authenticate. The address carries the receiver’s Ed25519 peer identity. Exchange it over a trusted channel.
+Select **Enable direct IP access** on the receiving device and allow UDP traffic on its direct-access port. From the share menu, select **Direct IP access · QUIC** and choose an address reachable from the controlling device. Paste the address into the controlling device’s connection field and authenticate. The address carries the receiver’s Ed25519 peer identity. Exchange it over a trusted channel.
+
+For an Internet connection, select **Share public QUIC address** on the receiving device. Enter its reachable public IP and UDP port. If a router forwards UDP to the receiver, enter the router’s public IP and the external port. Share the copied `RV2_…` code with the controlling device. libp2p QUIC connects to that endpoint without a rendezvous server or relay. When a NAT or firewall prevents inbound UDP and no reachable address is available, a self-hosted rendezvous or relay can provide another route.
 
 The port defaults to `21118` and is shared by the UDP/QUIC and TCP listeners. Stopping the receiving service disables both listeners. Disabling UDP also disables QUIC. Explicit QUIC addresses require direct reachability and a connection without a configured proxy or forced relay. For TCP, enter the receiver’s reachable host and port or a Multiaddr such as `/ip4/192.0.2.10/tcp/21118`.
+
+Windows, macOS, Linux and Android support both session roles. Start screen sharing before copying an Android receiver’s QUIC address. iPhone and iPad support the controlling role and request Local Network access for LAN sessions.
 
 ### Device ID and self-hosted relay
 
 Open **ID/Relay Server** on both devices and enter the address of your rendezvous server and its public key from `id_ed25519.pub`. A distributor can supply these defaults at build time. Enter the remote ID or paste its `RV1:` invitation, choose **Connect**, and authenticate. The client can fall back to the configured relay when a direct path fails. **Connect via relay** requests that route explicitly. RustViewer provides no hosted relay.
-
-To use native QUIC, connect with the address from **Direct IP Access · QUIC**. Device-ID and `RV1:` connections use the configured rendezvous service to negotiate their transport.
 
 When the rendezvous server can find a device by its ID, someone who knows that ID can request a session. The receiving device applies its approval and password policy before granting access. On Windows the app uses the running service’s ID when available and otherwise reads the local profile. The Home and About pages display the same grouped ID, and copying it omits the spaces. [Verification](native-sources.md#desktop-navigation-and-device-id--桌面导航与设备-id)
 

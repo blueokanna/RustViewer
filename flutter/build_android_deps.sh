@@ -55,9 +55,17 @@ echo "INFO: Building and install vcpkg dependencies for Android ${ANDROID_ABI} .
 
 pushd "${SCRIPTDIR}/.."
 
-"${VCPKG_ROOT}/vcpkg" install \
-	--triplet "${VCPKG_TARGET}" \
-	--x-install-root="${VCPKG_ROOT}/installed"
+if [[ ${RUSTVIEWER_ANDROID_SOFTWARE_CODECS:-0} == 1 ]]; then
+	"${VCPKG_ROOT}/vcpkg" install --classic \
+		--triplet "${VCPKG_TARGET}" \
+		--x-install-root="${VCPKG_ROOT}/installed" \
+		--overlay-ports="$PWD/res/vcpkg" --overlay-triplets="$PWD/res/vcpkg-triplets" \
+		aom cpu-features libjpeg-turbo libvpx libyuv opus
+else
+	"${VCPKG_ROOT}/vcpkg" install \
+		--triplet "${VCPKG_TARGET}" \
+		--x-install-root="${VCPKG_ROOT}/installed"
+fi
 
 popd
 

@@ -8,11 +8,16 @@ RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应
 
 ## 连接两台设备
 
-1. 在局域网内通过 QUIC 直连时，在受控设备上启用 **直接 IP 访问**，并放行所配置端口的 UDP 流量。从分享菜单选择 **直接 IP 访问 · QUIC**，将共享地址粘贴到控制端的连接输入框并完成认证。地址绑定受控端的加密身份，并以 `RV2_…` 形式保存。
-2. 使用 TCP 地址直连时，启用同一设置，输入受控端可达的主机和端口，或输入其 TCP Multiaddr，例如 `/ip4/192.0.2.10/tcp/21118`。
-3. 使用设备 ID 连接时，在两台设备的 **ID/中继服务器** 设置中填写会合服务器地址及公钥。输入远端设备 ID 或导入 `RV1:` 邀请，再完成认证。**通过中继连接** 会主动请求已配置的中继。
+1. 在局域网内通过 QUIC 直连时，在受控设备上勾选 **允许 IP 直接访问**，并放行所配置端口的 UDP 流量。从分享菜单选择 **IP 直接访问 · QUIC**，将共享地址粘贴到控制端的连接输入框并完成认证。地址绑定受控端的加密身份，并以 `RV2_…` 形式保存。
+2. 在互联网上通过 QUIC 直连时，先在受控端启用同一设置，并使用可达的公网 IPv4 或 IPv6 地址。若受控端在 IPv4 路由器后，将外部 UDP 端口转发到受控端的直连端口。在受控端选择 **分享公网 QUIC 地址**，填写公网 IP 和外部 UDP 端口，再把生成的 `RV2_…` 直连码发给控制端。libp2p QUIC 全程无需会合或中继服务器。
+3. 使用 TCP 地址直连时，启用同一设置，输入受控端可达的主机和端口，或输入其 TCP Multiaddr，例如 `/ip4/192.0.2.10/tcp/21118`。
+4. 使用设备 ID 连接时，在两台设备的 **ID/中继服务器** 设置中填写会合服务器地址及公钥。输入远端设备 ID 或导入 `RV1:` 邀请，再完成认证。**通过中继连接** 会主动请求已配置的中继。
 
-配置的服务器能找到设备时，持有设备 ID 或 `RV1:` 邀请的人可以发起连接请求。受控设备在授予访问权限前会执行自身的密码和本机批准策略。显示的设备 ID 按空格分组，复制按钮会复制无空格的原始 ID。
+无论使用哪种连接方式，受控设备都按自身的密码和本机批准设置授予访问权限。显示的设备 ID 按空格分组，复制按钮会复制无空格的原始 ID。
+
+Windows、macOS、Linux 和 Android 都可作为 `RV2_` 会话的控制端或受控端。Android 作为受控端时，在「设置 → 共享屏幕」启用「IP 直接访问」，启动屏幕共享后再复制 QUIC 地址。iPhone 和 iPad 支持作为控制端，在「连接」页粘贴直连码，并为局域网会话授予「本地网络」权限。
+
+公网 `RV2_` 直连要求控制端能向受控端发送 UDP。如果运营商级 NAT 阻止 IPv4 入站连接，可以使用可达的 IPv6 地址，并在受控端防火墙放行 UDP 端口。
 
 RustViewer 不提供托管中继。源码构建默认不配置会合服务器与 ICE 服务。发行方可在编译核心时设置 `RUSTVIEWER_RENDEZVOUS_SERVER`、`RUSTVIEWER_RENDEZVOUS_KEY` 和 `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN`。部署方可为 TCP 直连域名指定 TCP DNS 解析器，并配置自己的 STUN 或 TURN 地址。[网络配置](wiki/Home-ZH.md)
 
@@ -34,7 +39,7 @@ Aurora 在每个 Flutter isolate 内使用一个 ticker 调度活动弹簧，目
 
 ## 构建归档
 
-GitHub 发行版 `v1.0.0+68` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自 `c108382`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B68) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
+GitHub 发行版 `v1.0.0+69` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自 `8a17ea6`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
 
 Windows x64 工具栏版的本地归档为 `1.0.0+68-direct-quic-toolbar-edges-360c1478`，包含未签名 MSI、便携版、源码快照和验证日志。早期 Windows 包及 Android ARM64、ARMv7、x86_64 APK 有各自的记录。[Windows 工具栏版](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [历史归档](wiki/native-sources.md#archived-packages--归档安装包)
 
@@ -72,6 +77,8 @@ Pop-Location
 ```
 
 运行 `flutter/build/windows/x64/runner/Debug/rustviewer.exe` 时，需保留同目录下的 DLL 和 `data` 目录。使用 `--release` 可构建 `runner/Release` 发行包。Windows Flutter 构建会编译 Rust 核心与虚拟显示库。Android 使用单独的原生编译与打包步骤。[Android 构建说明](flutter/README.md#f-droid-android-builds)
+
+多平台工作流配置了 Linux x64 应用包、支持 macOS 12 及以上的 Intel 和 Apple 芯片应用、支持 iOS 15 及以上的未签名 ARM64 应用，以及未签名的 Android ARM64、ARMv7 和 x86_64 APK。iOS 应用需要 Apple 签名及描述文件才能安装到真机。[多平台构建工作流](.github/workflows/native-platforms.yml) · [Flutter 构建说明](flutter/README.md)
 
 ## 验证
 

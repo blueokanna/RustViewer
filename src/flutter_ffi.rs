@@ -1635,7 +1635,9 @@ pub fn main_import_peer_address(address: String) -> String {
 }
 
 pub fn main_get_direct_quic_addresses() -> String {
-    #[cfg(any(target_os = "android", target_os = "ios"))]
+    #[cfg(target_os = "ios")]
+    return String::new();
+    #[cfg(target_os = "android")]
     return crate::peer_direct::shareable_addresses().join("\n");
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     return crate::ipc::get_config("direct-quic-addresses")

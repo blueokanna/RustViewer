@@ -1,0 +1,223 @@
+name: Linux, Android and Apple builds
+
+on:
+  push:
+    branches: [main, p2p-platform-validation]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: '1.99.1'
+  FLUTTER_VERSION: '3.47.9'
+  FLUTTER_REVISION: c197ca5199e9ee5661e865596c9c07294dfab51c
+  VCPKG_REVISION: 9e593bb18ea69cc5095e012465dcd675a822ed0d
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  desktop-and-ios:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux, runner: ubuntu-24.04, arch: x64 }
+          - { platform: macos, runner: macos-15, arch: arm64, triplet: arm64-osx }
+          - { platform: macos, runner: macos-15-intel, arch: x64, triplet: x64-osx }
+          - { platform: ios, runner: macos-15, arch: arm64, triplet: arm64-ios }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Linux libraries
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev ninja-build pkg-config \
+            libgtk-3-dev libayatana-appindicator3-dev libdbus-1-dev libpulse-dev \
+            libasound2-dev libxdo-dev libxcb-randr0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev libxfixes-dev libwayland-dev wayland-protocols \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libaom-dev libvpx-dev libopus-dev libyuv-dev libssl-dev
+          # Ubuntu's libyuv-dev supplies headers and a library without a .pc file.
+          if ! pkg-config --exists libyuv; then
+            mkdir -p "$RUNNER_TEMP/pkgconfig"
+            cat > "$RUNNER_TEMP/pkgconfig/libyuv.pc" <<'EOF'
+          Name: libyuv
+          Description: Ubuntu libyuv development library
+          Version: 0
+          Libs: -lyuv
+          Cflags:
+          EOF
+            echo "PKG_CONFIG_PATH=$RUNNER_TEMP/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cache Apple codec packages
+        if: runner.os == 'macOS'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: apple-${{ matrix.triplet }}-${{ env.VCPKG_REVISION }}-${{ hashFiles('res/vcpkg/**', 'res/vcpkg-triplets/**') }}
+
+      - name: Install Apple codec packages
+        if: runner.os == 'macOS'
+        env:
+          TARGET_TRIPLET: ${{ matrix.triplet }}
+          MACOSX_DEPLOYMENT_TARGET: '12.0'
+          IPHONEOS_DEPLOYMENT_TARGET: '15.0'
+        run: |
+          git init "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" fetch --depth 1 https://github.com/microsoft/vcpkg.git "$VCPKG_REVISION"
+          git -C "$RUNNER_TEMP/vcpkg" checkout --detach FETCH_HEAD
+          export VCPKG_ROOT="$RUNNER_TEMP/vcpkg"
+          export VCPKG_DEFAULT_BINARY_CACHE="$RUNNER_TEMP/vcpkg-cache"
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          packages=(aom libvpx opus libyuv)
+          # cargo expand runs against the host, including for the iOS build.
+          for triplet in $(printf '%s\n' "$TARGET_TRIPLET" "$(uname -m | sed 's/x86_64/x64/')-osx" | sort -u); do
+            "$VCPKG_ROOT/vcpkg" install --classic --triplet "$triplet" "${packages[@]}" \
+              --overlay-ports="$PWD/res/vcpkg" --overlay-triplets="$PWD/res/vcpkg-triplets"
+          done
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          echo "VCPKG_INSTALLED_ROOT=$VCPKG_ROOT/installed" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib" >> "$GITHUB_ENV"
+          echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET" >> "$GITHUB_ENV"
+
+      - name: Install Rust and Flutter
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt
+          rustup override set "$RUST_VERSION"
+          if [[ "$PLATFORM" == ios ]]; then
+            rustup target add aarch64-apple-ios
+          fi
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          cargo install --locked flutter_rust_bridge_codegen --version 2.13.0
+          cargo install --locked cargo-expand --version 1.0.127
+
+      - name: Generate the Flutter bridge
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          flutter config --no-analytics
+          flutter precache "--$PLATFORM"
+          (cd flutter && flutter pub get --enforce-lockfile)
+          if [[ "$PLATFORM" == linux ]]; then
+            python flutter/generate_bridge.py --rust-features linux-pkg-config
+          else
+            python flutter/generate_bridge.py
+          fi
+          git diff --exit-code -- Cargo.lock flutter/pubspec.lock
+
+      - name: Test native QUIC and authenticated sessions
+        if: matrix.platform != 'ios'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          CARGO_PROFILE_TEST_DEBUG: '0'
+        run: |
+          cargo test --locked -p rustviewer-address --lib
+          features=flutter
+          if [[ "$PLATFORM" == linux ]]; then features+=,linux-pkg-config; fi
+          cargo test --locked -p rustviewer --lib --features "$features" \
+            peer_direct::tests::authenticated_lan_session_uses_production_entrypoints -- --exact --nocapture
+
+      - name: Build the Linux x64 bundle
+        if: matrix.platform == 'linux'
+        run: |
+          cargo build --locked --release --lib -p rustviewer --features flutter,linux-pkg-config
+          (cd flutter && flutter build linux --release --no-pub)
+          bundle=flutter/build/linux/x64/release/bundle
+          test -x "$bundle/rustviewer"
+          test -f "$bundle/lib/librustviewer.so"
+          tar -czf rustviewer-linux-x64.tar.gz -C "$bundle" .
+
+      - name: Build the macOS app
+        if: matrix.platform == 'macos'
+        env:
+          ARTIFACT_ARCH: ${{ matrix.arch }}
+        run: |
+          cargo build --locked --release -p rustviewer --lib --bin service --features flutter
+          arch=$(uname -m)
+          (cd flutter && FLUTTER_XCODE_ARCHS="$arch" FLUTTER_XCODE_ONLY_ACTIVE_ARCH=YES flutter build macos --release --no-pub)
+          bundle=flutter/build/macos/Build/Products/Release/RustViewer.app
+          install -m 755 target/release/service "$bundle/Contents/MacOS/service"
+          for executable in "$bundle/Contents/MacOS/RustViewer" "$bundle/Contents/MacOS/service" \
+              "$bundle/Contents/Frameworks/liblibrustviewer.dylib"; do
+            test "$(xcrun lipo -archs "$executable")" = "$arch"
+          done
+          codesign --force --sign - "$bundle/Contents/MacOS/service"
+          codesign --force --sign - --options runtime --entitlements flutter/macos/Runner/Release.entitlements "$bundle"
+          codesign --verify --deep --strict "$bundle"
+          ditto -c -k --keepParent "$bundle" "rustviewer-macos-$ARTIFACT_ARCH.zip"
+
+      - name: Build the unsigned iOS app
+        if: matrix.platform == 'ios'
+        run: |
+          bash flutter/build_ios.sh --no-codesign
+          bundle=flutter/build/ios/iphoneos/Runner.app
+          if [[ ! -d "$bundle" ]]; then bundle=flutter/build/ios/iphoneos/RustViewer.app; fi
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")
+          xcrun nm -gU "$bundle/$executable" | grep ' _session_get_rgba$'
+          ditto -c -k --keepParent "$bundle" rustviewer-ios-arm64.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rustviewer-${{ matrix.platform }}-${{ matrix.arch }}
+          path: rustviewer-${{ matrix.platform }}-${{ matrix.arch }}.*
+          if-no-files-found: error
+          compression-level: 0
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install Android build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev ninja-build nasm yasm
+
+      - name: Cache Android codec packages
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: android-${{ matrix.abi }}-${{ env.VCPKG_REVISION }}-${{ hashFiles('res/vcpkg/**', 'res/vcpkg-triplets/**') }}
+
+      - name: Build the Android Release APK
+        env:
+          ABI: ${{ matrix.abi }}
+          RUSTVIEWER_ANDROID_SOFTWARE_CODECS: '1'
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}/vcpkg-cache
+        run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          version=$(sed -n 's/^version: \([^+]*\)+.*/\1/p' flutter/pubspec.yaml)
+          code=$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' flutter/pubspec.yaml)
+          bash flutter/build_fdroid.sh "$version" "$code" "$ABI" prebuild
+          bash flutter/build_fdroid.sh "$version" "$code" "$ABI" build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rustviewer-android-${{ matrix.abi }}-unsigned
+          path: flutter/build/app/outputs/flutter-apk/app-${{ matrix.abi }}-release.apk
+          if-no-files-found: error
+          compression-level: 0

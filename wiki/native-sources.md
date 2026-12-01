@@ -30,6 +30,20 @@ The GitHub-hosted Windows runs and public release have their own inputs. The pus
 
 GitHub 托管的 Windows 运行和公开发行版各有独立的构建输入。`94c2e1e` 和 `a899437` 的 push 运行各对应其提交。公开版 `v1.0.0+68` 的安装包构建自 `c108382`。[标题栏与设备 ID 的 push 运行](https://github.com/blueokanna/RustViewer/actions/runs/46275051063) · [前次 push 运行](https://github.com/blueokanna/RustViewer/actions/runs/46264718785) · [公开发行构建](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
 
+## Public QUIC invitations · 公网 QUIC 直连码
+
+The local Windows x64 Release build passed 128 Flutter tests. The public address dialog test covers IPv4, bracketed IPv6, invalid input and copying an `RV2_` code with an external UDP port. All seven Rust address tests passed. The IPv4 and IPv6 forwarded-port tests each use two distinct loopback UDP ports, verify the libp2p peer identity and exchange data in both directions. A public Internet path across separate NATs remains unverified. [Share dialog test](../flutter/test/public_quic_share_test.dart) · [QUIC transport tests](../libs/peer-address/src/direct.rs)
+
+本机 Windows x64 Release 构建通过 128 项 Flutter 测试。公网地址对话框测试覆盖 IPv4、带方括号的 IPv6、无效输入以及复制含外部 UDP 端口的 `RV2_` 直连码。7 项 Rust 地址库测试均通过。IPv4 和 IPv6 端口转发测试各使用两个不同的回环 UDP 端口，验证 libp2p 对端身份和双向数据传输。真实公网跨 NAT 路径仍待验证。[分享对话框测试](../flutter/test/public_quic_share_test.dart) · [QUIC 传输测试](../libs/peer-address/src/direct.rs)
+
+The Windows Release production-entry test on the same source verified that QUIC rejected a mismatched peer identity and an incorrect password. With the correct password, it decoded a 1920 × 1080 VP8 desktop frame over a same-machine LAN address. [Rust production-entry test](../src/peer_direct.rs#L392)
+
+同一源码的 Windows Release 生产入口测试验证了 QUIC 拒绝错误对端身份和错误密码。提交正确密码后，测试通过同机 LAN 地址解码了 1920 × 1080 的 VP8 桌面画面。[Rust 生产入口测试](../src/peer_direct.rs#L392)
+
+The local Android build packaged the current Flutter interface and software-codec cores for ARM64, ARMv7 and x86_64. Each APK contained the four expected native libraries for its ABI. Locally test-signed copies passed APK integrity, v2 and v3 signature, and ZIP alignment checks. The Android 34 emulator remained offline in ADB, so this round has package verification only. [Android build instructions](../flutter/README.md#f-droid-android-builds)
+
+本机 Android 构建将当前 Flutter 界面和软件编解码核心打包为 ARM64、ARMv7 和 x86_64 版本。每份 APK 的四个原生库均符合对应 ABI。使用本机测试证书签出的副本通过了 APK 完整性、v2/v3 签名及 ZIP 对齐检查。Android 34 模拟器在 ADB 中始终离线，本轮完成了安装包验证。[Android 构建说明](../flutter/README.md#f-droid-android-builds)
+
 ## Current source layout
 
 The following local snapshots replace their former Git entries in Cargo. The revisions identify the source used for the migration. Local changes include manifest adjustments for nested workspaces and target selection in the hardware codec build script.
