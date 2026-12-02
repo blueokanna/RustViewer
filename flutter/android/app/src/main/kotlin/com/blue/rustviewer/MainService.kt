@@ -264,7 +264,7 @@ class MainService : Service() {
 
     override fun onDestroy() {
         releaseSharingResources()
-        serviceLooper.quitSafely()
+        serviceLooper?.quitSafely()
         stopService(Intent(this, FloatingWindowService::class.java))
         super.onDestroy()
     }
