@@ -7,6 +7,26 @@ use jni::{
 };
 
 use crate::start_server;
+use std::sync::{
+    Once,
+    atomic::{AtomicBool, Ordering},
+};
+
+static ANDROID_SERVER: Once = Once::new();
+static MEDIA_PROJECTION_READY: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn media_projection_ready() -> bool {
+    MEDIA_PROJECTION_READY.load(Ordering::Acquire)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_ffi_FFI_setMediaProjectionReady(
+    _env: EnvUnowned,
+    _class: JClass,
+    ready: jboolean,
+) {
+    MEDIA_PROJECTION_READY.store(ready, Ordering::Release);
+}
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_ffi_FFI_startServer(
@@ -26,7 +46,10 @@ pub extern "system" fn Java_ffi_FFI_startServer(
         if !custom_client_config.is_empty() {
             crate::read_custom_client(&custom_client_config);
         }
-        std::thread::spawn(move || start_server(true));
+        // The Rust runtime outlives individual Android service instances.
+        ANDROID_SERVER.call_once(|| {
+            std::thread::spawn(|| start_server(true));
+        });
         Ok(())
     })
     .resolve::<ThrowRuntimeExAndDefault>();

@@ -4,7 +4,6 @@ import 'package:rustviewer/native/bridge/flutter_ffi.dart'
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rustviewer/common/shared_state.dart';
@@ -15,7 +14,7 @@ import 'package:rustviewer/models/peer_model.dart';
 import 'package:rustviewer/models/peer_tab_model.dart';
 import 'package:rustviewer/models/state_model.dart';
 import 'package:get/get.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import 'package:qr/qr.dart';
 import 'package:rustviewer/utils/http_service.dart' as http;
 
 import '../../common.dart';
@@ -1904,10 +1903,9 @@ customImageQualityDialog(SessionID sessionId, String id, FFI ffi) async {
 int? _validateTrackpadSpeed(String text) {
   final speed = int.tryParse(text);
   if (speed == null || speed < kMinTrackpadSpeed || speed > kMaxTrackpadSpeed) {
-    BotToast.showText(
-      text:
-          '${translate('Invalid format')}: $kMinTrackpadSpeed-$kMaxTrackpadSpeed',
-      contentColor: Colors.red,
+    showToast(
+      '${translate('Invalid format')}: $kMinTrackpadSpeed-$kMaxTrackpadSpeed',
+      isError: true,
     );
     return null;
   }
@@ -1930,10 +1928,7 @@ Future<void> _saveTrackpadSpeed({
 void _showTrackpadSpeedSaveError(Object error, StackTrace stackTrace) {
   debugPrint('Failed to save trackpad speed: $error');
   debugPrintStack(stackTrace: stackTrace);
-  BotToast.showText(
-    text: translate('Failed'),
-    contentColor: Colors.red,
-  );
+  showToast(translate('Failed'), isError: true);
 }
 
 List<Widget> _trackpadSpeedDialogActions({
@@ -2285,9 +2280,13 @@ void change2fa({Function()? callback}) async {
     callback?.call();
     return;
   }
-  var new2fa = (await bind.mainGenerate2Fa());
+  final new2fa = await bind.mainGenerate2Fa();
   final secretRegex = RegExp(r'secret=([^&]+)');
   final secret = secretRegex.firstMatch(new2fa)?.group(1);
+  final qr = secret == null ? null : QrImage(QrCode.fromData(
+    data: new2fa,
+    errorCorrectLevel: QrErrorCorrectLevel.M,
+  ));
   String? errorText;
   final controller = TextEditingController();
   gFFI.dialogManager.show((setState, close, context) {
@@ -2321,16 +2320,11 @@ void change2fa({Function()? callback}) async {
           SelectableText(translate("enable-2fa-desc"),
                   style: TextStyle(fontSize: 12))
               .marginOnly(bottom: 12),
-          SizedBox(
-              width: 160,
-              height: 160,
-              child: QrImageView(
-                backgroundColor: Colors.white,
-                data: new2fa,
-                version: QrVersions.auto,
-                size: 160,
-                gapless: false,
-              )).marginOnly(bottom: 6),
+          if (qr != null)
+            SizedBox.square(
+              dimension: 160,
+              child: CustomPaint(painter: _QrCodePainter(qr)),
+            ).marginOnly(bottom: 6),
           SelectableText(secret ?? '', style: TextStyle(fontSize: 12))
               .marginOnly(bottom: 12),
           Row(children: [Expanded(child: codeField)]),
@@ -2343,6 +2337,32 @@ void change2fa({Function()? callback}) async {
       onCancel: close,
     );
   });
+}
+
+class _QrCodePainter extends CustomPainter {
+  const _QrCodePainter(this.code);
+
+  final QrImage code;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const quietZone = 4;
+    final cell = size.shortestSide / (code.moduleCount + quietZone * 2);
+    final ink = Paint()..isAntiAlias = false;
+    canvas.drawRect(Offset.zero & size, ink..color = Colors.white);
+    ink.color = Colors.black;
+    for (var row = 0; row < code.moduleCount; row++) {
+      for (var column = 0; column < code.moduleCount; column++) {
+        if (code.isDark(row, column)) {
+          canvas.drawRect(Rect.fromLTWH((column + quietZone) * cell,
+              (row + quietZone) * cell, cell, cell), ink);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_QrCodePainter oldDelegate) => oldDelegate.code != code;
 }
 
 void enter2FaDialog(
@@ -2478,7 +2498,7 @@ void addPeersToAbDialog(
       showToast(translate('Successful'));
       return true;
     } else {
-      BotToast.showText(text: errMsg, contentColor: Colors.red);
+      showToast(errMsg, isError: true);
       return false;
     }
   }
@@ -2507,9 +2527,7 @@ void addPeersToAbDialog(
   gFFI.dialogManager.show((setState, close, context) {
     submit() async {
       if (controller.text != gFFI.abModel.translatedName(currentName.value)) {
-        BotToast.showText(
-            text: 'illegal address book name: ${controller.text}',
-            contentColor: Colors.red);
+        showToast('illegal address book name: ${controller.text}', isError: true);
         return;
       }
       isInProgress.value = true;

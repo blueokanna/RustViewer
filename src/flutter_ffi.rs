@@ -1136,7 +1136,13 @@ pub fn main_get_connect_status() -> String {
     }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
-        let mut state = hbb_common::config::get_online_state();
+        let mut state = if cfg!(feature = "legacy-network") {
+            hbb_common::config::get_online_state()
+        } else if main_get_direct_quic_addresses().is_empty() {
+            -2
+        } else {
+            1
+        };
         if state > 0 {
             state = 1;
         }
@@ -2693,6 +2699,9 @@ pub fn main_get_hard_option(key: String) -> String {
 
 #[flutter_rust_bridge::frb(sync)]
 pub fn main_get_buildin_option(key: String) -> String {
+    if key == "legacy-network" {
+        return if cfg!(feature = "legacy-network") { "Y" } else { "N" }.to_owned();
+    }
     get_builtin_option(&key)
 }
 

@@ -43,7 +43,15 @@ impl Drop for PublishedListener {
 pub(crate) async fn connect(endpoint: Endpoint) -> ResultType<(Stream, Option<Vec<u8>>)> {
     let local = Config::get_any_listen_addr(endpoint.socket_addr().is_ipv4());
     let key = endpoint.public_key().map(|key| key.to_vec());
-    let peer = direct::connect(endpoint, Duration::from_millis(CONNECT_TIMEOUT)).await?;
+    let peer = direct::connect(endpoint, Duration::from_millis(CONNECT_TIMEOUT))
+        .await
+        .map_err(|error| {
+            if error.kind() == std::io::ErrorKind::TimedOut {
+                hbb_common::anyhow::anyhow!("QUIC connection timed out. Check the remote address, UDP port and firewall.")
+            } else {
+                error.into()
+            }
+        })?;
     Ok((
         Stream::Tcp(tcp::FramedStream::from_secure_transport(peer, local)),
         key,
@@ -72,10 +80,15 @@ pub(crate) async fn connect_tcp(target: String) -> ResultType<Stream> {
 
 #[cfg(not(target_os = "ios"))]
 fn direct_port() -> Option<u16> {
+    #[cfg(target_os = "android")]
+    if !crate::flutter_ffi_android::media_projection_ready() {
+        return None;
+    }
     (option2bool(
         OPTION_DIRECT_SERVER,
         &Config::get_option(OPTION_DIRECT_SERVER),
     ) && !option2bool("stop-service", &Config::get_option("stop-service"))
+        && !crate::platform::installing_service()
         && !crate::is_udp_disabled())
     .then(|| u16::try_from(crate::rendezvous_mediator::get_direct_port()).ok())
     .flatten()
@@ -480,7 +493,8 @@ mod tests {
                 }
             });
             let server = crate::server::new_for_test();
-            let tcp_server = tokio::spawn(crate::rendezvous_mediator::direct_server(server.clone()));
+            let tcp_server = cfg!(feature = "legacy-network")
+                .then(|| tokio::spawn(crate::rendezvous_mediator::direct_server(server.clone())));
             let quic_server = tokio::spawn(serve(server));
             let addresses = tokio::time::timeout(Duration::from_secs(4), async {
                 loop {
@@ -600,12 +614,23 @@ mod tests {
             assert_eq!(session.get_id(), id);
             assert_eq!(LocalConfig::get_remote_id(), id);
 
-            let proxied = controller(id.clone(), kind, false);
             Config::set_socks(Some(Socks5Server {
                 proxy: "127.0.0.1:9".into(),
                 ..Default::default()
             }));
-            assert!(Client::start(&id, "", "", kind, proxied).await.is_err());
+            if cfg!(feature = "legacy-network") {
+                let proxied = controller(id.clone(), kind, false);
+                assert!(Client::start(&id, "", "", kind, proxied).await.is_err());
+            } else {
+                let (stream, accepted) = login(&id, kind, &password, &key).await?;
+                assert!(matches!(accepted, login_response::Union::PeerInfo(_)));
+                drop(stream);
+                for target in ["123456789", "123456789@127.0.0.1:21116", "127.0.0.1:21118"] {
+                    let controller = controller(target.to_owned(), kind, false);
+                    let result = Client::start(target, "", "", kind, controller).await;
+                    assert!(matches!(result, Err(error) if error.to_string() == "Paste a QUIC address shared by the remote device."));
+                }
+            }
             Config::set_socks(None);
 
             Config::set_option(OPTION_DISABLE_UDP.into(), "Y".into());
@@ -624,9 +649,11 @@ mod tests {
                 }
             })
             .await?;
-            check_tcp_with_custom_dns(port).await?;
             quic_server.abort();
-            tcp_server.abort();
+            if let Some(tcp_server) = tcp_server {
+                check_tcp_with_custom_dns(port).await?;
+                tcp_server.abort();
+            }
             cm.abort();
             Ok(())
         })

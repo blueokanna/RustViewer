@@ -10,9 +10,12 @@ const _ipv4Invitation = 'RV2_203.0.113.10_30000_$_peerId';
 const _ipv6Invitation = 'RV2_2001-db8--10_21118_$_peerId';
 
 class _ShareApi extends Fake implements RustViewerCoreApi {
+  bool hasIpv6 = false;
+
   @override
   Future<String> crateFlutterFfiMainGetDirectQuicAddresses() async =>
-      '/ip4/192.168.1.10/udp/21118/quic-v1/p2p/$_peerId';
+      '/ip4/192.168.1.10/udp/21118/quic-v1/p2p/$_peerId'
+      '${hasIpv6 ? '\n/ip6/2001:db8::10/udp/21118/quic-v1/p2p/$_peerId' : ''}';
 
   @override
   String crateFlutterFfiMainImportPeerAddress({required String address}) =>
@@ -33,7 +36,8 @@ void main() {
   testWidgets(
     'public QUIC share pins the receiver identity and forwarded port',
     (tester) async {
-      RustViewerCore.initMock(api: _ShareApi());
+      final api = _ShareApi();
+      RustViewerCore.initMock(api: api);
       addTearDown(RustViewerCore.dispose);
       final messenger = tester.binding.defaultBinaryMessenger;
       String? copied;
@@ -85,6 +89,19 @@ void main() {
       expect(copied, _ipv4Invitation);
       expect(find.byType(AlertDialog), findsNothing);
 
+      await openShareDialog();
+      await tester.enterText(ip, '[2001:db8::10]');
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('The receiver has no available IPv6 address.'),
+        findsOneWidget,
+      );
+      expect(copied, _ipv4Invitation);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      api.hasIpv6 = true;
       await openShareDialog();
       await tester.enterText(ip, '[2001:db8::10]');
       await tester.tap(copy);

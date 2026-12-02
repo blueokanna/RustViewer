@@ -278,20 +278,31 @@ impl RendezvousMediator {
                 sleep(1.).await;
             }
         }
-        crate::hbbs_http::sync::start();
+        if cfg!(feature = "legacy-network") {
+            crate::hbbs_http::sync::start();
+        }
         #[cfg(target_os = "windows")]
         if crate::platform::is_installed() && crate::is_server() {
             crate::updater::start_auto_update();
         }
         check_zombie();
         let server = new_server();
+        scrap::codec::test_av1();
+        if !cfg!(feature = "legacy-network") {
+            tokio::spawn(crate::peer_direct::serve(server.clone()));
+            loop {
+                if config::option2bool("stop-service", &Config::get_option("stop-service"))
+                    || crate::platform::installing_service()
+                {
+                    server.write().unwrap().close_connections();
+                }
+                sleep(1.).await;
+            }
+        }
         if config::option2bool("stop-service", &Config::get_option("stop-service")) {
             crate::test_rendezvous_server();
         }
-        let server_cloned = server.clone();
-        tokio::spawn(async move {
-            direct_server(server_cloned).await;
-        });
+        tokio::spawn(direct_server(server.clone()));
         tokio::spawn(crate::peer_direct::serve(server.clone()));
         #[cfg(target_os = "android")]
         let start_lan_listening = true;
@@ -302,7 +313,6 @@ impl RendezvousMediator {
                 allow_err!(super::lan::start_listening());
             });
         }
-        scrap::codec::test_av1();
         *LAST_NOT_DEPLOYED_REGISTER.lock().await = None;
         loop {
             let timeout = Arc::new(RwLock::new(CONNECT_TIMEOUT));

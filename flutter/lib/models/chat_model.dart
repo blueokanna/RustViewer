@@ -1,10 +1,9 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
-    if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
+    if (dart.library.html) 'package:rustviewer/web/bridge.dart'
+    as bind;
 import 'dart:async';
 
-import 'package:dash_chat_2/dash_chat_2.dart';
-import 'package:draggable_float_widget/draggable_float_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rustviewer/common/shared_state.dart';
@@ -21,6 +20,25 @@ import '../common.dart';
 import '../common/widgets/overlay.dart';
 import '../main.dart';
 import 'model.dart';
+
+class ChatUser {
+  ChatUser({required this.id, this.firstName});
+
+  final String id;
+  String? firstName;
+}
+
+class ChatMessage {
+  const ChatMessage({
+    required this.text,
+    required this.user,
+    required this.createdAt,
+  });
+
+  final String text;
+  final ChatUser user;
+  final DateTime createdAt;
+}
 
 class MessageKey {
   final String peerId;
@@ -81,6 +99,10 @@ class ChatModel with ChangeNotifier {
 
   @override
   void dispose() {
+    _focusTimer?.cancel();
+    hideChatIconOverlay();
+    hideChatWindowOverlay();
+    inputNode.dispose();
     textController.dispose();
     super.dispose();
   }
@@ -118,27 +140,17 @@ class ChatModel with ChangeNotifier {
 
   late final SessionID sessionId;
   late FocusNode inputNode;
+  Timer? _focusTimer;
 
   ChatModel(this.parent) {
     sessionId = parent.target!.sessionId;
     inputNode = FocusNode(
-      onKey: (_, event) {
-        bool isShiftPressed = event.isKeyPressed(LogicalKeyboardKey.shiftLeft);
-        bool isEnterPressed = event.isKeyPressed(LogicalKeyboardKey.enter);
-
-        // don't send empty messages
-        if (isEnterPressed && isEnterPressed && textController.text.isEmpty) {
-          return KeyEventResult.handled;
-        }
-
-        if (isEnterPressed && !isShiftPressed) {
-          final ChatMessage message = ChatMessage(
-            text: textController.text,
-            user: me,
-            createdAt: DateTime.now(),
-          );
-          send(message);
-          textController.clear();
+      onKeyEvent: (_, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.enter &&
+            !HardwareKeyboard.instance.isShiftPressed &&
+            textController.value.composing.isCollapsed) {
+          sendDraft();
           return KeyEventResult.handled;
         }
 
@@ -149,36 +161,31 @@ class ChatModel with ChangeNotifier {
 
   ChatUser? get currentUser => _messages[_currentKey]?.chatUser;
 
-  showChatIconOverlay({Offset offset = const Offset(200, 50)}) {
-    if (chatIconOverlayEntry != null) {
-      chatIconOverlayEntry!.remove();
-    }
+  showChatIconOverlay() {
+    hideChatIconOverlay();
     if (HomePage.homeKey.currentState?.isChatPageCurrentTab == true) return;
 
     final overlayState = _blockableOverlayState.state;
     if (overlayState == null) return;
 
-    final overlay = OverlayEntry(builder: (context) {
-      return DraggableFloatWidget(
-        config: DraggableFloatWidgetBaseConfig(
-          initPositionYInTop: false,
-          initPositionYMarginBorder: 100,
-          borderTopContainTopBar: true,
-        ),
-        child: FloatingActionButton(
-          onPressed: () {
-            if (chatWindowOverlayEntry == null) {
-              showChatWindowOverlay();
-            } else {
-              hideChatWindowOverlay();
-            }
-          },
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-          child: const Icon(Symbols.chat),
-        ),
-      );
-    });
+    final overlay = OverlayEntry(
+      builder: (context) {
+        return _ChatOverlayButton(
+          child: FloatingActionButton(
+            heroTag: null,
+            tooltip: translate('Chat'),
+            onPressed: () {
+              if (chatWindowOverlayEntry == null) {
+                showChatWindowOverlay();
+              } else {
+                hideChatWindowOverlay();
+              }
+            },
+            child: const Icon(Symbols.chat),
+          ),
+        );
+      },
+    );
     overlayState.insert(overlay);
     chatIconOverlayEntry = overlay;
   }
@@ -192,19 +199,19 @@ class ChatModel with ChangeNotifier {
 
   showChatWindowOverlay({Offset? chatInitPos}) {
     if (chatWindowOverlayEntry != null) return;
-    isWindowFocus.value = true;
-    _blockableOverlayState.setMiddleBlocked(true);
-
     final overlayState = _blockableOverlayState.state;
     if (overlayState == null) return;
+    isWindowFocus.value = true;
+    _blockableOverlayState.setMiddleBlocked(true);
     if (isMobile &&
         !gFFI.chatModel.currentKey.isOut && // not in remote page
         gFFI.chatModel.latestReceivedKey != null) {
       gFFI.chatModel.changeCurrentKey(gFFI.chatModel.latestReceivedKey!);
       gFFI.chatModel.mobileClearClientUnread(gFFI.chatModel.currentKey.connId);
     }
-    final overlay = OverlayEntry(builder: (context) {
-      return Listener(
+    final overlay = OverlayEntry(
+      builder: (context) {
+        return Listener(
           onPointerDown: (_) {
             if (!isWindowFocus.value) {
               isWindowFocus.value = true;
@@ -212,11 +219,14 @@ class ChatModel with ChangeNotifier {
             }
           },
           child: DraggableChatWindow(
-              position: chatInitPos ?? chatWindowPosition,
-              width: 250,
-              height: 350,
-              chatModel: this));
-    });
+            position: chatInitPos ?? chatWindowPosition,
+            width: 250,
+            height: 350,
+            chatModel: this,
+          ),
+        );
+      },
+    );
     overlayState.insert(overlay);
     chatWindowOverlayEntry = overlay;
     requestChatInputFocus();
@@ -233,7 +243,7 @@ class ChatModel with ChangeNotifier {
 
   _isChatOverlayHide() =>
       ((!(isDesktop || isWebDesktop) && chatIconOverlayEntry == null) ||
-          chatWindowOverlayEntry == null);
+      chatWindowOverlayEntry == null);
 
   toggleChatOverlay({Offset? chatInitPos}) {
     if (_isChatOverlayHide()) {
@@ -295,19 +305,24 @@ class ChatModel with ChangeNotifier {
       notifyListeners();
       await windowManager.show();
       await resizeAndAlignWindow(
-          kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
+        kConnectionManagerWindowSizeClosedChat,
+        Alignment.topRight,
+      );
     } else {
       final currentSelectedTab =
           gFFI.serverModel.tabController.state.value.selectedTabInfo;
       final client = parent.target?.serverModel.clients.firstWhereOrNull(
-          (client) => client.id.toString() == currentSelectedTab.key);
+        (client) => client.id.toString() == currentSelectedTab.key,
+      );
       if (client != null) {
         client.unreadChatMessageCount.value = 0;
       }
       requestChatInputFocus();
       await windowManager.show();
       await resizeAndAlignWindow(
-          kConnectionManagerWindowSizeOpenChat, Alignment.topRight);
+        kConnectionManagerWindowSizeOpenChat,
+        Alignment.topRight,
+      );
       _isShowCMSidePage = !_isShowCMSidePage;
       notifyListeners();
     }
@@ -325,10 +340,7 @@ class ChatModel with ChangeNotifier {
           ?.name;
     }
     if (!_messages.containsKey(key)) {
-      final chatUser = ChatUser(
-        id: key.peerId,
-        firstName: peerName,
-      );
+      final chatUser = ChatUser(id: key.peerId, firstName: peerName);
       _messages[key] = MessageBody(chatUser, []);
     } else {
       if (peerName != null && peerName.isNotEmpty) {
@@ -373,16 +385,14 @@ class ChatModel with ChangeNotifier {
     await showChatPage(messagekey);
     late final ChatUser chatUser;
     if (id == clientModeID) {
-      chatUser = ChatUser(
-        firstName: session.ffiModel.pi.username,
-        id: peerId,
-      );
+      chatUser = ChatUser(firstName: session.ffiModel.pi.username, id: peerId);
 
       if (isDesktop) {
         if (Get.isRegistered<DesktopTabController>()) {
           DesktopTabController tabController = Get.find<DesktopTabController>();
-          var index = tabController.state.value.tabs
-              .indexWhere((e) => e.key == session.id);
+          var index = tabController.state.value.tabs.indexWhere(
+            (e) => e.key == session.id,
+          );
           final notSelected =
               index >= 0 && tabController.state.value.selected != index;
           // minisized: top and switch tab
@@ -400,8 +410,9 @@ class ChatModel with ChangeNotifier {
         }
       }
     } else {
-      final client = session.serverModel.clients
-          .firstWhereOrNull((client) => client.id == id);
+      final client = session.serverModel.clients.firstWhereOrNull(
+        (client) => client.id == id,
+      );
       if (client == null) {
         debugPrint("Failed to receive msg, client is null");
         return;
@@ -425,8 +436,10 @@ class ChatModel with ChangeNotifier {
       }
       chatUser = ChatUser(id: client.peerId, firstName: client.name);
     }
-    insertMessage(messagekey,
-        ChatMessage(text: text, user: chatUser, createdAt: DateTime.now()));
+    insertMessage(
+      messagekey,
+      ChatMessage(text: text, user: chatUser, createdAt: DateTime.now()),
+    );
     if (id == clientModeID || _currentKey.peerId.isEmpty) {
       // client or invalid
       _currentKey = messagekey;
@@ -436,19 +449,23 @@ class ChatModel with ChangeNotifier {
     notifyListeners();
   }
 
-  send(ChatMessage message) {
-    String trimmedText = message.text.trim();
-    if (trimmedText.isEmpty) {
+  void sendDraft() {
+    final text = textController.text.trim();
+    if (text.isEmpty || _currentKey.peerId.isEmpty || parent.target == null)
       return;
-    }
-    message.text = trimmedText;
+    final message = ChatMessage(
+      text: text,
+      user: me,
+      createdAt: DateTime.now(),
+    );
     insertMessage(_currentKey, message);
-    if (_currentKey.connId == clientModeID && parent.target != null) {
-      bind.sessionSendChat(sessionId: sessionId, text: message.text);
+    if (_currentKey.isOut) {
+      bind.sessionSendChat(sessionId: sessionId, text: text);
     } else {
-      bind.cmSendChat(connId: _currentKey.connId, msg: message.text);
+      bind.cmSendChat(connId: _currentKey.connId, msg: text);
     }
 
+    textController.clear();
     notifyListeners();
     inputNode.requestFocus();
   }
@@ -462,9 +479,9 @@ class ChatModel with ChangeNotifier {
   }
 
   updateConnIdOfKey(MessageKey key) {
-    if (_messages.keys
-            .toList()
-            .firstWhereOrNull((e) => e == key && e.connId != key.connId) !=
+    if (_messages.keys.toList().firstWhereOrNull(
+          (e) => e == key && e.connId != key.connId,
+        ) !=
         null) {
       final value = _messages.remove(key);
       if (value != null) {
@@ -489,8 +506,9 @@ class ChatModel with ChangeNotifier {
 
   void mobileClearClientUnread(int id) {
     if (!isMobile) return;
-    final client = parent.target?.serverModel.clients
-        .firstWhereOrNull((client) => client.id == id);
+    final client = parent.target?.serverModel.clients.firstWhereOrNull(
+      (client) => client.id == id,
+    );
     if (client != null) {
       Future.delayed(Duration.zero, () {
         client.unreadChatMessageCount.value = 0;
@@ -506,11 +524,12 @@ class ChatModel with ChangeNotifier {
   }
 
   resetClientMode() {
-    _messages[clientModeID]?.clear();
+    _messages.removeWhere((key, _) => key.isOut);
   }
 
   void requestChatInputFocus() {
-    Timer(Duration(milliseconds: 100), () {
+    _focusTimer?.cancel();
+    _focusTimer = Timer(const Duration(milliseconds: 100), () {
       if (inputNode.hasListeners && inputNode.canRequestFocus) {
         inputNode.requestFocus();
       }
@@ -548,10 +567,64 @@ class ChatModel with ChangeNotifier {
   }
 }
 
+class _ChatOverlayButton extends StatefulWidget {
+  const _ChatOverlayButton({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ChatOverlayButton> createState() => _ChatOverlayButtonState();
+}
+
+class _ChatOverlayButtonState extends State<_ChatOverlayButton> {
+  Offset? _position;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 56.0;
+    return SafeArea(
+      minimum: const EdgeInsets.all(12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxX = (constraints.maxWidth - size).clamp(
+            0.0,
+            double.infinity,
+          );
+          final maxY = (constraints.maxHeight - size).clamp(
+            0.0,
+            double.infinity,
+          );
+          final atEnd = Directionality.of(context) == TextDirection.ltr;
+          final preferred = _position ?? Offset(atEnd ? maxX : 0, maxY - 80);
+          Offset withinBounds(Offset point) =>
+              Offset(point.dx.clamp(0.0, maxX), point.dy.clamp(0.0, maxY));
+          final position = withinBounds(preferred);
+          return Stack(
+            children: [
+              Positioned(
+                left: position.dx,
+                top: position.dy,
+                width: size,
+                height: size,
+                child: GestureDetector(
+                  onPanUpdate: (details) => setState(() {
+                    _position = withinBounds(position + details.delta);
+                  }),
+                  child: widget.child,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 enum VoiceCallStatus {
   notStarted,
   waitingForResponse,
   connected,
   // Connection manager only.
-  incoming
+  incoming,
 }

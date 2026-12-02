@@ -651,6 +651,9 @@ impl Drop for CheckTestNatType {
 }
 
 pub fn test_nat_type() {
+    if !cfg!(feature = "legacy-network") {
+        return;
+    }
     test_ipv6_sync();
     use std::sync::atomic::{AtomicBool, Ordering};
     std::thread::spawn(move || {
@@ -754,6 +757,9 @@ async fn test_nat_type_() -> ResultType<bool> {
 }
 
 pub async fn get_rendezvous_server(ms_timeout: u64) -> (String, Vec<String>, bool) {
+    if !cfg!(feature = "legacy-network") {
+        return (String::new(), Vec::new(), false);
+    }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     let (mut a, mut b) = get_rendezvous_server_(ms_timeout);
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -835,7 +841,9 @@ async fn test_rendezvous_server_() {
 }
 
 pub fn test_rendezvous_server() {
-    std::thread::spawn(test_rendezvous_server_);
+    if cfg!(feature = "legacy-network") {
+        std::thread::spawn(test_rendezvous_server_);
+    }
 }
 
 pub fn refresh_rendezvous_server() {
@@ -1117,7 +1125,7 @@ pub fn get_custom_rendezvous_server(custom: String) -> String {
 
 #[inline]
 pub fn get_api_server(api: String, custom: String) -> String {
-    if Config::no_register_device() {
+    if !cfg!(feature = "legacy-network") || Config::no_register_device() {
         return "".to_owned();
     }
     let mut res = get_api_server_(api, custom);
@@ -3257,8 +3265,10 @@ mod tests {
                 ("key".into(), key), ("api-server".into(), api),
                 ("custom-rendezvous-server".into(), tcp.local_addr().unwrap().to_string()),
             ]);
+            let legacy_network = cfg!(feature = "legacy-network");
+            let expected = if legacy_network { &[(201, "ok"), (503, "busy")][..] } else { &[(503, "busy")][..] };
             let http_server = tokio::spawn(async move {
-                for _ in 0..2 {
+                for _ in expected {
                     let (mut conn, _) = http.accept().await.unwrap();
                     let mut data = Vec::new();
                     while !data.ends_with(b"sample-body") {
@@ -3295,14 +3305,25 @@ mod tests {
                     stream.send(&message).await.unwrap();
                 }
             });
-            for (code, body) in [(201, "ok"), (503, "busy")] {
+            for &(code, body) in expected {
                 let url = url.clone();
                 let response = tokio::task::spawn_blocking(move || http_request_sync(url, "post".into(), Some("sample-body".into()), r#"{"x-sample":"value"}"#.into())).await.unwrap().unwrap();
                 let value: nextjson::Value = nextjson::from_str(&response).unwrap();
                 assert_eq!(value.get("status_code").and_then(|n| n.as_u64()), Some(code), "{response}");
                 assert_eq!(value.get("body").and_then(|s| s.as_str()), Some(body));
             }
-            timeout(5000, async { http_server.await.unwrap(); tcp_server.await.unwrap(); }).await.unwrap();
+            if !legacy_network {
+                assert!(!tcp_server.is_finished());
+                tcp_server.abort();
+            }
+            timeout(5000, async {
+                http_server.await.unwrap();
+                if legacy_network {
+                    tcp_server.await.unwrap();
+                } else {
+                    assert!(tcp_server.await.unwrap_err().is_cancelled());
+                }
+            }).await.unwrap();
         });
     }
 

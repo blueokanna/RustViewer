@@ -6,7 +6,6 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide TabBarTheme;
@@ -77,24 +76,54 @@ class DesktopTabState {
   }
 }
 
-CancelFunc showRightMenu(ToastBuilder builder,
-    {BuildContext? context, Offset? target}) {
-  return BotToast.showAttachedWidget(
-    target: target,
-    targetContext: context,
-    verticalOffset: 0.0,
-    horizontalOffset: 0.0,
-    duration: Duration(seconds: 300),
-    animationDuration: Duration(milliseconds: 0),
-    animationReverseDuration: Duration(milliseconds: 0),
-    preferDirection: PreferDirection.rightTop,
-    ignoreContentClick: false,
-    onlyOne: true,
-    allowClick: true,
-    enableSafeArea: true,
-    backgroundColor: Color(0x00000000),
-    attachedBuilder: builder,
+void showRightMenu(BuildContext context, Offset target,
+    Widget Function(VoidCallback dismiss) builder) {
+  final navigator = Navigator.of(context);
+  final overlay = navigator.overlay!.context.findRenderObject()! as RenderBox;
+  final position = overlay.globalToLocal(target);
+  final padding = MediaQuery.paddingOf(context);
+  final duration = ViewerMotion.interaction(context);
+  late final RawDialogRoute<void> route;
+  void dismiss() {
+    if (route.isCurrent) navigator.pop();
+  }
+  final menu = builder(dismiss);
+  route = RawDialogRoute<void>(
+    barrierColor: Colors.transparent,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    transitionDuration: duration,
+    pageBuilder: (_, __, ___) => CustomSingleChildLayout(
+      delegate: _PointerMenuLayout(position, padding),
+      child: menu,
+    ),
   );
+  navigator.push(route);
+}
+
+class _PointerMenuLayout extends SingleChildLayoutDelegate {
+  const _PointerMenuLayout(this.position, this.padding);
+
+  final Offset position;
+  final EdgeInsets padding;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.deflate(padding).loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final maxX = max(padding.left, size.width - padding.right - childSize.width);
+    final maxY = max(padding.top, size.height - padding.bottom - childSize.height);
+    final left = position.dx <= maxX ? position.dx : position.dx - childSize.width;
+    return Offset(
+      left.clamp(padding.left, maxX),
+      position.dy.clamp(padding.top, maxY),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_PointerMenuLayout oldDelegate) =>
+      position != oldDelegate.position || padding != oldDelegate.padding;
 }
 
 class DesktopTabController {
@@ -237,7 +266,7 @@ class TabThemeConf {
 
 typedef TabBuilder = Widget Function(
     String key, Widget icon, Widget label, TabThemeConf themeConf);
-typedef TabMenuBuilder = Widget Function(String key);
+typedef TabMenuBuilder = Widget Function(String key, VoidCallback dismiss);
 typedef LabelGetter = Rx<String> Function(String key);
 
 /// [_lastClickTime], help to handle double click
@@ -1141,12 +1170,8 @@ class _TabState extends State<_Tab> with RestorationMixin {
         }
         if (e.buttons == 2) {
           if (widget.tabMenuBuilder != null) {
-            showRightMenu(
-              (cacel) {
-                return widget.tabMenuBuilder!(widget.tabInfoKey);
-              },
-              target: e.position,
-            );
+            showRightMenu(context, e.position,
+                (dismiss) => widget.tabMenuBuilder!(widget.tabInfoKey, dismiss));
           }
         }
       },

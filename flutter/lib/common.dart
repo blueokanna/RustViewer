@@ -754,38 +754,66 @@ makeMobileActionsOverlayEntry(VoidCallback? onHide, {FFI? ffi}) {
   });
 }
 
+VoidCallback? _dismissToast;
+
 void showToast(String text,
     {Duration timeout = const Duration(seconds: 3),
-    Alignment alignment = const Alignment(0.0, 0.8)}) {
+    Alignment alignment = const Alignment(0.0, 0.8),
+    bool isError = false}) {
   final overlayState = globalKey.currentState?.overlay;
   if (overlayState == null) return;
-  final entry = OverlayEntry(builder: (context) {
-    return IgnorePointer(
-        child: Align(
-            alignment: alignment,
-            child: Container(
-              decoration: BoxDecoration(
-                color: MyTheme.color(context).toastBg,
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(20),
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
-              child: Text(
-                text,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    decoration: TextDecoration.none,
-                    fontWeight: FontWeight.w300,
-                    fontSize: 18,
-                    color: MyTheme.color(context).toastText),
-              ),
-            )));
-  });
-  overlayState.insert(entry);
-  Future.delayed(timeout, () {
+  _dismissToast?.call();
+  late final OverlayEntry entry;
+  late final Timer timer;
+  void dismiss() {
+    if (_dismissToast != dismiss) return;
+    _dismissToast = null;
+    timer.cancel();
     entry.remove();
+    entry.dispose();
+  }
+
+  entry = OverlayEntry(builder: (context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return SafeArea(
+      minimum: const EdgeInsets.all(16),
+      child: Align(
+        alignment: alignment,
+        child: Semantics(
+          liveRegion: true,
+          child: Material(
+            color: isError ? colors.errorContainer : colors.inverseSurface,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: dismiss,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: text.isEmpty
+                    ? SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(
+                          color: colors.inversePrimary,
+                        ),
+                      )
+                    : Text(text,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: isError
+                              ? colors.onErrorContainer
+                              : colors.onInverseSurface,
+                        )),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   });
+  _dismissToast = dismiss;
+  timer = Timer(timeout, dismiss);
+  overlayState.insert(entry);
 }
 
 // TODO
@@ -2285,6 +2313,10 @@ String _resolvePeerAddress(String input) {
   return address;
 }
 
+bool get usesLegacySessionNetwork => isWeb
+    ? const bool.fromEnvironment('RUSTVIEWER_LEGACY_WEB_NETWORK')
+    : bind.mainGetBuildinOption(key: 'legacy-network') == 'Y';
+
 /// Connect to a peer with [id].
 /// If [isFileTransfer], starts a session only for file transfer.
 /// If [isViewCamera], starts a session only for view camera.
@@ -2300,9 +2332,19 @@ connect(BuildContext context, String id,
     String? password,
     String? connToken,
     bool? isSharedPassword}) async {
-  if (id == '') return;
+  id = id.trim();
+  if (id.isEmpty) return;
+  final legacyNetwork = usesLegacySessionNetwork;
+  if (isWeb && !legacyNetwork) {
+    showToast(translate('Use the native RustViewer app for direct QUIC.'));
+    return;
+  }
   id = _resolvePeerAddress(id);
   if (id.isEmpty) return;
+  if (!legacyNetwork && (!id.startsWith('RV2_') || forceRelay)) {
+    showToast(translate('Paste a QUIC address shared by the remote device.'));
+    return;
+  }
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
       if (Get.isRegistered<IDTextEditingController>()) {
@@ -2316,9 +2358,11 @@ connect(BuildContext context, String id,
     } catch (_) {}
   }
   id = id.replaceAll(' ', '');
-  final oldId = id;
-  id = await bind.mainHandleRelayId(id: id);
-  forceRelay = id != oldId || forceRelay;
+  if (legacyNetwork) {
+    final oldId = id;
+    id = await bind.mainHandleRelayId(id: id);
+    forceRelay = id != oldId || forceRelay;
+  }
   assert(!(isFileTransfer && isTcpTunneling && isRDP),
       "more than one connect type");
 

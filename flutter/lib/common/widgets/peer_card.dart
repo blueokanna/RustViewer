@@ -1,7 +1,6 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rustviewer/common/widgets/dialog.dart';
@@ -864,8 +863,7 @@ abstract class BasePeerCard extends StatelessWidget {
           showToast(translate('Successful'));
         } else {
           if (tab.index == PeerTabIndex.ab.index) {
-            BotToast.showText(
-                contentColor: Colors.red, text: translate("Failed"));
+            showToast(translate('Failed'), isError: true);
           }
         }
       },

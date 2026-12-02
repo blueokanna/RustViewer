@@ -67,13 +67,14 @@ class _DropDownAction extends StatelessWidget {
           final isAllowNumericOneTimePassword =
               gFFI.serverModel.allowNumericOneTimePassword;
           return [
-            if (!isChangeIdDisabled())
+            if (usesLegacySessionNetwork && !isChangeIdDisabled())
               PopupMenuItem(
                 enabled: gFFI.serverModel.connectStatus > 0,
                 value: "changeID",
                 child: Text(translate("Change ID")),
               ),
-            if (!isChangeIdDisabled()) const PopupMenuDivider(),
+            if (usesLegacySessionNetwork && !isChangeIdDisabled())
+              const PopupMenuDivider(),
             PopupMenuItem(
               value: 'AcceptSessionsViaPassword',
               child: listTile(
@@ -376,6 +377,19 @@ class ServerInfo extends StatelessWidget {
     }
 
     Widget ConnectionStateNotification() {
+      if (!usesLegacySessionNetwork) {
+        final ready = serverModel.connectStatus == 1;
+        final colors = Theme.of(context).colorScheme;
+        return Row(children: [
+          Icon(ready ? Symbols.check_circle : Symbols.info,
+                  color: ready ? colors.primary : colors.onSurfaceVariant,
+                  size: iconSize)
+              .marginOnly(right: iconMarginRight),
+          Expanded(child: Text(translate(ready
+              ? 'Direct QUIC sharing is ready'
+              : 'Direct QUIC sharing is unavailable'))),
+        ]);
+      }
       if (serverModel.connectStatus == -1) {
         return Row(children: [
           const Icon(Symbols.warning,
@@ -405,6 +419,14 @@ class ServerInfo extends StatelessWidget {
         child: Column(
           // ID
           children: [
+            if (!usesLegacySessionNetwork)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Symbols.lan),
+                title: Text(translate('Direct QUIC access')),
+                trailing: const ShareDeviceButton(),
+              )
+            else ...[
             Row(children: [
               const Icon(Symbols.perm_identity,
                       color: Colors.grey, size: iconSize)
@@ -430,6 +452,7 @@ class ServerInfo extends StatelessWidget {
                       ? null
                       : () => copyToClipboard(model.serverId.id))
             ]).marginOnly(left: 39, bottom: 10),
+            ],
             // Password
             Row(children: [
               const Icon(Symbols.lock_outline, color: Colors.grey, size: iconSize)

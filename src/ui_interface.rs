@@ -777,6 +777,9 @@ pub fn create_shortcut(_id: String) {
 #[cfg(any(target_os = "android", target_os = "ios", feature = "flutter"))]
 #[inline]
 pub fn discover() {
+    if !cfg!(feature = "legacy-network") {
+        return;
+    }
     std::thread::spawn(move || {
         allow_err!(crate::lan::discover());
     });

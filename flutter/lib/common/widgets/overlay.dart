@@ -1,7 +1,6 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:debounce_throttle/debounce_throttle.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common.dart';
@@ -568,15 +567,17 @@ class QualityMonitor extends StatelessWidget {
       children: [
         Expanded(
             flex: 8,
-            child: AutoSizeText(info,
+            child: Text(info,
                 style: TextStyle(color: Color.fromARGB(255, 210, 210, 210)),
                 textAlign: TextAlign.right,
+                overflow: TextOverflow.ellipsis,
                 maxLines: 1)),
         Spacer(flex: 1),
         Expanded(
             flex: 8,
-            child: AutoSizeText(value ?? '',
+            child: Text(value ?? '',
                 style: TextStyle(color: rightColor ?? Colors.white),
+                overflow: TextOverflow.ellipsis,
                 maxLines: 1)),
       ],
     );

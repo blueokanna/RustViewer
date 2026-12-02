@@ -932,7 +932,13 @@ async fn handle(data: Data, stream: &mut Connection) {
             }
         }
         Data::OnlineStatus(_) => {
-            let x = config::get_online_state();
+            let x = if cfg!(feature = "legacy-network") {
+                config::get_online_state()
+            } else if crate::peer_direct::shareable_addresses().is_empty() {
+                -2
+            } else {
+                1
+            };
             let confirmed = Config::get_key_confirmed();
             allow_err!(stream.send(&Data::OnlineStatus(Some((x, confirmed)))).await);
         }

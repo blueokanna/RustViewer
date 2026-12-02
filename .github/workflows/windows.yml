@@ -11,12 +11,17 @@ on:
         description: Publish the verified main build to GitHub Releases
         type: boolean
         default: false
+      build_run_id:
+        description: Successful Windows x64 run ID for this commit (optional)
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || !inputs.publish || inputs.build_run_id == ''
     runs-on: windows-2022
     timeout-minutes: 120
     env:
@@ -114,24 +119,51 @@ jobs:
           compression-level: 0
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    if: >-
+      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+          inputs.publish && (needs.build.result == 'success' ||
+          (needs.build.result == 'skipped' && inputs.build_run_id != '')) }}
     needs: build
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
     concurrency:
       group: publish-github-release
     steps:
+      - name: Verify the source workflow runs
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        shell: bash
+        run: |
+          gh api "repos/$GH_REPO/actions/workflows/native-platforms.yml/runs?branch=main&head_sha=$GITHUB_SHA&status=success&per_page=1" \
+            | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha == $sha and .conclusion == "success")'
+          if [[ -n "$BUILD_RUN_ID" ]]; then
+            [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN_ID" \
+              | jq -e --arg sha "$GITHUB_SHA" '
+                  .path == ".github/workflows/windows.yml" and .head_branch == "main" and
+                  .head_sha == $sha and .conclusion == "success" and
+                  (.event == "push" or .event == "workflow_dispatch")'
+          fi
+          echo "run_id=${BUILD_RUN_ID:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rustviewer-windows-x64
           path: release-assets
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run_id }}
 
       - name: Publish the verified Windows assets
         working-directory: release-assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          BUILD_RUN_ID: ${{ steps.source.outputs.run_id }}
         shell: bash
         run: |
           sha256sum --strict --check SHA256SUMS
@@ -147,7 +179,7 @@ jobs:
             release=$(gh api --method POST "repos/$GH_REPO/releases" \
               -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -F draft=true \
               -f name="RustViewer $tag" \
-              -f body="Windows x64 MSI and portable executable (unsigned). Both payloads were verified against the compiled Release bundle. See [the verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) and [usage instructions]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki).")
+               -f body="Windows x64 MSI and portable executable (unsigned). Both payloads were verified against the compiled Release bundle. See [the build and verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID) and [usage instructions]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki).")
           elif [[ $(jq -r .draft <<< "$release") == false ]]; then
             echo "Release $tag already exists. Increment the build number before publishing another build." >&2
             exit 1

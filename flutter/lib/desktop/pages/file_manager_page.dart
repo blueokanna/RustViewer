@@ -5,15 +5,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:extended_text/extended_text.dart';
+import 'package:rustviewer/common/widgets/file_path_breadcrumb.dart';
+import 'package:rustviewer/common/widgets/file_transfer_progress.dart';
 import 'package:rustviewer/common/widgets/dialog.dart';
 import 'package:rustviewer/desktop/widgets/dragable_divider.dart';
-import 'package:percent_indicator/percent_indicator.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_breadcrumb/flutter_breadcrumb.dart';
 import 'package:rustviewer/desktop/widgets/list_search_action_listener.dart';
 import 'package:rustviewer/desktop/widgets/menu_button.dart';
 import 'package:rustviewer/desktop/widgets/tabbar_widget.dart';
@@ -256,13 +255,10 @@ class _FileManagerPageState extends State<FileManagerPage>
                               Tooltip(
                                 waitDuration: Duration(milliseconds: 500),
                                 message: item.jobName,
-                                child: ExtendedText(
+                                child: Text(
                                   item.jobName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  overflowWidget: TextOverflowWidget(
-                                      child: Text("..."),
-                                      position: TextOverflowPosition.start),
                                 ),
                               ),
                               Tooltip(
@@ -277,46 +273,11 @@ class _FileManagerPageState extends State<FileManagerPage>
                               Offstage(
                                 offstage: item.type != JobType.transfer ||
                                     item.state != JobState.inProgress,
-                                child: LinearPercentIndicator(
-                                  animateFromLastPercent: true,
-                                  center: SizedBox.expand(
-                                    child: ShaderMask(
-                                      blendMode: BlendMode.srcATop,
-                                      shaderCallback: (bounds) =>
-                                          LinearGradient(
-                                        colors: [
-                                          Colors.white,
-                                          Colors.transparent,
-                                        ],
-                                        stops: [item.percent, item.percent],
-                                      ).createShader(bounds),
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text.rich(
-                                          TextSpan(
-                                            text: item.percentText,
-                                            children: [
-                                              if (item.recvJobRes)
-                                                TextSpan(
-                                                  text:
-                                                      ' ${readableFileSize(item.speed)}/s',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w300,
-                                                    color: MyTheme.darkGray,
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  barRadius: Radius.circular(15),
-                                  percent: item.percent,
-                                  progressColor: MyTheme.accent,
-                                  backgroundColor: Theme.of(context).hoverColor,
-                                  lineHeight: kDesktopFileTransferRowHeight,
+                                child: FileTransferProgress(
+                                  value: item.percent,
+                                  label: item.recvJobRes
+                                      ? '${item.percentText} ${readableFileSize(item.speed)}/s'
+                                      : item.percentText,
                                 ).paddingSymmetric(vertical: 8),
                               ),
                             ],
@@ -1448,7 +1409,7 @@ class _FileManagerViewState extends State<FileManagerView> {
   }
 
   Widget buildBread() {
-    final items = getPathBreadCrumbItems(isLocal, (list) {
+    final items = getPathBreadCrumbItems((list) {
       var path = "";
       for (var item in list) {
         path = PathUtil.join(path, item, controller.options.value.isWindows);
@@ -1469,15 +1430,16 @@ class _FileManagerViewState extends State<FileManagerView> {
                       if (e is PointerScrollEvent) {
                         final sc = _breadCrumbScroller;
                         final scale = isWindows ? 2 : 4;
-                        sc.jumpTo(sc.offset + e.scrollDelta.dy / scale);
+                        if (sc.hasClients) {
+                          sc.jumpTo((sc.offset + e.scrollDelta.dy / scale).clamp(
+                              sc.position.minScrollExtent,
+                              sc.position.maxScrollExtent));
+                        }
                       }
                     },
-                    child: BreadCrumb(
+                    child: FilePathBreadcrumb(
                       items: items,
-                      divider: const Icon(Symbols.keyboard_arrow_right),
-                      overflow: ScrollableOverflow(
-                        controller: _breadCrumbScroller,
-                      ),
+                      controller: _breadCrumbScroller,
                     ),
                   ),
                 ),
@@ -1566,40 +1528,23 @@ class _FileManagerViewState extends State<FileManagerView> {
               ]);
   }
 
-  List<BreadCrumbItem> getPathBreadCrumbItems(
-      bool isLocal, void Function(List<String>) onPressed) {
+  List<Widget> getPathBreadCrumbItems(void Function(List<String>) onPressed) {
     final path = controller.directory.value.path;
-    final breadCrumbList = List<BreadCrumbItem>.empty(growable: true);
     final isWindows = controller.options.value.isWindows;
     if (isWindows && path == '/') {
-      breadCrumbList.add(BreadCrumbItem(
-          content: TextButton(
-                  child: buildWindowsThisPC(context),
-                  style: ButtonStyle(
-                      minimumSize: MaterialStateProperty.all(Size(0, 0))),
-                  onPressed: () => onPressed(['/']))
-              .marginSymmetric(horizontal: 4)));
-    } else {
-      final list = PathUtil.split(path, isWindows);
-      breadCrumbList.addAll(
-        list.asMap().entries.map(
-              (e) => BreadCrumbItem(
-                content: TextButton(
-                  child: Text(e.value),
-                  style: ButtonStyle(
-                    minimumSize: MaterialStateProperty.all(
-                      Size(0, 0),
-                    ),
-                  ),
-                  onPressed: () => onPressed(
-                    list.sublist(0, e.key + 1),
-                  ),
-                ).marginSymmetric(horizontal: 4),
-              ),
-            ),
-      );
+      return [TextButton(
+        onPressed: () => onPressed(['/']),
+        child: buildWindowsThisPC(context),
+      )];
     }
-    return breadCrumbList;
+    final parts = PathUtil.split(path, isWindows);
+    return [
+      for (final (index, part) in parts.indexed)
+        TextButton(
+          onPressed: () => onPressed(parts.sublist(0, index + 1)),
+          child: Text(part),
+        ),
+    ];
   }
 
   breadCrumbScrollToEnd() {

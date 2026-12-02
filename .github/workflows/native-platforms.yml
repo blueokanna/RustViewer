@@ -2,7 +2,7 @@ name: Linux, Android and Apple builds
 
 on:
   push:
-    branches: [main, p2p-platform-validation]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -241,6 +241,12 @@ jobs:
           code=$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' flutter/pubspec.yaml)
           bash flutter/build_fdroid.sh "$version" "$code" "$ABI" prebuild
           bash flutter/build_fdroid.sh "$version" "$code" "$ABI" build
+          apk="flutter/build/app/outputs/flutter-apk/app-$ABI-release.apk"
+          unzip -tq "$apk"
+          entries=$(unzip -Z1 "$apk")
+          for library in libapp.so libflutter.so librustviewer.so libc++_shared.so; do
+            grep -Fx "lib/$ABI/$library" <<< "$entries"
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

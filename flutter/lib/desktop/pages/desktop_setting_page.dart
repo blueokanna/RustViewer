@@ -58,7 +58,7 @@ class DesktopSettingPage extends StatefulWidget {
         !bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideSecuritySetting) != 'Y')
       SettingsTabKey.safety,
-    if (!bind.isDisableSettings() &&
+    if (usesLegacySessionNetwork && !bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideNetworkSetting) != 'Y')
       SettingsTabKey.network,
     if (!bind.isIncomingOnly()) SettingsTabKey.display,
@@ -1261,8 +1261,16 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     bool enabled = !locked;
     return _Card(title: 'Security', children: [
       shareRdp(context, enabled),
-      _OptionCheckBox(context, 'Deny LAN discovery', 'enable-lan-discovery',
-          reverse: true, enabled: enabled),
+      if (usesLegacySessionNetwork)
+        _OptionCheckBox(context, 'Deny LAN discovery', 'enable-lan-discovery',
+            reverse: true, enabled: enabled)
+      else
+        _OptionCheckBox(context, 'Disable UDP', kOptionDisableUdp,
+            enabled: enabled,
+            optGetter: () =>
+                bind.mainGetOptionSync(key: kOptionDisableUdp) == 'Y',
+            optSetter: (key, value) =>
+                bind.mainSetOption(key: key, value: value ? 'Y' : 'N')),
       ...directIp(context),
       whitelist(),
       idWhitelist(),
@@ -1310,7 +1318,9 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     update(bool v) => setState(() {});
     RxBool applyEnabled = false.obs;
     return [
-      _OptionCheckBox(context, 'Enable direct IP access', kOptionDirectServer,
+      _OptionCheckBox(context,
+          usesLegacySessionNetwork ? 'Enable direct IP access' : 'Direct QUIC access',
+          kOptionDirectServer,
           update: update, enabled: !locked),
       () {
         // Simple temp wrapper for PR check
@@ -1325,7 +1335,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             offstage: !enabled,
             child: _SubLabeledWidget(
               context,
-              'Port',
+              usesLegacySessionNetwork ? 'Port' : 'UDP port',
               Row(children: [
                 SizedBox(
                   width: 95,

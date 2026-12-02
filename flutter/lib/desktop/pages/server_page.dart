@@ -15,7 +15,7 @@ import 'package:rustviewer/models/chat_model.dart';
 import 'package:rustviewer/models/cm_file_model.dart';
 import 'package:rustviewer/utils/platform_channel.dart';
 import 'package:get/get.dart';
-import 'package:percent_indicator/linear_percent_indicator.dart';
+import 'package:rustviewer/common/widgets/file_transfer_progress.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -1197,22 +1197,10 @@ class __FileTransferLogPageState extends State<_FileTransferLogPage> {
                                           Offstage(
                                             offstage: item.state !=
                                                 JobState.inProgress,
-                                            child: LinearPercentIndicator(
-                                              padding:
-                                                  EdgeInsets.only(right: 15),
-                                              animateFromLastPercent: true,
-                                              center: Text(
-                                                '${(item.finishedSize / item.totalSize * 100).toStringAsFixed(0)}%',
-                                              ),
-                                              barRadius: Radius.circular(15),
-                                              percent: item.finishedSize /
-                                                  item.totalSize,
-                                              progressColor: MyTheme.accent,
-                                              backgroundColor:
-                                                  Theme.of(context).hoverColor,
-                                              lineHeight:
-                                                  kDesktopFileTransferRowHeight,
-                                            ).paddingSymmetric(vertical: 15),
+                                            child: FileTransferProgress(
+                                              value: item.finishedSize / item.totalSize,
+                                              label: '${(item.finishedSize / item.totalSize * 100).toStringAsFixed(0)}%',
+                                            ).paddingOnly(top: 8, bottom: 8, right: 15),
                                           ),
                                       ],
                                     ),

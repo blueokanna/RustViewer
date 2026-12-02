@@ -6,7 +6,6 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1038,30 +1037,8 @@ class FfiModel with ChangeNotifier {
     final text = evt['text'] ?? '';
     final durMsc = evt['dur_msec'] ?? 2000;
     final duration = Duration(milliseconds: durMsc);
-    if ((text).isEmpty) {
-      BotToast.showLoading(
-        duration: duration,
-        clickClose: true,
-        allowClick: true,
-      );
-    } else {
-      if (type.contains('error')) {
-        BotToast.showText(
-          contentColor: Colors.red,
-          text: translate(text),
-          duration: duration,
-          clickClose: true,
-          onlyOne: true,
-        );
-      } else {
-        BotToast.showText(
-          text: translate(text),
-          duration: duration,
-          clickClose: true,
-          onlyOne: true,
-        );
-      }
-    }
+    showToast(text.isEmpty ? '' : translate(text),
+        timeout: duration, isError: text.isNotEmpty && type.contains('error'));
   }
 
   /// Show a message box with [type], [title] and [text].

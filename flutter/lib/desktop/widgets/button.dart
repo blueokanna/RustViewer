@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -149,11 +148,12 @@ class _FixedWidthButtonState extends State<FixedWidthButton> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Flexible(
-                  child: AutoSizeText(
+                  child: Text(
                     translate(
                       widget.text,
                     ),
                     maxLines: widget.maxLines ?? 1,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontSize: widget.textSize ?? 12.0,

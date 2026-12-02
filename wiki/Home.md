@@ -10,23 +10,29 @@ RustViewer `v1.0.0+69` is available for Windows x64. Choose the MSI for installa
 
 ### Direct address
 
-Select **Enable direct IP access** on the receiving device and allow UDP traffic on its direct-access port. From the share menu, select **Direct IP access · QUIC** and choose an address reachable from the controlling device. Paste the address into the controlling device’s connection field and authenticate. The address carries the receiver’s Ed25519 peer identity. Exchange it over a trusted channel.
+Enable **Direct QUIC access** on the receiving device and allow inbound UDP on the configured port, `21118` by default. From **Share**, choose **Share local QUIC address** and select an address reachable from the controlling device. Send the `RV2_…` invitation over a trusted channel. It pins the receiver’s Ed25519 identity. The receiver still enforces its password and local approval policy.
 
-For an Internet connection, select **Share public QUIC address** on the receiving device. Enter its reachable public IP and UDP port. If a router forwards UDP to the receiver, enter the router’s public IP and the external port. Share the copied `RV2_…` code with the controlling device. libp2p QUIC connects to that endpoint without a rendezvous server or relay. When a NAT or firewall prevents inbound UDP and no reachable address is available, a self-hosted rendezvous or relay can provide another route.
+For an Internet connection, choose **Share public QUIC address** and enter its reachable public IPv4 or IPv6 address and UDP port. If a router forwards UDP to the receiver, enter the router’s public IP and external port. A connection requires a reachable UDP endpoint. When carrier-grade NAT blocks IPv4, use a reachable IPv6 address if both peers have IPv6 connectivity.
 
-The port defaults to `21118` and is shared by the UDP/QUIC and TCP listeners. Stopping the receiving service disables both listeners. Disabling UDP also disables QUIC. Explicit QUIC addresses require direct reachability and a connection without a configured proxy or forced relay. For TCP, enter the receiver’s reachable host and port or a Multiaddr such as `/ip4/192.0.2.10/tcp/21118`.
+Stopping the receiving service closes its QUIC listener and active incoming sessions. Disabling UDP makes QUIC unavailable. Default native builds skip rendezvous registration, online queries, and NAT probes. In-app updates and other unrelated features can still use network access.
 
-Windows, macOS, Linux and Android support both session roles. Start screen sharing before copying an Android receiver’s QUIC address. iPhone and iPad support the controlling role and request Local Network access for LAN sessions.
+Windows, macOS, Linux and Android support both session roles. Start screen sharing before copying an Android receiver’s QUIC address. iPhone and iPad support the controlling role and request Local Network access for LAN sessions. Use a native client for raw UDP QUIC sessions.
 
-### Device ID and self-hosted relay
+### Legacy builds
 
-Open **ID/Relay Server** on both devices and enter the address of your rendezvous server and its public key from `id_ed25519.pub`. A distributor can supply these defaults at build time. Enter the remote ID or paste its `RV1:` invitation, choose **Connect**, and authenticate. The client can fall back to the configured relay when a direct path fails. **Connect via relay** requests that route explicitly. RustViewer provides no hosted relay.
-
-When the rendezvous server can find a device by its ID, someone who knows that ID can request a session. The receiving device applies its approval and password policy before granting access. On Windows the app uses the running service’s ID when available and otherwise reads the local profile. The Home and About pages display the same grouped ID, and copying it omits the spaces. [Verification](native-sources.md#desktop-navigation-and-device-id--桌面导航与设备-id)
+The Rust core’s optional `legacy-network` Cargo feature enables legacy TCP, device IDs, LAN discovery and self-hosted rendezvous and relay. Add `legacy-network` to the native build’s Cargo feature list. For the Windows Flutter runner, set `RUSTVIEWER_CARGO_FEATURES=flutter,legacy-network` in the build environment. Configure servers and their public keys under **ID/Relay Server**. The separately hosted Web client requires a compatible signaling deployment and `--dart-define=RUSTVIEWER_LEGACY_WEB_NETWORK=true`.
 
 ## Network options
 
 In the desktop service’s `RustViewer2.toml` configuration, the following keys belong under `[options]`. Use the service account’s configuration if the application is installed as a service. Stop the application and service before editing the file, then restart. On an installed desktop, an administrator can also set an option using `rustviewer --option <key> <value>`.
+
+| Option | Value |
+| --- | --- |
+| `direct-server` | Set to `Y` to enable incoming QUIC sessions. |
+| `direct-access-port` | UDP port for incoming QUIC, `21118` by default. |
+| `disable-udp` | Set to `Y` to disable UDP, including incoming and outgoing QUIC. |
+
+Legacy builds also accept the following options.
 
 | Option | Value |
 | --- | --- |
@@ -48,6 +54,6 @@ The project README lists build instructions and verification commands. [Project 
 
 ## Upgrade with an existing configuration
 
-Keep your TOML configuration and peer files when upgrading. The desktop app preserves existing device IDs and reads saved options and trusted-device records. The current source exposes recent sessions, favorites and LAN discovery without the inherited account sign-in. Leave the `.download` and `.digest` files together beside an unfinished transfer. The receiver checks the source size and modification time before offering to resume.
+Keep your TOML configuration and peer files when upgrading. Recent sessions and favorites remain accessible. Connection suggestions in default builds show saved `RV2_…` addresses. To reconnect to a device saved under a numeric ID or `RV1:` invitation, have the receiver share an `RV2_…` invitation. Leave the `.download` and `.digest` files together beside an unfinished transfer. The receiver checks the source size and modification time before offering to resume.
 
 The Windows x64 QUIC build and older Windows, Android and Linux verification records are organized by Cargo lockfile. [Build verification](native-sources.md#build-verification--构建验证)

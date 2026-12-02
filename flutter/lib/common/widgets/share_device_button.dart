@@ -10,9 +10,9 @@ import '../viewer_motion.dart';
 import '../viewer_theme.dart';
 
 class ShareDeviceButton extends StatefulWidget {
-  const ShareDeviceButton({super.key, required this.controller});
+  const ShareDeviceButton({super.key, this.controller});
 
-  final IDTextEditingController controller;
+  final IDTextEditingController? controller;
 
   @override
   State<ShareDeviceButton> createState() => _ShareDeviceButtonState();
@@ -44,11 +44,13 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
     final addresses = await getDirectQuicAddresses();
     if (!context.mounted) return;
     if (addresses.isEmpty) {
-      showToast(translate('Enable direct IP access'));
+      showToast(
+        translate('Enable direct QUIC access on the receiving device.'),
+      );
       return;
     }
     if (addresses.length == 1) {
-      await _copy(addresses.single);
+      await _copy(importPeerAddress(addresses.single));
       return;
     }
     final duration = ViewerMotion.interaction(context);
@@ -58,7 +60,7 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
           ? AnimationStyle.noAnimation
           : AnimationStyle(duration: duration, reverseDuration: duration),
       builder: (context) => AlertDialog(
-        title: Text('${translate('Direct IP Access')} · QUIC'),
+        title: Text(translate('Share local QUIC address')),
         scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -76,14 +78,16 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
         ),
       ),
     );
-    if (address != null) await _copy(address);
+    if (address != null) await _copy(importPeerAddress(address));
   }
 
   Future<void> _copyPublicAddress(BuildContext context) async {
     final addresses = await getDirectQuicAddresses();
     if (!context.mounted) return;
     if (addresses.isEmpty) {
-      showToast(translate('Enable direct IP access'));
+      showToast(
+        translate('Enable direct QUIC access on the receiving device.'),
+      );
       return;
     }
     final listener = addresses.first.split('/');
@@ -96,6 +100,9 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
       builder: (_) => _PublicQuicAddressDialog(
         peerId: listener.last,
         listenerPort: listener[4],
+        addressFamilies: addresses
+            .map((address) => address.split('/')[1])
+            .toSet(),
       ),
     );
     if (address != null) await _copy(address);
@@ -103,9 +110,11 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
 
   @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    if (controller == null) return _buildMenu(context, '');
     return ValueListenableBuilder(
-      valueListenable: widget.controller,
-      builder: (context, _, _) => _buildMenu(context, widget.controller.id),
+      valueListenable: controller,
+      builder: (context, _, _) => _buildMenu(context, controller.id),
     );
   }
 
@@ -116,31 +125,37 @@ class _ShareDeviceButtonState extends State<ShareDeviceButton> {
     if (isWeb) {
       return IconButton(tooltip: copyLabel, icon: icon, onPressed: copyId);
     }
+    final actions = <(String, IconData, VoidCallback?)>[
+      if (widget.controller != null)
+        ('${translate('Device ID')} (RV1)', Symbols.perm_identity, copyId),
+      (
+        translate('Share local QUIC address'),
+        Symbols.lan,
+        () => _copyDirectAddress(context),
+      ),
+      (
+        translate('Share public QUIC address'),
+        Symbols.language,
+        () => _copyPublicAddress(context),
+      ),
+    ];
     return MenuAnchor(
       childFocusNode: _menuFocus,
       style: viewerVerticalMenuStyle,
       clipBehavior: Clip.antiAlias,
       alignmentOffset: const Offset(0, 4),
       menuChildren: [
-        MenuItemButton(
-          style: viewerVerticalMenuItemStyle(0, 3),
-          autofocus: id.isNotEmpty,
-          onPressed: copyId,
-          child: Text('${translate('Device ID')} (RV1)'),
-        ),
-        MenuItemButton(
-          style: viewerVerticalMenuItemStyle(1, 3),
-          autofocus: id.isEmpty,
-          onPressed: () => _copyDirectAddress(context),
-          child: Text('${translate('Direct IP Access')} · QUIC'),
-        ),
-        MenuItemButton(
-          style: viewerVerticalMenuItemStyle(2, 3),
-          onPressed: () => _copyPublicAddress(context),
-          child: Text(translate('Share public QUIC address')),
-        ),
+        for (final (index, (label, icon, action)) in actions.indexed)
+          MenuItemButton(
+            style: viewerVerticalMenuItemStyle(index, actions.length),
+            autofocus:
+                index == (widget.controller != null && id.isEmpty ? 1 : 0),
+            onPressed: action,
+            leadingIcon: Icon(icon),
+            child: Text(label),
+          ),
       ],
-      builder: (context, menu, _) => IconButton(
+      builder: (context, menu, _) => IconButton.filledTonal(
         focusNode: _menuFocus,
         tooltip: copyLabel,
         icon: icon,
@@ -154,10 +169,12 @@ class _PublicQuicAddressDialog extends StatefulWidget {
   const _PublicQuicAddressDialog({
     required this.peerId,
     required this.listenerPort,
+    required this.addressFamilies,
   });
 
   final String peerId;
   final String listenerPort;
+  final Set<String> addressFamilies;
 
   @override
   State<_PublicQuicAddressDialog> createState() =>
@@ -199,6 +216,17 @@ class _PublicQuicAddressDialogState extends State<_PublicQuicAddressDialog> {
       });
       return;
     }
+    if (!widget.addressFamilies.contains(family)) {
+      setState(() {
+        _portError = null;
+        _ipError = translate(
+          family == 'ip6'
+              ? 'The receiver has no available IPv6 address.'
+              : 'The receiver has no available IPv4 address.',
+        );
+      });
+      return;
+    }
     Navigator.pop(context, address);
   }
 
@@ -217,6 +245,10 @@ class _PublicQuicAddressDialogState extends State<_PublicQuicAddressDialog> {
             controller: _ip,
             autofocus: true,
             autocorrect: false,
+            enableSuggestions: false,
+            onChanged: (_) {
+              if (_ipError != null) setState(() => _ipError = null);
+            },
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
               labelText: translate('Public IP address'),
@@ -227,6 +259,13 @@ class _PublicQuicAddressDialogState extends State<_PublicQuicAddressDialog> {
           TextField(
             controller: _port,
             keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(5),
+            ],
+            onChanged: (_) {
+              if (_portError != null) setState(() => _portError = null);
+            },
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(

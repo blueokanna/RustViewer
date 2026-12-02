@@ -64,7 +64,8 @@ class _ConnectionPageState extends State<ConnectionPage> {
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
-        if (mounted && _idController.id.isEmpty && lastRemoteId.isNotEmpty) {
+        if (mounted && _idController.id.isEmpty && lastRemoteId.isNotEmpty &&
+            (usesLegacySessionNetwork || lastRemoteId.startsWith('RV2_'))) {
           setState(() {
             _idController.id = lastRemoteId;
           });
@@ -206,7 +207,9 @@ class _ConnectionPageState extends State<ConnectionPage> {
                                     .contains(textToFind) ||
                                 peer.alias.toLowerCase().contains(textToFind))
                             .toList();
-                        _allPeersLoader.queryOnlines(_autocompleteOpts);
+                        if (usesLegacySessionNetwork) {
+                          _allPeersLoader.queryOnlines(_autocompleteOpts);
+                        }
                       }
                       return _autocompleteOpts;
                     },
@@ -231,8 +234,9 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         style: Theme.of(context).textTheme.titleLarge,
                         decoration: InputDecoration(
                           filled: false,
-                          labelText: translate(
-                              isWeb ? 'Remote ID' : 'Enter remote ID or address'),
+                           labelText: translate(!usesLegacySessionNetwork
+                               ? 'Remote QUIC address'
+                               : isWeb ? 'Remote ID' : 'Enter remote ID or address'),
                           border: InputBorder.none,
                           helperStyle: const TextStyle(
                             fontWeight: FontWeight.bold,

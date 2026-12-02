@@ -155,8 +155,12 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
           : translate(switch (stateGlobal.svcStatus.value) {
               SvcStatus.connecting => 'connecting_status',
               SvcStatus.notReady => 'not_ready_status',
-              SvcStatus.unconfigured => 'ID server not configured',
-              SvcStatus.ready => 'Ready',
+              SvcStatus.unconfigured => usesLegacySessionNetwork
+                  ? 'ID server not configured'
+                  : 'Direct QUIC sharing is unavailable',
+              SvcStatus.ready => usesLegacySessionNetwork
+                  ? 'Ready'
+                  : 'Direct QUIC sharing is ready',
             }),
       style: TextStyle(fontSize: em),
     );
@@ -172,7 +176,8 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
       1 => SvcStatus.ready,
       _ => SvcStatus.notReady,
     };
-    _svcIsUsingPublicServer.value = await bind.mainIsUsingPublicServer();
+    _svcIsUsingPublicServer.value =
+        usesLegacySessionNetwork && await bind.mainIsUsingPublicServer();
     try {
       stateGlobal.videoConnCount.value = status['video_conn_count'] as int;
     } catch (_) {}
@@ -212,7 +217,8 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
-        if (mounted && _idController.id.isEmpty && lastRemoteId.isNotEmpty) {
+        if (mounted && _idController.id.isEmpty && lastRemoteId.isNotEmpty &&
+            (usesLegacySessionNetwork || lastRemoteId.startsWith('RV2_'))) {
           setState(() {
             _idController.id = lastRemoteId;
           });
@@ -335,7 +341,7 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
     final colors = theme.colorScheme;
     var selectedSuggestion = false;
     final menuActions = <(String, IconData, VoidCallback)>[
-      (
+      if (usesLegacySessionNetwork) (
         translate('Connect via relay'),
         Symbols.alt_route,
         () => onConnect(forceRelay: true),
@@ -374,7 +380,9 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                       style: theme.textTheme.titleLarge
                           ?.copyWith(color: colors.onSecondaryContainer))),
               Tooltip(
-                  message: translate('id_input_tip'),
+                   message: translate(usesLegacySessionNetwork
+                       ? 'id_input_tip'
+                       : 'Paste a QUIC address shared by the remote device.'),
                   child: Icon(Symbols.help,
                       size: 18, color: colors.onSecondaryContainer)),
             ]),
@@ -427,7 +435,9 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                                   .contains(textToFind) ||
                               peer.alias.toLowerCase().contains(textToFind))
                           .toList();
-                      _allPeersLoader.queryOnlines(_autocompleteOpts);
+                      if (usesLegacySessionNetwork) {
+                        _allPeersLoader.queryOnlines(_autocompleteOpts);
+                      }
                     }
                     return _autocompleteOpts;
                   },
@@ -458,7 +468,9 @@ class _ConnectionPageState extends State<ConnectionPage> with WindowListener {
                               hintStyle: theme.textTheme.bodyLarge?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
-                              hintText: _idInputFocused.value
+                               hintText: !usesLegacySessionNetwork
+                                   ? translate('Remote QUIC address')
+                                   : _idInputFocused.value
                                   ? null
                                   : translate(isWeb
                                       ? 'Enter Remote ID'

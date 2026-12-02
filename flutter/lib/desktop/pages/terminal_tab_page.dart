@@ -23,7 +23,6 @@ import 'terminal_page.dart';
 import 'terminal_connection_manager.dart';
 import '../../common/widgets/viewer_popup_menu.dart' as mod_menu;
 import '../widgets/popup_menu.dart';
-import 'package:bot_toast/bot_toast.dart';
 
 typedef _TerminalClipboardSource = ({
   String peerId,
@@ -62,7 +61,7 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
   final Set<String> _closingTabs = {};
   // When true, all session cleanup should persist (window-level close in progress)
   bool _windowClosing = false;
-  CancelFunc? _terminalClipboardNoticeCancel;
+  OverlayEntry? _terminalClipboardBanner;
   final _terminalClipboardNotice =
       TerminalClipboardNoticeCoordinator<_TerminalClipboardSource>();
 
@@ -153,33 +152,34 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
   void _showTerminalClipboardNotice(
     TerminalClipboardNoticeRequest<_TerminalClipboardSource> request,
   ) {
-    _terminalClipboardNoticeCancel = BotToast.showCustomNotification(
-      duration: null,
-      enableSlideOff: false,
-      onlyOne: true,
-      onClose: _handleTerminalClipboardNoticeClosed,
-      toastBuilder: (_) => AnimatedBuilder(
-        animation: _terminalClipboardNotice,
-        builder: (_, __) => MaterialBanner(
-          leading: const Icon(Symbols.content_copy),
-          content: Text(translate(kTerminalClipboardNoticeMessageKey)),
-          actions: [
-            TextButton(
-              onPressed: _terminalClipboardNotice.canClaimAction
-                  ? _handleTerminalClipboardNegativeAction
-                  : null,
-              child: Text(translate(request.negativeActionKey)),
-            ),
-            TextButton(
-              onPressed: _terminalClipboardNotice.canClaimAction
-                  ? _handleTerminalClipboardPositiveAction
-                  : null,
-              child: Text(translate(request.actionKey)),
-            ),
-          ],
+    final banner = OverlayEntry(builder: (context) => SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ListenableBuilder(
+          listenable: _terminalClipboardNotice,
+          builder: (_, __) => MaterialBanner(
+            leading: const Icon(Symbols.content_copy),
+            content: Text(translate(kTerminalClipboardNoticeMessageKey)),
+            actions: [
+              TextButton(
+                onPressed: _terminalClipboardNotice.canClaimAction
+                    ? _handleTerminalClipboardNegativeAction
+                    : null,
+                child: Text(translate(request.negativeActionKey)),
+              ),
+              FilledButton.tonal(
+                onPressed: _terminalClipboardNotice.canClaimAction
+                    ? _handleTerminalClipboardPositiveAction
+                    : null,
+                child: Text(translate(request.actionKey)),
+              ),
+            ],
+          ),
         ),
       ),
-    );
+    ));
+    Overlay.of(context).insert(banner);
+    _terminalClipboardBanner = banner;
   }
 
   void _handleTerminalClipboardNegativeAction() {
@@ -196,11 +196,6 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
     final request = _terminalClipboardNotice.claimCurrentAction();
     if (request == null) return;
     unawaited(_completeTerminalClipboardWrite(request));
-  }
-
-  void _handleTerminalClipboardNoticeClosed() {
-    _terminalClipboardNoticeCancel = null;
-    _terminalClipboardNotice.noticeClosed();
   }
 
   bool _canWriteTerminalClipboard(
@@ -274,13 +269,10 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
 
   void _closeTerminalClipboardNotice() {
     if (!_terminalClipboardNotice.beginClose()) return;
-    final cancel = _terminalClipboardNoticeCancel;
-    if (cancel == null) {
-      debugPrint('[TerminalTabPage] Clipboard notice controller is missing');
-      _terminalClipboardNotice.noticeClosed();
-      return;
-    }
-    cancel();
+    _terminalClipboardBanner?.remove();
+    _terminalClipboardBanner?.dispose();
+    _terminalClipboardBanner = null;
+    _terminalClipboardNotice.noticeClosed();
   }
 
   /// Unified tab close handler for all close paths (button, shortcut, programmatic).
@@ -340,8 +332,7 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
     // Remove all UI tabs immediately (same instant behavior as the old tabController.clear())
     // Keep the cleanup target lookup below synchronous before its first await:
     // it relies on the current frame still retaining each TerminalPage's FFI/model.
-    _terminalClipboardNotice.clear();
-    _terminalClipboardNoticeCancel?.call();
+    _closeTerminalClipboardNotice();
     tabController.clear();
     // Run session cleanup in parallel with bounded timeout (closeTerminal() has internal 3s timeout).
     // Skip tabs already being closed by a concurrent _closeTab() to avoid duplicate FFI calls.
@@ -440,7 +431,7 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
     return (peerId, terminalId);
   }
 
-  Widget _tabMenuBuilder(String peerId, CancelFunc cancelFunc) {
+  Widget _tabMenuBuilder(String peerId, VoidCallback cancelFunc) {
     final List<MenuEntryBase<String>> menu = [];
     const EdgeInsets padding = EdgeInsets.only(left: 8.0, right: 5.0);
 
@@ -453,8 +444,6 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
       proc: () {
         _addNewTerminal(peerId);
         cancelFunc();
-        // Also try to close any BotToast overlays
-        BotToast.cleanAll();
       },
       padding: padding,
     ));
@@ -552,8 +541,7 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
-    _terminalClipboardNotice.clear();
-    _terminalClipboardNoticeCancel?.call();
+    _closeTerminalClipboardNotice();
     super.dispose();
   }
 
@@ -740,11 +728,11 @@ class _TerminalTabPageState extends State<TerminalTabPage> {
           tail: _buildAddButton(),
           selectedBorderColor: MyTheme.accent,
           labelGetter: DesktopTab.tablabelGetter,
-          tabMenuBuilder: (key) {
+          tabMenuBuilder: (key, dismiss) {
             final parsed = _parseTabKey(key);
             if (parsed == null) return Container();
             final (peerId, _) = parsed;
-            return _tabMenuBuilder(peerId, () {});
+            return _tabMenuBuilder(peerId, dismiss);
           },
         ));
     final tabWidget = isLinux

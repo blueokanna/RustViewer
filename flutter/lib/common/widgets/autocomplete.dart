@@ -164,7 +164,7 @@ class AllPeersLoader {
     if (gFFI.recentPeersModel.peers.isEmpty) {
       bind.mainLoadRecentPeers();
     }
-    if (gFFI.lanPeersModel.peers.isEmpty) {
+    if (usesLegacySessionNetwork && gFFI.lanPeersModel.peers.isEmpty) {
       bind.mainLoadLanPeers();
     }
     // No need to care about peers from abModel, and group model.
@@ -182,13 +182,17 @@ class AllPeersLoader {
     if (_isCleared) {
       return;
     }
+    final legacyNetwork = usesLegacySessionNetwork;
     peers = mergeAutocompletePeers(
-      addressBookPeers: gFFI.abModel.allPeers(),
-      groupPeers: gFFI.groupModel.peers,
-      lanPeers: gFFI.lanPeersModel.peers,
+      addressBookPeers: legacyNetwork ? gFFI.abModel.allPeers() : const [],
+      groupPeers: legacyNetwork ? gFFI.groupModel.peers : const [],
+      lanPeers: legacyNetwork ? gFFI.lanPeersModel.peers : const [],
       recentPeers: gFFI.recentPeersModel.peers,
       restRecentPeerIds: gFFI.recentPeersModel.restPeerIds,
     );
+    if (!legacyNetwork) {
+      peers = peers.where((peer) => peer.id.startsWith('RV2_')).toList();
+    }
     _applyLastOnlineState(peers);
     _scheduleSetState(() {
       _isPeersLoading = false;

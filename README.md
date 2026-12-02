@@ -4,22 +4,15 @@
 
 [简体中文](README-ZH.md) · [Wiki](https://github.com/blueokanna/RustViewer/wiki) · [Releases](https://github.com/blueokanna/RustViewer/releases) · [Windows Actions](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
 
-RustViewer is a remote desktop application with a Rust session core and a Flutter interface. It supports peer-to-peer QUIC and TCP on reachable networks, plus device-ID connections through a self-hosted rendezvous server with automatic relay fallback. Session tools include keyboard and mouse control, clipboard sharing, file transfer and chat. Terminal, camera, capture and input capabilities depend on the platform and peer permissions.
+RustViewer is a remote desktop application with a Rust session core and a Flutter Material 3 Expressive interface. Default native builds connect peers over identity-pinned QUIC without rendezvous, signaling or relay servers. Session tools include keyboard and mouse control, clipboard sharing, file transfer and chat. Terminal, camera, capture and input capabilities depend on the platform and peer permissions.
 
 ## Connect two devices
 
-1. For direct QUIC on a LAN, select **Enable direct IP access** on the receiving device and allow UDP on the configured port. Open its share menu and select **Direct IP access · QUIC**. Paste the shared address into the connection field on the controlling device and authenticate. The address pins the receiver’s cryptographic identity and is stored as `RV2_…`.
-2. For direct QUIC over the Internet, enable the same setting on the receiver. Use a reachable public IPv4 or IPv6 address. If the receiver is behind an IPv4 router, forward an external UDP port to its direct-access port. On the receiver, choose **Share public QUIC address** and enter the public IP and external UDP port. Send the resulting `RV2_…` code to the controlling device. libp2p QUIC connects without a rendezvous server or relay.
-3. For direct TCP access, enable the same setting and enter the receiver’s reachable host and port or its TCP Multiaddr, for example `/ip4/192.0.2.10/tcp/21118`.
-4. For an ID-based connection, open **ID/Relay Server** on both devices and configure your rendezvous server and its public key. Enter the remote device ID or import its `RV1:` invitation, then authenticate. **Connect via relay** explicitly requests your configured relay.
+1. On the receiving device, enable **Direct QUIC access** in **Security** on desktop or **Share screen** in Android settings. Start the receiving service or Android screen sharing and allow inbound UDP on the configured port (default `21118`).
+2. From **Share**, choose **Share local QUIC address** on a LAN. For an Internet connection, choose **Share public QUIC address** and enter a reachable IPv4 or IPv6 address and UDP port. If a router forwards UDP, enter the router’s public IP and external port.
+3. Send the `RV2_…` invitation through a trusted channel. Paste it into **Remote QUIC address** on the controlling device, then authenticate according to the receiver’s password and approval settings. The invitation pins the receiver’s Ed25519 identity.
 
-The receiving device applies its password and local approval settings to every connection path. Spaces in the displayed ID are for readability. The copy button copies the ID without spaces.
-
-Windows, macOS, Linux and Android can act as either peer for `RV2_` sessions. On an Android receiver, turn on **Direct IP access** in **Settings → Share screen**, then start screen sharing before copying the QUIC address. On iPhone and iPad, paste the invitation on the **Connection** page and allow **Local Network** access for LAN sessions. iOS supports the controlling role.
-
-Internet `RV2_` connections require a UDP-reachable receiver. If carrier-grade NAT blocks incoming IPv4, use a reachable IPv6 address and allow the UDP port through the receiver’s firewall.
-
-RustViewer provides no hosted relay. Source builds default to empty rendezvous and ICE settings. Distributors can define `RUSTVIEWER_RENDEZVOUS_SERVER`, `RUSTVIEWER_RENDEZVOUS_KEY` and `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN` when compiling the core. Operators can also configure a TCP DNS resolver for direct TCP hostnames and supply their own STUN or TURN endpoints. [Network configuration](wiki/Home.md)
+Windows, macOS, Linux and Android support both roles. iOS supports the controlling role and requires **Local Network** permission for LAN connections. Use a native app for QUIC. Sessions require a UDP route to the receiver. Carrier-grade NAT or a firewall can block that route. [Network settings and migration](wiki/Home.md)
 
 An Android 17 ARM64 phone authenticated directly to Linux over Wi-Fi and rendered its moving desktop over QUIC. [Device test and screenshot](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
 
@@ -27,7 +20,9 @@ An Android 17 ARM64 phone authenticated directly to Linux over Wi-Fi and rendere
 
 Light and dark themes use Material 3 color roles and Expressive control shapes. The share, context and session toolbar menus use inset state layers with rounded outer rows. Material Symbols Rounded glyphs interpolate fill, weight and color with selection across mobile navigation, desktop main tabs and device filters. Session toolbar controls animate their shape and icon state. The RustViewer brush mark identifies the launcher, including Android adaptive and themed icons. [Material 3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) · [Icon definitions](flutter/lib/common/viewer_symbols.dart) · [Android launcher resources](flutter/android/app/src/main/res)
 
-The desktop title bar provides Home and Settings navigation. Settings uses a Material navigation drawer. The About page credits blueokanna for RustViewer and identifies the portions derived from RustDesk. Device management includes recent sessions, favorites and LAN discovery. The receiving device manages passwords and shows the incoming request, permissions and approval actions in a Material window.
+The desktop title bar provides Home and Settings navigation. Desktop settings use a Material navigation drawer, and mobile settings use filled cards and Material switches. Chat, file navigation, transfer progress and notifications use Flutter Material controls. Device management keeps recent sessions and favorites. The receiving device shows the incoming request, permissions and approval actions in a Material window.
+
+The terminal uses `xterm`. Camera scanning uses `qr_code_scanner`, and Flutter paints authenticator QR codes from data encoded by `qr`. Flutter renders vector assets with `flutter_svg`. Visibility and indexed scrolling helpers handle viewport behavior.
 
 ![Windows Home in the light theme with a test device ID and the connection field](res/screenshots/windows-home-en.png)
 
@@ -69,7 +64,7 @@ The workspace uses local source snapshots for platform and protocol integrations
 
 ## Build for Windows x64
 
-GitHub Actions builds the Windows x64 Release bundle, runs the Rust and Flutter tests, and verifies the MSI and portable payloads. To publish a build from `main`, run **Windows x64** with **Publish the verified main build to GitHub Releases** enabled. The workflow takes its tag from `flutter/pubspec.yaml`, such as `v1.0.0+68`, and uploads unsigned packages, a verification report and `SHA256SUMS`. [Workflow](.github/workflows/windows.yml)
+GitHub Actions builds the Windows x64 Release bundle, runs the Rust and Flutter tests, and verifies the MSI and portable payloads. Once the Linux, Android and Apple build matrix has passed for the same `main` commit, run **Windows x64** with **Publish the verified main build to GitHub Releases** enabled. Supply **Successful Windows x64 run ID for this commit** to reuse the verified packages. The workflow takes its tag from `flutter/pubspec.yaml` and publishes the unsigned Windows packages, a verification report and `SHA256SUMS`. [Builds](https://github.com/blueokanna/RustViewer/actions) · [Workflow](.github/workflows/windows.yml) · [Releases](https://github.com/blueokanna/RustViewer/releases)
 
 Use Flutter 3.47.9, Rust with the MSVC toolchain (the workspace declares Rust 1.95), Visual Studio with the C++ desktop workload and Windows SDK, Python 3, Git, Ninja and LLVM. Set `VCPKG_ROOT` to a bootstrapped vcpkg checkout and `LIBCLANG_PATH` to the directory containing `libclang.dll`. In an x64 Visual Studio developer PowerShell, run the following from the project root to build with software codecs.
 

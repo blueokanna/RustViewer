@@ -5,7 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_breadcrumb/flutter_breadcrumb.dart';
+import 'package:rustviewer/common/widgets/file_path_breadcrumb.dart';
 import 'package:rustviewer/models/file_model.dart';
 import 'package:get/get.dart';
 
@@ -829,7 +829,7 @@ class _FileManagerViewState extends State<FileManagerView> {
           Expanded(child: Obx(() {
             final home = controller.options.value.home;
             final isWindows = controller.options.value.isWindows;
-            return BreadCrumb(
+            return FilePathBreadcrumb(
               items: getPathBreadCrumbItems(controller.shortPath, isWindows,
                   () => controller.goToHomeDirectory(), (list) {
                 var path = "";
@@ -846,8 +846,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                 }
                 controller.openDirectory(path);
               }),
-              divider: Icon(Symbols.chevron_right),
-              overflow: ScrollableOverflow(controller: _breadCrumbScroller),
+              controller: _breadCrumbScroller,
             );
           })),
           Row(
@@ -909,23 +908,21 @@ class _FileManagerViewState extends State<FileManagerView> {
         ),
       ));
 
-  List<BreadCrumbItem> getPathBreadCrumbItems(String shortPath, bool isWindows,
+  List<Widget> getPathBreadCrumbItems(String shortPath, bool isWindows,
       void Function() onHome, void Function(List<String>) onPressed) {
     final list = PathUtil.split(shortPath, isWindows);
-    final breadCrumbList = [
-      BreadCrumbItem(
-          content: IconButton(
-        icon: Icon(Symbols.home_filled),
+    return [
+      IconButton(
+        icon: const Icon(Symbols.home_filled),
         onPressed: onHome,
-      ))
+        tooltip: translate('Home'),
+      ),
+      for (final (index, segment) in list.indexed)
+        TextButton(
+          onPressed: () => onPressed(list.sublist(0, index + 1)),
+          child: Text(segment),
+        ),
     ];
-    breadCrumbList.addAll(list.asMap().entries.map((e) => BreadCrumbItem(
-        content: TextButton(
-            child: Text(e.value),
-            style:
-                ButtonStyle(minimumSize: MaterialStateProperty.all(Size(0, 0))),
-            onPressed: () => onPressed(list.sublist(0, e.key + 1))))));
-    return breadCrumbList;
   }
 }
 

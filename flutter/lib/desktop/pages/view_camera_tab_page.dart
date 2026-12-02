@@ -23,7 +23,6 @@ import 'package:rustviewer/common/widgets/viewer_popup_menu.dart'
 import 'package:rustviewer/desktop/widgets/popup_menu.dart';
 import 'package:rustviewer/utils/multi_window_manager.dart';
 import 'package:get/get.dart';
-import 'package:bot_toast/bot_toast.dart';
 
 
 class _MenuTheme {
@@ -200,12 +199,8 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
                     .page as ViewCameraPage;
                 if (viewCameraPage.ffi.ffiModel.pi.isSet.isTrue &&
                     e.buttons == 2) {
-                  showRightMenu(
-                    (CancelFunc cancelFunc) {
-                      return _tabMenuBuilder(key, cancelFunc);
-                    },
-                    target: e.position,
-                  );
+                  showRightMenu(context, e.position,
+                      (dismiss) => _tabMenuBuilder(key, dismiss));
                 }
               },
               child: tab,
@@ -239,7 +234,7 @@ class _ViewCameraTabPageState extends State<ViewCameraTabPage> {
   }
 
   // Note: Some dup code to ../widgets/remote_toolbar
-  Widget _tabMenuBuilder(String key, CancelFunc cancelFunc) {
+  Widget _tabMenuBuilder(String key, VoidCallback cancelFunc) {
     final List<MenuEntryBase<String>> menu = [];
     const EdgeInsets padding = EdgeInsets.only(left: 8.0, right: 5.0);
     final viewCameraPage = tabController.state.value.tabs

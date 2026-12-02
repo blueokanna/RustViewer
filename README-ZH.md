@@ -4,22 +4,15 @@
 
 [English](README.md) · [项目 Wiki](https://github.com/blueokanna/RustViewer/wiki/Home-ZH) · [发行版本](https://github.com/blueokanna/RustViewer/releases) · [Windows Actions](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
 
-RustViewer 是一款采用 Rust 会话核心和 Flutter 界面的远程桌面应用。它在网络可达时支持 QUIC 与 TCP 点对点连接，也支持通过自建会合服务器按设备 ID 连接，并在直连失败后自动回退到中继。会话工具包括键鼠控制、剪贴板共享、文件传输和聊天。终端、摄像头、屏幕采集和输入功能取决于平台与对端权限。
+RustViewer 是一款采用 Rust 会话核心和 Flutter Material 3 Expressive 界面的远程桌面应用。默认原生构建通过绑定主机身份的 QUIC 进行点对点连接，无需会合、信令或中继服务器。会话工具包括键鼠控制、剪贴板共享、文件传输和聊天。终端、摄像头、屏幕采集和输入功能取决于平台与对端权限。
 
 ## 连接两台设备
 
-1. 在局域网内通过 QUIC 直连时，在受控设备上勾选 **允许 IP 直接访问**，并放行所配置端口的 UDP 流量。从分享菜单选择 **IP 直接访问 · QUIC**，将共享地址粘贴到控制端的连接输入框并完成认证。地址绑定受控端的加密身份，并以 `RV2_…` 形式保存。
-2. 在互联网上通过 QUIC 直连时，先在受控端启用同一设置，并使用可达的公网 IPv4 或 IPv6 地址。若受控端在 IPv4 路由器后，将外部 UDP 端口转发到受控端的直连端口。在受控端选择 **分享公网 QUIC 地址**，填写公网 IP 和外部 UDP 端口，再把生成的 `RV2_…` 直连码发给控制端。libp2p QUIC 全程无需会合或中继服务器。
-3. 使用 TCP 地址直连时，启用同一设置，输入受控端可达的主机和端口，或输入其 TCP Multiaddr，例如 `/ip4/192.0.2.10/tcp/21118`。
-4. 使用设备 ID 连接时，在两台设备的 **ID/中继服务器** 设置中填写会合服务器地址及公钥。输入远端设备 ID 或导入 `RV1:` 邀请，再完成认证。**通过中继连接** 会主动请求已配置的中继。
+1. 在受控端启用 **QUIC 直连**。桌面端入口位于 **安全** 设置，Android 入口位于 **共享屏幕** 设置。启动受控服务或 Android 屏幕共享，并放行入站 UDP 端口，默认为 `21118`。
+2. 在 **分享** 菜单选择 **分享局域网 QUIC 地址**。从公网连接时，选择 **分享公网 QUIC 地址**，填写可达的 IPv4 或 IPv6 地址及 UDP 端口。若使用路由器转发 UDP，请填写路由器公网 IP 和外部端口。
+3. 通过可信渠道发送 `RV2_…` 直连码。在控制端粘贴到 **远端 QUIC 地址**，按受控端的密码和本机批准设置完成认证。直连码绑定受控端的 Ed25519 身份。
 
-无论使用哪种连接方式，受控设备都按自身的密码和本机批准设置授予访问权限。显示的设备 ID 按空格分组，复制按钮会复制无空格的原始 ID。
-
-Windows、macOS、Linux 和 Android 都可作为 `RV2_` 会话的控制端或受控端。Android 作为受控端时，在「设置 → 共享屏幕」启用「IP 直接访问」，启动屏幕共享后再复制 QUIC 地址。iPhone 和 iPad 支持作为控制端，在「连接」页粘贴直连码，并为局域网会话授予「本地网络」权限。
-
-公网 `RV2_` 直连要求控制端能向受控端发送 UDP。如果运营商级 NAT 阻止 IPv4 入站连接，可以使用可达的 IPv6 地址，并在受控端防火墙放行 UDP 端口。
-
-RustViewer 不提供托管中继。源码构建默认不配置会合服务器与 ICE 服务。发行方可在编译核心时设置 `RUSTVIEWER_RENDEZVOUS_SERVER`、`RUSTVIEWER_RENDEZVOUS_KEY` 和 `RUSTVIEWER_PUBLIC_SERVICE_DOMAIN`。部署方可为 TCP 直连域名指定 TCP DNS 解析器，并配置自己的 STUN 或 TURN 地址。[网络配置](wiki/Home-ZH.md)
+Windows、macOS、Linux 和 Android 支持两种会话角色。iOS 支持控制端，连接局域网时需要「本地网络」权限。QUIC 直连须使用原生应用。运营商级 NAT 或防火墙可能阻断受控端的入站 UDP 路径。[网络设置与升级说明](wiki/Home-ZH.md)
 
 已在 Android 17 ARM64 真机上通过 Wi-Fi 直连 Linux，完成密码认证并通过 QUIC 显示远端动态桌面。[真机测试和截图](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
 
@@ -27,7 +20,9 @@ RustViewer 不提供托管中继。源码构建默认不配置会合服务器与
 
 浅色与深色主题采用 Material 3 色彩角色和 Expressive 控件形态。分享、上下文和会话工具栏菜单使用带内边距的状态层，首尾项使用外侧圆角。移动端导航、桌面主标签与设备筛选器的 Material Symbols Rounded 图标随选中进度插值改变填充、字重与颜色。会话工具栏控件对形状与图标状态应用动画。启动器使用 RustViewer 画笔标志，Android 同时提供自适应图标和主题图标。[Material 3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) · [图标定义](flutter/lib/common/viewer_symbols.dart) · [Android 启动器资源](flutter/android/app/src/main/res)
 
-桌面标题栏提供主页和设置导航。设置页采用 Material 导航抽屉。关于页为 RustViewer 署名 blueokanna，并注明源自 RustDesk 的部分。设备管理包括最近会话、收藏和局域网发现。受控设备管理密码，并在 Material 窗口中显示传入请求、权限和批准操作。
+桌面标题栏提供主页和设置导航。桌面设置使用 Material 导航抽屉，移动设置使用填充卡片和 Material 开关。聊天、文件路径导航、传输进度和通知也使用 Flutter Material 控件。设备管理提供最近会话和收藏，受控设备显示连接请求、权限和批准操作。
+
+终端使用 `xterm`。摄像头扫码由 `qr_code_scanner` 提供，验证器二维码由 `qr` 编码并由 Flutter 绘制。矢量资源使用 `flutter_svg` 渲染，视口辅助库负责可见性检测和按索引滚动。
 
 ![Windows 深色主页，显示测试设备 ID 与连接输入框](res/screenshots/windows-home-zh-cn.png)
 
@@ -69,7 +64,7 @@ RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗�
 
 ## 构建 Windows x64 客户端
 
-GitHub Actions 构建 Windows x64 Release，运行 Rust 和 Flutter 测试，并逐文件核对 MSI 与便携版载荷。发布 `main` 分支的构建时，运行 **Windows x64** 并启用 **Publish the verified main build to GitHub Releases**。工作流按 `flutter/pubspec.yaml` 的版本生成标签，例如 `v1.0.0+68`，并上传未签名安装包、验证报告和 `SHA256SUMS`。[工作流](.github/workflows/windows.yml)
+GitHub Actions 构建 Windows x64 Release，运行 Rust 和 Flutter 测试，并逐文件核对 MSI 与便携版载荷。`main` 上同一提交的 Linux、Android 和 Apple 构建矩阵通过后，运行 **Windows x64** 并启用 **Publish the verified main build to GitHub Releases**。填写 **Successful Windows x64 run ID for this commit** 即可复用已验证的安装包。工作流按 `flutter/pubspec.yaml` 的版本生成标签，发布未签名的 Windows 安装包、验证报告和 `SHA256SUMS`。[构建记录](https://github.com/blueokanna/RustViewer/actions) · [工作流](.github/workflows/windows.yml) · [发行版](https://github.com/blueokanna/RustViewer/releases)
 
 需要 Flutter 3.47.9、Rust MSVC 工具链（工作区声明的版本为 Rust 1.95）、含 C++ 桌面开发工作负载及 Windows SDK 的 Visual Studio、Python 3、Git、Ninja 和 LLVM。将 `VCPKG_ROOT` 指向已初始化的 vcpkg 目录，将 `LIBCLANG_PATH` 指向包含 `libclang.dll` 的目录。在 x64 Visual Studio 开发者 PowerShell 中，从项目根目录执行以下命令，构建使用软件编解码的客户端。
 

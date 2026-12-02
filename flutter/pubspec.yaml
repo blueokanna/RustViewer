@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # 1.1.9-1 works for android, but for ios it becomes 1.1.91, need to set it to 1.1.9-a.1 for iOS, will get 1.1.9.1, but iOS store not allow 4 numbers
-version: 1.0.0+69
+version: 1.0.0+70
 
 environment:
   sdk: '^3.9.2'
@@ -37,10 +37,6 @@ dependencies:
   package_info_plus: ^8.3.1
   url_launcher: ^6.3.1
   url_launcher_ios: ^6.3.2
-  dash_chat_2: 0.0.18
-  draggable_float_widget: ^0.1.0
-  settings_ui: ^2.0.2
-  flutter_breadcrumb: ^1.0.1
   http: ^1.1.0
   qr_code_scanner: ^1.0.0
   zxing2: ^0.2.0
@@ -55,7 +51,6 @@ dependencies:
     path: packages/window_size
   get: ^4.6.5
   visibility_detector: ^0.4.0+2
-  contextmenu: ^3.0.0
   desktop_drop: ^0.4.4
   scroll_pos: ^0.4.0
   debounce_throttle: ^2.0.0
@@ -63,21 +58,15 @@ dependencies:
   flutter_svg: ^2.0.5
   app_links: 7.2.2
   path: ^1.8.1
-  auto_size_text: ^3.0.0
-  bot_toast: ^4.0.3
   win32: any
   password_strength: ^0.2.0
   flutter_launcher_icons: ^0.13.1
   flutter_keyboard_visibility: ^5.4.0
   texture_rgba_renderer:
     path: packages/texture_rgba_renderer
-  percent_indicator: ^4.2.2
   uuid: ^3.0.7
-  auto_size_text_field: ^2.2.1
-  flex_color_picker: ^3.3.0
   device_info_plus: ^9.1.0
-  qr_flutter: ^4.1.0
-  extended_text: 15.0.2
+  qr: ^3.0.2
   xterm: 4.0.0
   sqflite: 2.2.0
   google_fonts: ^6.3.3

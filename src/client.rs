@@ -174,6 +174,7 @@ lazy_static::lazy_static! {
 }
 
 const PUBLIC_SERVER: &str = "public";
+const DIRECT_ADDRESS_REQUIRED: &str = "Paste a QUIC address shared by the remote device.";
 const ID_SERVER_REQUIRED: &str =
     "Device ID requires an ID/Relay Server. Paste a QUIC address for a direct connection.";
 
@@ -358,7 +359,10 @@ impl Client {
             bail!("Incoming only mode");
         }
         if let Some(endpoint) = rustviewer_address::direct::Endpoint::parse(peer) {
-            if interface.is_force_relay() || Config::is_proxy() || crate::is_udp_disabled() {
+            if interface.is_force_relay()
+                || (cfg!(feature = "legacy-network") && Config::is_proxy())
+                || crate::is_udp_disabled()
+            {
                 bail!("Direct QUIC requires UDP and a connection without a relay or proxy");
             }
             let (stream, pk) = crate::peer_direct::connect(endpoint).await?;
@@ -370,6 +374,9 @@ impl Client {
         }
         if rustviewer_address::direct::Endpoint::is_explicit(peer) {
             bail!("Invalid direct QUIC address");
+        }
+        if !cfg!(feature = "legacy-network") {
+            bail!(DIRECT_ADDRESS_REQUIRED);
         }
         // to-do: remember the port for each peer, so that we can retry easier
         if crate::is_direct_ip_access(peer) {
@@ -2950,11 +2957,11 @@ impl LoginConfigHandler {
         // Three scopes: what was decided about this PEER, what this CLIENT is set up as (proxy),
         // and what its TRANSPORT forces (ws). Only the first may be written back to the peer's
         // config — persisting the others would make a local setup a permanent peer property.
-        self.peer_relay =
-            config::option2bool("force-always-relay", &self.get_option("force-always-relay"))
-                || force_relay;
-        self.policy_relay = self.peer_relay || Config::is_proxy();
-        self.force_relay = self.policy_relay || use_ws();
+        self.peer_relay = force_relay
+            || (cfg!(feature = "legacy-network")
+                && config::option2bool("force-always-relay", &self.get_option("force-always-relay")));
+        self.policy_relay = self.peer_relay || (cfg!(feature = "legacy-network") && Config::is_proxy());
+        self.force_relay = self.policy_relay || (cfg!(feature = "legacy-network") && use_ws());
         if let Some((real_id, server, key)) = &self.other_server {
             let other_server_key = self.get_option("other-server-key");
             if !other_server_key.is_empty() && key.is_empty() {
@@ -4908,7 +4915,8 @@ pub trait Interface: Send + Clone + 'static + Sized {
         // force relay
         let errno = errno::errno().0;
         log::error!("Connection closed: {err}({errno})");
-        if direct == Some(true)
+        if cfg!(feature = "legacy-network")
+            && direct == Some(true)
             && ((cfg!(windows) && (errno == 10054 || err.contains("10054")))
                 || (!cfg!(windows) && (errno == 104 || err.contains("104")))
                 || (!err.contains("Failed") && err.contains("deadline")))
@@ -5263,6 +5271,10 @@ pub mod peer_online {
     };
 
     pub async fn query_online_states<F: FnOnce(Vec<String>, Vec<String>)>(ids: Vec<String>, f: F) {
+        if !cfg!(feature = "legacy-network") {
+            f(Vec::new(), Vec::new());
+            return;
+        }
         let test = false;
         if test {
             sleep(1.5).await;

@@ -3,7 +3,6 @@ import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
 import 'dart:math';
 
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:rustviewer/common/formatter/id_formatter.dart';
 import 'package:rustviewer/common/hbbs/hbbs.dart';
@@ -15,7 +14,6 @@ import 'package:rustviewer/models/state_model.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'viewer_popup_menu.dart' as mod_menu;
 import 'package:get/get.dart';
-import 'package:flex_color_picker/flex_color_picker.dart';
 
 import '../../common.dart';
 import '../viewer_theme.dart';
@@ -647,8 +645,7 @@ class _AddressBookState extends State<AddressBook> {
           field = tags.join(',');
           for (var t in [kUntagged, translate(kUntagged)]) {
             if (tags.contains(t)) {
-              BotToast.showText(
-                  contentColor: Colors.red, text: 'Tag name cannot be "$t"');
+              showToast('Tag name cannot be "$t"', isError: true);
               isInProgress = false;
               return;
             }
@@ -697,6 +694,89 @@ class _AddressBookState extends State<AddressBook> {
         onCancel: close,
       );
     });
+  }
+}
+
+class _TagColorDialog extends StatefulWidget {
+  const _TagColorDialog({required this.initialColor});
+
+  final Color initialColor;
+
+  @override
+  State<_TagColorDialog> createState() => _TagColorDialogState();
+}
+
+class _TagColorDialogState extends State<_TagColorDialog> {
+  late HSVColor _color = HSVColor.fromColor(widget.initialColor);
+  late final _hex = TextEditingController(text: _hexCode(_color.toColor()));
+  bool _validHex = true;
+
+  String _hexCode(Color color) =>
+      '#${(color.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+  void _setColor(HSVColor color) => setState(() {
+    _color = color;
+    _hex.text = _hexCode(color.toColor());
+    _validHex = true;
+  });
+
+  void _parseHex(String text) {
+    final code = text.trim().replaceFirst(RegExp(r'^#'), '');
+    final rgb = RegExp(r'^[\da-fA-F]{6}$').hasMatch(code)
+        ? int.parse(code, radix: 16)
+        : null;
+    setState(() {
+      _validHex = rgb != null;
+      if (rgb != null) _color = HSVColor.fromColor(Color(0xff000000 | rgb));
+    });
+  }
+
+  @override
+  void dispose() {
+    _hex.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(translate('Change Color')),
+      scrollable: true,
+      content: SizedBox(
+        width: 320,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _hex,
+              autocorrect: false,
+              onChanged: _parseHex,
+              decoration: InputDecoration(
+                prefixIcon: Icon(Symbols.circle, fill: 1, color: _color.toColor()),
+                labelText: 'HEX',
+                errorText: _validHex ? null : translate('Invalid format'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(translate('Hue')),
+            Slider(value: _color.hue, max: 360,
+                onChanged: (value) => _setColor(_color.withHue(value))),
+            Text(translate('Saturation')),
+            Slider(value: _color.saturation,
+                onChanged: (value) => _setColor(_color.withSaturation(value))),
+            Text(translate('Brightness')),
+            Slider(value: _color.value,
+                onChanged: (value) => _setColor(_color.withValue(value))),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(translate('Cancel'))),
+        FilledButton(onPressed: _validHex ? () => Navigator.pop(context, _color.toColor()) : null,
+            child: Text(translate('OK'))),
+      ],
+    );
   }
 }
 
@@ -817,33 +897,12 @@ class AddressBookTag extends StatelessWidget {
       }),
       getEntry(translate(translate('Change Color')), () async {
         final model = gFFI.abModel;
-        Color oldColor = model.getCurrentAbTagColor(name);
-        Color newColor = await showColorPickerDialog(
-          context,
-          oldColor,
-          pickersEnabled: {
-            ColorPickerType.accent: false,
-            ColorPickerType.wheel: true,
-          },
-          pickerTypeLabels: {
-            ColorPickerType.primary: translate("Primary Color"),
-            ColorPickerType.wheel: translate("HSV Color"),
-          },
-          actionButtons: ColorPickerActionButtons(
-            dialogOkButtonLabel: translate("OK"),
-            dialogCancelButtonLabel: translate("Cancel"),
-            okIcon: Symbols.check,
-            closeIcon: Symbols.close,
-          ),
-          copyPasteBehavior: const ColorPickerCopyPasteBehavior(
-            copyIcon: Symbols.content_copy,
-            pasteIcon: Symbols.content_paste,
-          ),
-          selectedColorIcon: Symbols.check,
-          editIcon: Symbols.edit,
-          showColorCode: true,
+        final oldColor = model.getCurrentAbTagColor(name);
+        final newColor = await showDialog<Color>(
+          context: context,
+          builder: (_) => _TagColorDialog(initialColor: oldColor),
         );
-        if (oldColor != newColor) {
+        if (newColor != null && oldColor != newColor) {
           model.setTagColor(name, newColor);
         }
       }),

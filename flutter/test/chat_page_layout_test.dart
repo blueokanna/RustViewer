@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:dash_chat_2/dash_chat_2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart'
     show ExternalLibrary;
@@ -58,7 +57,11 @@ void main() {
     expect(find.byIcon(Symbols.send).hitTestable(), findsOneWidget);
     await showChat(200);
     await tester.pumpAndSettle();
-    expect(tester.getBottomLeft(input).dy, closeTo(restingBottom - 200, 1));
+    // The open keyboard replaces the 24 px safe area with the 8 px minimum.
+    expect(
+      tester.getBottomLeft(input).dy,
+      closeTo(restingBottom - 200 + 16, 1),
+    );
     expect(chat.textController.text, 'Reply');
 
     final messages = find.byType(ListView).first;

@@ -108,7 +108,7 @@ class _PeersViewState extends State<_PeersView>
   final _scrollController = ScrollController();
 
   _PeersViewState() {
-    _startCheckOnlines();
+    if (usesLegacySessionNetwork) _startCheckOnlines();
   }
 
   @override
@@ -311,7 +311,7 @@ class _PeersViewState extends State<_PeersView>
             ),
     );
 
-    if (updateEvent == UpdateEvent.load) {
+    if (usesLegacySessionNetwork && updateEvent == UpdateEvent.load) {
       _curPeers.clear();
       _curPeers.addAll(peers.map((e) => e.id));
       _queryOnlines(true);

@@ -4,7 +4,6 @@ import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     as bind;
 import 'dart:ui' as ui;
 
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../viewer_motion.dart';
@@ -345,9 +344,7 @@ class _PeerTabPageState extends State<PeerTabPage> {
             return;
           }
           if (e.buttons == 2) {
-            showRightMenu((CancelFunc cancelFunc) {
-              return visibleContextMenu(cancelFunc);
-            }, target: e.position);
+            showRightMenu(context, e.position, (_) => visibleContextMenu());
           }
         },
         child: child,
@@ -355,7 +352,7 @@ class _PeerTabPageState extends State<PeerTabPage> {
     }
   }
 
-  Widget visibleContextMenu(CancelFunc cancelFunc) {
+  Widget visibleContextMenu() {
     final model = Provider.of<PeerTabModel>(context);
     final menu = List<MenuEntrySwitchSync>.empty(growable: true);
     for (int i = 0; i < model.orders.length; i++) {
@@ -369,8 +366,6 @@ class _PeerTabPageState extends State<PeerTabPage> {
           currentValue: model.isVisibleEnabled[tabIndex],
           setter: (show) async {
             model.setTabVisible(tabIndex, show);
-            // Do not hide the current menu (checkbox)
-            // cancelFunc();
           },
           enabled: (!isOptVisiableFixed).obs,
         ),

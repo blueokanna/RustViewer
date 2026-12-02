@@ -711,10 +711,12 @@ class MenuEntryButton<T> extends MenuEntryBase<T> {
         child: TextButton(
           onPressed: super.enabled!.value
               ? () {
-                  if (super.dismissOnClicked && Navigator.canPop(context)) {
-                    Navigator.pop(context);
-                    if (super.dismissCallback != null) {
-                      super.dismissCallback!();
+                  if (super.dismissOnClicked) {
+                    final dismiss = super.dismissCallback;
+                    if (dismiss != null) {
+                      dismiss();
+                    } else if (Navigator.canPop(context)) {
+                      Navigator.pop(context);
                     }
                   }
                   proc();

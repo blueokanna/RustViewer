@@ -191,6 +191,10 @@ class MainService : Service() {
 
     companion object {
         private var _isReady = false // media permission ready status
+            set(value) {
+                field = value
+                FFI.setMediaProjectionReady(value)
+            }
         private var _isStart = false // screen capture start status
         private var _isAudioStart = false // audio capture start status
         val isReady: Boolean
@@ -259,7 +263,8 @@ class MainService : Service() {
     }
 
     override fun onDestroy() {
-        checkMediaPermission()
+        releaseSharingResources()
+        serviceLooper.quitSafely()
         stopService(Intent(this, FloatingWindowService::class.java))
         super.onDestroy()
     }
@@ -436,13 +441,13 @@ class MainService : Service() {
             return
         }
         Log.d(logTag, "MediaProjection stopped")
+        _isReady = false
         setMediaProjectionForegroundService(false)
         stopCapture()
         virtualDisplay?.release()
         virtualDisplay = null
         mediaProjection = null
         mediaProjectionCallback = null
-        _isReady = false
         checkMediaPermission()
     }
 
@@ -656,8 +661,8 @@ class MainService : Service() {
             virtualDisplay = null
         }
         videoEncoder = null
-        // suface needs to be release after `imageReader.close()` to imageReader access released surface
         surface?.release()
+        surface = null
 
         // release audio
         stopMicrophoneCapture {
@@ -669,23 +674,22 @@ class MainService : Service() {
 
     fun destroy() {
         Log.d(logTag, "destroy service")
+        releaseSharingResources()
+        stopForeground(true)
+        stopService(Intent(this, FloatingWindowService::class.java))
+        stopSelf()
+    }
+
+    @Synchronized
+    private fun releaseSharingResources() {
         _isReady = false
-        _isAudioStart = false
-
         stopCapture()
-
-        if (reuseVirtualDisplay) {
-            virtualDisplay?.release()
-            virtualDisplay = null
-        }
-
+        virtualDisplay?.release()
+        virtualDisplay = null
         releaseMediaProjection()
         mediaProjectionForegroundService = false
         microphoneForegroundService = false
         checkMediaPermission()
-        stopForeground(true)
-        stopService(Intent(this, FloatingWindowService::class.java))
-        stopSelf()
     }
 
     fun checkMediaPermission(): Boolean {
@@ -757,12 +761,12 @@ class MainService : Service() {
     }
 
     private fun handleVirtualDisplayFailure(): Boolean {
+        _isReady = false
         captureRestartPending = true
         virtualDisplay?.release()
         virtualDisplay = null
         releaseMediaProjection()
         setMediaProjectionForegroundService(false)
-        _isReady = false
         checkMediaPermission()
         requestMediaProjection(true)
         return false

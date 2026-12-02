@@ -10,7 +10,6 @@ import 'package:rustviewer/common/widgets/setting_widgets.dart';
 import 'package:rustviewer/desktop/pages/desktop_setting_page.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
-import 'package:settings_ui/settings_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../common.dart';
@@ -227,13 +226,14 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         _myId = myId;
       }
 
-      final isUsingPublicServer = await bind.mainIsUsingPublicServer();
+      final isUsingPublicServer =
+          usesLegacySessionNetwork && await bind.mainIsUsingPublicServer();
       if (_isUsingPublicServer != isUsingPublicServer) {
         update = true;
         _isUsingPublicServer = isUsingPublicServer;
       }
 
-      if (update) {
+      if (update && mounted) {
         setState(() {});
       }
     });
@@ -286,8 +286,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     Provider.of<FfiModel>(context);
     final outgoingOnly = bind.isOutgoingOnly();
     final incomingOnly = bind.isIncomingOnly();
-    final customClientSection = CustomSettingsSection(
-        child: Column(
+    final customClientSection = Column(
       children: [
         if (bind.isCustomClient())
           Align(
@@ -299,10 +298,10 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           child: loadLogo(),
         )
       ],
-    ));
-    final List<AbstractSettingsTile> enhancementsTiles = [];
+    );
+    final enhancementsTiles = <Widget>[];
     final enable2fa = bind.mainHasValid2FaSync();
-    final List<AbstractSettingsTile> tfaTiles = [
+    final tfaTiles = <Widget>[
       SettingsTile.switchTile(
         title: Text(translate('enable-2fa-title')),
         initialValue: enable2fa,
@@ -370,8 +369,8 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               }));
             })
     ];
-    final List<AbstractSettingsTile> shareScreenTiles = [
-      SettingsTile.switchTile(
+    final shareScreenTiles = <Widget>[
+      if (usesLegacySessionNetwork) SettingsTile.switchTile(
         title: Text(translate('Deny LAN discovery')),
         initialValue: _denyLANDiscovery,
         onToggle: isOptionFixed(kOptionEnableLanDiscovery)
@@ -469,11 +468,15 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text(translate("Direct IP Access")),
+                    Text(translate(usesLegacySessionNetwork
+                        ? 'Direct IP Access'
+                        : 'Direct QUIC access')),
                     Offstage(
                         offstage: !_enableDirectIPAccess,
                         child: Text(
-                          '${translate("Local Address")}: $_localIP${_directAccessPort.isEmpty ? "" : ":$_directAccessPort"}',
+                           usesLegacySessionNetwork && _localIP.isNotEmpty
+                               ? '${translate("Local Address")}: $_localIP${_directAccessPort.isEmpty ? "" : ":$_directAccessPort"}'
+                               : '${translate("UDP port")} ${_directAccessPort.isEmpty ? "21118" : _directAccessPort}',
                           style: Theme.of(context).textTheme.bodySmall,
                         )),
                   ])),
@@ -490,21 +493,18 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                           : () async {
                               final port = await changeDirectAccessPort(
                                   _localIP, _directAccessPort);
-                              setState(() {
-                                _directAccessPort = port;
-                              });
+                              if (mounted) setState(() => _directAccessPort = port);
                             }))
             ]),
         initialValue: _enableDirectIPAccess,
         onToggle: isOptionFixed(kOptionDirectServer)
             ? null
-            : (_) async {
-                _enableDirectIPAccess = !_enableDirectIPAccess;
-                String value =
-                    bool2option(kOptionDirectServer, _enableDirectIPAccess);
-                await bind.mainSetOption(
-                    key: kOptionDirectServer, value: value);
-                setState(() {});
+             : (enabled) async {
+                 await bind.mainSetOption(
+                     key: kOptionDirectServer,
+                     value: bool2option(kOptionDirectServer, enabled));
+                 final value = await mainGetBoolOption(kOptionDirectServer);
+                 if (mounted) setState(() => _enableDirectIPAccess = value);
               },
       ),
       SettingsTile.switchTile(
@@ -712,11 +712,13 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     final disabledSettings = bind.isDisableSettings();
     final hideSecuritySettings =
         bind.mainGetBuildinOption(key: kOptionHideSecuritySetting) == 'Y';
-    final settings = SettingsList(
-      sections: [
+    final legacyNetwork = usesLegacySessionNetwork;
+    final settings = ListView(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+      children: [
         customClientSection,
         SettingsSection(title: Text(translate("Settings")), tiles: [
-          if (!disabledSettings && !_hideNetwork && !_hideServer)
+           if (legacyNetwork && !disabledSettings && !_hideNetwork && !_hideServer)
             SettingsTile(
                 title: Text(translate('ID/Relay Server')),
                 leading: Icon(Symbols.cloud),
@@ -726,21 +728,21 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     setState(callback);
                   });
                 }),
-          if (!_hideNetwork && !_hideProxy)
+           if (legacyNetwork && !_hideNetwork && !_hideProxy)
             SettingsTile(
                 title: Text(translate('Socks5/Http(s) Proxy')),
                 leading: Icon(Symbols.network_ping),
                 onPressed: (context) {
                   changeSocks5Proxy();
                 }),
-          if (isAndroid && !bind.isOutgoingOnly())
+           if (legacyNetwork && isAndroid && !outgoingOnly)
             SettingsTile(
                 title: Text(translate('Deploy')),
                 leading: Icon(Symbols.cloud_upload),
                 onPressed: (context) {
                   showDeployDialog();
                 }),
-          if (!disabledSettings && !_hideNetwork && !_hideWebSocket)
+           if (legacyNetwork && !disabledSettings && !_hideNetwork && !_hideWebSocket)
             SettingsTile.switchTile(
               title: Text(translate('Use WebSocket')),
               initialValue: _allowWebSocket,
@@ -755,7 +757,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       });
                     },
             ),
-          if (!_isUsingPublicServer)
+           if (legacyNetwork && !_isUsingPublicServer)
             SettingsTile.switchTile(
               title: Text(translate('Allow insecure TLS fallback')),
               initialValue: _allowInsecureTlsFallback,
@@ -771,7 +773,8 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       });
                     },
             ),
-          if (isAndroid && !outgoingOnly && !_isUsingPublicServer)
+          if ((!legacyNetwork && !disabledSettings && !_hideNetwork) ||
+              (legacyNetwork && isAndroid && !outgoingOnly && !_isUsingPublicServer))
             SettingsTile.switchTile(
               title: Text(translate('Disable UDP')),
               initialValue: _disableUdp,
@@ -782,12 +785,10 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                           key: kOptionDisableUdp, value: v ? 'Y' : 'N');
                       final newValue =
                           bind.mainGetOptionSync(key: kOptionDisableUdp) == 'Y';
-                      setState(() {
-                        _disableUdp = newValue;
-                      });
+                      if (mounted) setState(() => _disableUdp = newValue);
                     },
             ),
-          if (!incomingOnly)
+           if (legacyNetwork && !incomingOnly)
             SettingsTile.switchTile(
               title: Text(translate('Enable TCP hole punching')),
               initialValue: _enableTcpPunch,
@@ -802,7 +803,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       });
                     },
             ),
-          if (!incomingOnly)
+           if (legacyNetwork && !incomingOnly)
             SettingsTile.switchTile(
               title: Text(translate('Enable UDP hole punching')),
               initialValue: _enableUdpPunch,
@@ -817,7 +818,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       });
                     },
             ),
-          if (!incomingOnly)
+           if (legacyNetwork && !incomingOnly)
             SettingsTile.switchTile(
               title: Text(translate('Enable IPv6 P2P connection')),
               initialValue: _enableIpv6Punch,
@@ -832,7 +833,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       });
                     },
             ),
-          if (!incomingOnly)
+           if (legacyNetwork && !incomingOnly)
             SettingsTile.switchTile(
               title: Text(translate('Enable WebRTC P2P connection')),
               initialValue: _enableWebrtc,
@@ -900,7 +901,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           SettingsSection(
             title: Text(translate("Recording")),
             tiles: [
-              if (!outgoingOnly)
+             if (legacyNetwork && !outgoingOnly)
                 SettingsTile.switchTile(
                   title:
                       Text(translate('Automatically record incoming sessions')),
@@ -1167,7 +1168,7 @@ class __DisplayPageState extends State<_DisplayPage> {
         title: Text(translate('Display Settings')),
         centerTitle: true,
       ),
-      body: SettingsList(sections: [
+       body: ListView(padding: const EdgeInsets.all(12), children: [
         SettingsSection(
           tiles: [
             _getPopupDialogRadioEntry(
@@ -1307,6 +1308,92 @@ class _RadioEntry {
 
 typedef _RadioEntryGetter = String Function();
 typedef _RadioEntrySetter = Future<void> Function(String);
+
+class SettingsSection extends StatelessWidget {
+  const SettingsSection({super.key, this.title, required this.tiles});
+
+  final Text? title;
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title case final title?)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+              child: DefaultTextStyle.merge(
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                child: title,
+              ),
+            ),
+          Card.filled(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: tiles),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsTile extends StatelessWidget {
+  const SettingsTile({
+    super.key,
+    required this.title,
+    this.description,
+    this.leading,
+    this.trailing,
+    this.value,
+    this.onPressed,
+  }) : initialValue = null, onToggle = null;
+
+  const SettingsTile.switchTile({
+    super.key,
+    required this.title,
+    required this.initialValue,
+    required this.onToggle,
+  }) : description = null, leading = null, trailing = null, value = null,
+       onPressed = null;
+
+  final Widget title;
+  final Widget? description, leading, trailing, value;
+  final bool? initialValue;
+  final ValueChanged<bool>? onToggle;
+  final ValueChanged<BuildContext>? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (initialValue case final checked?) {
+      if (title is Text) {
+        return SwitchListTile(title: title, value: checked, onChanged: onToggle);
+      }
+      // Keep embedded actions independently accessible alongside the switch.
+      return ListTile(
+        title: title,
+        trailing: Switch(
+          value: checked,
+          onChanged: onToggle,
+        ),
+        onTap: onToggle == null ? null : () => onToggle!(!checked),
+      );
+    }
+    return ListTile(
+      title: title,
+      subtitle: description ?? value,
+      leading: leading,
+      trailing: trailing,
+      onTap: onPressed == null ? null : () => onPressed!(context),
+    );
+  }
+}
 
 SettingsTile _getPopupDialogRadioEntry({
   required String title,

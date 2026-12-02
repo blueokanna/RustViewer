@@ -43,6 +43,9 @@ class _CoreApi extends Fake implements RustViewerCoreApi {
       options[key] ?? '';
 
   @override
+  String crateFlutterFfiMainGetBuildinOption({required String key}) => 'N';
+
+  @override
   String crateFlutterFfiGetLocalFlutterOption({required String k}) => '';
 
   @override
