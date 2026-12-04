@@ -1,4 +1,5 @@
 import 'package:rustviewer/common/viewer_symbols.dart';
+import 'package:rustviewer/mobile/widgets/session_toolbar.dart';
 import 'package:rustviewer/common/widgets/viewer_popup_menu.dart' as mod_menu;
 import 'package:rustviewer/native/bridge/flutter_ffi.dart'
     if (dart.library.html) 'package:rustviewer/web/bridge.dart' as bind;
@@ -461,13 +462,16 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
               ? null
               : FloatingActionButton(
                   mini: !keyboardIsVisible,
-                  child: Icon(
+                   tooltip: translate(
+                     keyboardIsVisible || _showGestureHelp
+                         ? 'Close'
+                         : 'Show toolbar',
+                   ),
+                   child: Icon(
                     (keyboardIsVisible || _showGestureHelp)
                         ? Symbols.expand_more
                         : Symbols.expand_less,
-                    color: Colors.white,
                   ),
-                  backgroundColor: MyTheme.accent,
                   onPressed: () {
                     setState(() {
                       if (keyboardIsVisible) {
@@ -554,99 +558,66 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
 
   Widget getBottomAppBar() {
     final ffiModel = Provider.of<FfiModel>(context);
-    return BottomAppBar(
-      elevation: 10,
-      color: MyTheme.accent,
-      child: Row(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          Row(
-              children: <Widget>[
-                    IconButton(
-                      color: Colors.white,
-                      icon: Icon(Symbols.clear),
-                      onPressed: () {
-                        clientClose(sessionId, gFFI);
-                      },
-                    ),
-                    IconButton(
-                      color: Colors.white,
-                      icon: Icon(Symbols.tv),
-                      onPressed: () {
-                        setState(() => _showEdit = false);
-                        showOptions(context, widget.id, gFFI.dialogManager);
-                      },
-                    )
-                  ] +
-                  (isWebDesktop || ffiModel.viewOnly || !ffiModel.keyboard
-                      ? []
-                      : gFFI.ffiModel.isPeerAndroid
-                          ? [
-                              IconButton(
-                                  color: Colors.white,
-                                  icon: Icon(Symbols.keyboard),
-                                  onPressed: openKeyboard),
-                              IconButton(
-                                color: Colors.white,
-                                icon: const Icon(Symbols.build),
-                                onPressed: () => gFFI.dialogManager
-                                    .toggleMobileActionsOverlay(ffi: gFFI),
-                              )
-                            ]
-                          : [
-                              IconButton(
-                                  color: Colors.white,
-                                  icon: Icon(Symbols.keyboard),
-                                  onPressed: openKeyboard),
-                              IconButton(
-                                color: Colors.white,
-                                icon: Icon(gFFI.ffiModel.touchMode
-                                    ? Symbols.touch_app
-                                    : Symbols.mouse),
-                                onPressed: () => setState(
-                                    () => _showGestureHelp = !_showGestureHelp),
-                              ),
-                            ]) +
-                  (isWeb
-                      ? []
-                      : <Widget>[
-                          futureBuilder(
-                              future: gFFI.invokeMethod(
-                                  "get_value", "KEY_IS_SUPPORT_VOICE_CALL"),
-                              hasData: (isSupportVoiceCall) => IconButton(
-                                    color: Colors.white,
-                                    icon: isAndroid && isSupportVoiceCall
-                                        ? Icon(Symbols.forum, color: Colors.white)
-                                        : Icon(Symbols.message),
-                                    onPressed: () =>
-                                        isAndroid && isSupportVoiceCall
-                                            ? showChatOptions(widget.id)
-                                            : onPressedTextChat(widget.id),
-                                  ))
-                        ]) +
-                  [
-                    IconButton(
-                      color: Colors.white,
-                      icon: Icon(Symbols.more_vert),
-                      onPressed: () {
-                        setState(() => _showEdit = false);
-                        showActions(widget.id);
-                      },
-                    ),
-                  ]),
-          Obx(() => IconButton(
-                color: Colors.white,
-                icon: Icon(Symbols.expand_more),
-                onPressed: gFFI.ffiModel.waitForFirstImage.isTrue
-                    ? null
-                    : () {
-                        setState(() => _showBar = !_showBar);
-                      },
-              )),
-        ],
+    final canType = !isWebDesktop && !ffiModel.viewOnly && ffiModel.keyboard;
+    final peerAndroid = ffiModel.isPeerAndroid;
+    final actions = [
+      IconButton(
+        tooltip: translate('Display'),
+        icon: const Icon(Symbols.tv),
+        onPressed: () {
+          setState(() => _showEdit = false);
+          showOptions(context, widget.id, gFFI.dialogManager);
+        },
       ),
-    );
+      if (canType) ...[
+        IconButton(
+          tooltip: translate('Keyboard'),
+          icon: const Icon(Symbols.keyboard),
+          onPressed: openKeyboard,
+        ),
+        IconButton(
+          tooltip: translate(peerAndroid ? 'Android actions' : 'Touch mode'),
+          icon: Icon(
+            peerAndroid
+                ? Symbols.build
+                : ffiModel.touchMode
+                    ? Symbols.touch_app
+                    : Symbols.mouse,
+          ),
+          onPressed: peerAndroid
+              ? () => gFFI.dialogManager.toggleMobileActionsOverlay(ffi: gFFI)
+              : () => setState(() => _showGestureHelp = !_showGestureHelp),
+        ),
+      ],
+      if (!isWeb)
+        futureBuilder(
+          future: gFFI.invokeMethod('get_value', 'KEY_IS_SUPPORT_VOICE_CALL'),
+          hasData: (isSupportVoiceCall) => IconButton(
+            tooltip: translate('Chat'),
+            icon: Icon(isAndroid && isSupportVoiceCall
+                ? Symbols.forum
+                : Symbols.message),
+            onPressed: () => isAndroid && isSupportVoiceCall
+                ? showChatOptions(widget.id)
+                : onPressedTextChat(widget.id),
+          ),
+        ),
+      IconButton(
+        tooltip: translate('More actions'),
+        icon: const Icon(Symbols.more_vert),
+        onPressed: () {
+          setState(() => _showEdit = false);
+          showActions(widget.id);
+        },
+      ),
+    ];
+    return Obx(() => SessionToolbar(
+          actions: actions,
+          onHide: gFFI.ffiModel.waitForFirstImage.isTrue
+              ? null
+              : () => setState(() => _showBar = false),
+          onDisconnect: () => clientClose(sessionId, gFFI),
+        ));
   }
 
   bool get showCursorPaint =>

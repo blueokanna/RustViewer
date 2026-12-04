@@ -174,9 +174,9 @@ lazy_static::lazy_static! {
 }
 
 const PUBLIC_SERVER: &str = "public";
-const DIRECT_ADDRESS_REQUIRED: &str = "Paste a QUIC address shared by the remote device.";
+const DIRECT_ADDRESS_REQUIRED: &str = "Paste a direct invitation shared by the remote device.";
 const ID_SERVER_REQUIRED: &str =
-    "Device ID requires an ID/Relay Server. Paste a QUIC address for a direct connection.";
+    "Device ID requires an ID/Relay Server. Paste a direct invitation to connect without a server.";
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn get_key_state(key: enigo::Key) -> bool {
@@ -358,22 +358,21 @@ impl Client {
         if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {
             bail!("Incoming only mode");
         }
-        if let Some(endpoint) = rustviewer_address::direct::Endpoint::parse(peer) {
+        if let Some(invitation) = rustviewer_address::direct::Invitation::parse(peer) {
             if interface.is_force_relay()
                 || (cfg!(feature = "legacy-network") && Config::is_proxy())
-                || crate::is_udp_disabled()
             {
-                bail!("Direct QUIC requires UDP and a connection without a relay or proxy");
+                bail!("Direct access requires a connection without a relay or proxy.");
             }
-            let (stream, pk) = crate::peer_direct::connect(endpoint).await?;
+            let (stream, pk, transport) = crate::peer_direct::connect(invitation).await?;
             return Ok((
-                (stream, true, pk, None, "libp2p QUIC"),
+                (stream, true, pk, None, transport),
                 (0, String::new()),
                 false,
             ));
         }
         if rustviewer_address::direct::Endpoint::is_explicit(peer) {
-            bail!("Invalid direct QUIC address");
+            bail!("Invalid direct invitation");
         }
         if !cfg!(feature = "legacy-network") {
             bail!(DIRECT_ADDRESS_REQUIRED);
@@ -2890,8 +2889,8 @@ impl LoginConfigHandler {
         shared_password: Option<String>,
         conn_token: Option<String>,
     ) {
-        let mut id = rustviewer_address::direct::Endpoint::parse(&id)
-            .map(|endpoint| endpoint.to_string())
+        let mut id = rustviewer_address::direct::Invitation::parse(&id)
+            .map(|invitation| invitation.to_string())
             .unwrap_or(id);
         if id.contains("@") {
             let mut v = id.split("@");
@@ -3760,8 +3759,8 @@ impl LoginConfigHandler {
             let server = Config::get_rendezvous_server();
             (format!("{my_id}@{server}"), id.clone())
         } else {
-            let login_id = rustviewer_address::direct::Endpoint::parse(&self.id)
-                .map(|endpoint| endpoint.socket_addr().to_string())
+            let login_id = rustviewer_address::direct::Invitation::parse(&self.id)
+                .map(|invitation| invitation.primary().socket_addr().to_string())
                 .unwrap_or_else(|| self.id.clone());
             (my_id, login_id)
         };

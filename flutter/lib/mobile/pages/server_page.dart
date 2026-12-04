@@ -240,19 +240,18 @@ class ServiceNotRunningNotification extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final serverModel = Provider.of<ServerModel>(context);
+    final theme = Theme.of(context);
 
     return PaddingCard(
         title: translate("Service is not running"),
-        titleIcon:
-            const Icon(Symbols.warning, color: Colors.redAccent),
+        titleIcon: Icon(Symbols.info, color: theme.colorScheme.onSurfaceVariant),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(translate("android_start_service_tip"),
-                    style:
-                        const TextStyle(fontSize: 12, color: MyTheme.darkGray))
+                    style: theme.textTheme.bodyMedium)
                 .marginOnly(bottom: 8),
-            ElevatedButton.icon(
+            FilledButton.icon(
                 icon: const Icon(Symbols.play_arrow),
                 onPressed: () {
                   if (gFFI.userModel.userName.value.isEmpty &&
@@ -362,14 +361,12 @@ class ServerInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final serverModel = Provider.of<ServerModel>(context);
 
-    const Color colorPositive = Colors.green;
-    const Color colorNegative = Colors.red;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     const double iconMarginRight = 15;
     const double iconSize = 24;
-    const TextStyle textStyleHeading = TextStyle(
-        fontSize: 16.0, fontWeight: FontWeight.bold, color: Colors.grey);
-    const TextStyle textStyleValue =
-        TextStyle(fontSize: 25.0, fontWeight: FontWeight.bold);
+    final textStyleHeading = theme.textTheme.titleSmall;
+    final textStyleValue = theme.textTheme.headlineSmall;
 
     void copyToClipboard(String value) {
       Clipboard.setData(ClipboardData(text: value));
@@ -379,21 +376,20 @@ class ServerInfo extends StatelessWidget {
     Widget ConnectionStateNotification() {
       if (!usesLegacySessionNetwork) {
         final ready = serverModel.connectStatus == 1;
-        final colors = Theme.of(context).colorScheme;
         return Row(children: [
           Icon(ready ? Symbols.check_circle : Symbols.info,
                   color: ready ? colors.primary : colors.onSurfaceVariant,
                   size: iconSize)
               .marginOnly(right: iconMarginRight),
           Expanded(child: Text(translate(ready
-              ? 'Direct QUIC sharing is ready'
-              : 'Direct QUIC sharing is unavailable'))),
+              ? 'Direct sharing is ready'
+              : 'Direct sharing is unavailable'))),
         ]);
       }
       if (serverModel.connectStatus == -1) {
         return Row(children: [
-          const Icon(Symbols.warning,
-                  color: colorNegative, size: iconSize)
+          Icon(Symbols.warning,
+                  color: colors.error, size: iconSize)
               .marginOnly(right: iconMarginRight),
           Expanded(child: Text(translate('not_ready_status')))
         ]);
@@ -405,7 +401,7 @@ class ServerInfo extends StatelessWidget {
         ]);
       } else {
         return Row(children: [
-          const Icon(Symbols.check, color: colorPositive, size: iconSize)
+          Icon(Symbols.check, color: colors.primary, size: iconSize)
               .marginOnly(right: iconMarginRight),
           Expanded(child: Text(translate('Ready')))
         ]);
@@ -420,16 +416,14 @@ class ServerInfo extends StatelessWidget {
           // ID
           children: [
             if (!usesLegacySessionNetwork)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Symbols.lan),
-                title: Text(translate('Direct QUIC access')),
-                trailing: const ShareDeviceButton(),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: DirectQuicShareTile(),
               )
             else ...[
             Row(children: [
-              const Icon(Symbols.perm_identity,
-                      color: Colors.grey, size: iconSize)
+              Icon(Symbols.perm_identity,
+                      color: colors.onSurfaceVariant, size: iconSize)
                   .marginOnly(right: iconMarginRight),
               Text(
                 translate('Device ID'),
@@ -455,7 +449,7 @@ class ServerInfo extends StatelessWidget {
             ],
             // Password
             Row(children: [
-              const Icon(Symbols.lock_outline, color: Colors.grey, size: iconSize)
+              Icon(Symbols.lock_outline, color: colors.onSurfaceVariant, size: iconSize)
                   .marginOnly(right: iconMarginRight),
               Text(
                 translate('One-time Password'),
@@ -500,6 +494,7 @@ class _PermissionCheckerState extends State<PermissionChecker> {
   @override
   Widget build(BuildContext context) {
     final serverModel = Provider.of<ServerModel>(context);
+    final colors = Theme.of(context).colorScheme;
     final hasAudioPermission = androidVersion >= 30;
     final hideStopService = isAndroid &&
         bind.mainGetBuildinOption(key: kOptionHideStopService) == 'Y';
@@ -515,10 +510,11 @@ class _PermissionCheckerState extends State<PermissionChecker> {
         title: translate("Permissions"),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           serverModel.mediaOk && !hideStopService
-              ? ElevatedButton.icon(
-                      style: ButtonStyle(
-                          backgroundColor:
-                              MaterialStateProperty.all(Colors.red)),
+               ? FilledButton.tonalIcon(
+                       style: FilledButton.styleFrom(
+                         backgroundColor: colors.errorContainer,
+                         foregroundColor: colors.onErrorContainer,
+                       ),
                       icon: const Icon(Symbols.stop),
                       onPressed: serverModel.toggleService,
                       label: Text(translate("Stop service")))
@@ -553,7 +549,7 @@ class _PermissionCheckerState extends State<PermissionChecker> {
                   Expanded(
                       child: Text(
                     translate("android_version_audio_tip"),
-                    style: const TextStyle(color: MyTheme.darkGray),
+                     style: TextStyle(color: colors.onSurfaceVariant),
                   ))
                 ]),
           PermissionRow(
@@ -610,18 +606,17 @@ class ConnectionManager extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(child: ClientInfo(client)),
-                      Expanded(
-                          flex: -1,
-                          child: client.isFileTransfer || !client.authorized
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  onPressed: () {
-                                    gFFI.chatModel.changeCurrentKey(
-                                        MessageKey(client.peerId, client.id));
-                                    HomePage.homeKey.currentState?.openChat();
-                                  },
-                                  icon: unreadTopRightBuilder(
-                                      client.unreadChatMessageCount)))
+                       if (client.authorized && !client.isFileTransfer)
+                         IconButton.filledTonal(
+                           tooltip: translate('Chat'),
+                           onPressed: () {
+                             gFFI.chatModel.changeCurrentKey(
+                                 MessageKey(client.peerId, client.id));
+                             HomePage.homeKey.currentState?.openChat();
+                           },
+                           icon: unreadTopRightBuilder(
+                               client.unreadChatMessageCount),
+                         ),
                     ],
                   ),
                   client.authorized
@@ -631,7 +626,7 @@ class ConnectionManager extends StatelessWidget {
                           style: Theme.of(context).textTheme.bodyMedium,
                         ).marginOnly(bottom: 5),
                   client.authorized
-                      ? _buildDisconnectButton(client)
+                       ? _buildDisconnectButton(context, client)
                       : _buildNewConnectionHint(serverModel, client),
                   if (client.incomingVoiceCall && !client.inVoiceCall)
                     ..._buildNewVoiceCallHint(context, serverModel, client),
@@ -639,61 +634,46 @@ class ConnectionManager extends StatelessWidget {
             .toList());
   }
 
-  Widget _buildDisconnectButton(Client client) {
-    final disconnectButton = ElevatedButton.icon(
-      style: ButtonStyle(backgroundColor: MaterialStatePropertyAll(Colors.red)),
-      icon: const Icon(Symbols.close),
-      onPressed: () {
-        bind.cmCloseConnection(connId: client.id);
-        gFFI.invokeMethod("cancel_notification", client.id);
-      },
-      label: Text(translate("Disconnect")),
+  Widget _buildDisconnectButton(BuildContext context, Client client) {
+    final colors = Theme.of(context).colorScheme;
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          if (client.inVoiceCall)
+            OutlinedButton.icon(
+              icon: const Icon(Symbols.call_end),
+              label: Text(translate('Stop')),
+              onPressed: () {
+                bind.cmCloseVoiceCall(id: client.id);
+                gFFI.invokeMethod('cancel_notification', client.id);
+              },
+            ),
+          FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.errorContainer,
+              foregroundColor: colors.onErrorContainer,
+            ),
+            icon: const Icon(Symbols.close),
+            label: Text(translate('Disconnect')),
+            onPressed: () {
+              bind.cmCloseConnection(connId: client.id);
+              gFFI.invokeMethod('cancel_notification', client.id);
+            },
+          ),
+        ],
+      ),
     );
-    final buttons = [disconnectButton];
-    if (client.inVoiceCall) {
-      buttons.insert(
-        0,
-        ElevatedButton.icon(
-          style: ButtonStyle(
-              backgroundColor: MaterialStatePropertyAll(Colors.red)),
-          icon: const Icon(Symbols.phone),
-          label: Text(translate("Stop")),
-          onPressed: () {
-            bind.cmCloseVoiceCall(id: client.id);
-            gFFI.invokeMethod("cancel_notification", client.id);
-          },
-        ),
-      );
-    }
-
-    if (buttons.length == 1) {
-      return Container(
-        alignment: Alignment.centerRight,
-        child: disconnectButton,
-      );
-    } else {
-      return Row(
-        children: buttons,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      );
-    }
   }
 
   Widget _buildNewConnectionHint(ServerModel serverModel, Client client) {
-    return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-      TextButton(
-          child: Text(translate("Dismiss")),
-          onPressed: () {
-            serverModel.sendLoginResponse(client, false);
-          }).marginOnly(right: 15),
-      if (serverModel.approveMode != 'password')
-        ElevatedButton.icon(
-            icon: const Icon(Symbols.check),
-            label: Text(translate("Accept")),
-            onPressed: () {
-              serverModel.sendLoginResponse(client, true);
-            }),
-    ]);
+    return _buildApprovalButtons(
+      canAccept: serverModel.approveMode != 'password',
+      respond: (accept) => serverModel.sendLoginResponse(client, accept),
+    );
   }
 
   List<Widget> _buildNewVoiceCallHint(
@@ -703,21 +683,37 @@ class ConnectionManager extends StatelessWidget {
         translate("android_new_voice_call_tip"),
         style: Theme.of(context).textTheme.bodyMedium,
       ).marginOnly(bottom: 5),
-      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        TextButton(
-            child: Text(translate("Dismiss")),
-            onPressed: () {
-              serverModel.handleVoiceCall(client, false);
-            }).marginOnly(right: 15),
-        if (serverModel.approveMode != 'password')
-          ElevatedButton.icon(
-              icon: const Icon(Symbols.check),
-              label: Text(translate("Accept")),
-              onPressed: () {
-                serverModel.handleVoiceCall(client, true);
-              }),
-      ])
+      _buildApprovalButtons(
+        canAccept: serverModel.approveMode != 'password',
+        respond: (accept) => serverModel.handleVoiceCall(client, accept),
+      ),
     ];
+  }
+
+  Widget _buildApprovalButtons({
+    required bool canAccept,
+    required ValueChanged<bool> respond,
+  }) {
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          TextButton(
+            onPressed: () => respond(false),
+            child: Text(translate('Dismiss')),
+          ),
+          if (canAccept)
+            FilledButton.icon(
+              onPressed: () => respond(true),
+              icon: const Icon(Symbols.check),
+              label: Text(translate('Accept')),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -752,7 +748,7 @@ class PaddingCard extends StatelessWidget {
     }
     return SizedBox(
         width: double.maxFinite,
-        child: Card(
+        child: Card.filled(
           margin: const EdgeInsets.fromLTRB(12.0, 10.0, 12.0, 0),
           child: Padding(
             padding:
@@ -771,27 +767,25 @@ class ClientInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(children: [
-          Row(
-            children: [
-              Expanded(
-                  flex: -1,
-                  child: Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: _buildAvatar(context))),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(client.name, style: const TextStyle(fontSize: 18)),
-                    const SizedBox(width: 8),
-                    Text(client.peerId, style: const TextStyle(fontSize: 10))
-                  ]))
-            ],
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          _buildAvatar(context),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(client.name, style: textTheme.titleMedium),
+                Text(client.peerId, style: textTheme.bodySmall),
+              ],
+            ),
           ),
-        ]));
+        ],
+      ),
+    );
   }
 
   Widget _buildAvatar(BuildContext context) {

@@ -20,6 +20,7 @@ import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../common.dart';
+import '../../common/viewer_theme.dart';
 import '../../common/widgets/chat_page.dart';
 import '../../models/file_model.dart';
 import '../../models/server_model.dart';
@@ -473,13 +474,17 @@ class _CmHeaderState extends State<_CmHeader>
     final status = client.authorized
         ? translate(client.disconnected ? 'Disconnected' : 'Connected')
         : translate('Request access to your device');
+    final foreground = client.authorized
+        ? colors.onSurface
+        : colors.onTertiaryContainer;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      color: colors.secondaryContainer,
+      color: client.authorized
+          ? colors.surfaceContainer
+          : colors.tertiaryContainer,
+      shape: viewerPanelShape,
       child: DefaultTextStyle(
-        style: theme.textTheme.bodySmall!.copyWith(
-          color: colors.onSecondaryContainer,
-        ),
+        style: theme.textTheme.bodySmall!.copyWith(color: foreground),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -496,7 +501,7 @@ class _CmHeaderState extends State<_CmHeader>
                         Text(
                           client.name,
                           style: theme.textTheme.titleMedium?.copyWith(
-                            color: colors.onSecondaryContainer,
+                            color: foreground,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -519,7 +524,7 @@ class _CmHeaderState extends State<_CmHeader>
                       (type == ClientType.remote ||
                           type == ClientType.file ||
                           type == ClientType.camera))
-                    IconButton(
+                    IconButton.filledTonal(
                       tooltip: translate(
                         type == ClientType.file ? 'Transfer file' : 'Chat',
                       ),
@@ -537,7 +542,6 @@ class _CmHeaderState extends State<_CmHeader>
                             ? Symbols.swap_horiz
                             : Symbols.chat,
                       ),
-                      color: colors.onSecondaryContainer,
                     ),
                 ],
               ),

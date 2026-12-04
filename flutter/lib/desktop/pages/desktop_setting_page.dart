@@ -1319,7 +1319,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     RxBool applyEnabled = false.obs;
     return [
       _OptionCheckBox(context,
-          usesLegacySessionNetwork ? 'Enable direct IP access' : 'Direct QUIC access',
+          usesLegacySessionNetwork ? 'Enable direct IP access' : 'Direct access',
           kOptionDirectServer,
           update: update, enabled: !locked),
       () {
@@ -1335,7 +1335,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             offstage: !enabled,
             child: _SubLabeledWidget(
               context,
-              usesLegacySessionNetwork ? 'Port' : 'UDP port',
+              'Port',
               Row(children: [
                 SizedBox(
                   width: 95,

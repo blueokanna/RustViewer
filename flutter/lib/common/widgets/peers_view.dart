@@ -189,25 +189,31 @@ class _PeersViewState extends State<_PeersView>
         builder: (context, peers, child) {
           if (peers.peers.isEmpty) {
             gFFI.peerTabModel.setCurrentTabCachedPeers([]);
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Symbols.devices,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 40,
-                  ).paddingOnly(bottom: 10),
-                  Text(
-                    translate(
-                      _emptyMessages[widget.peers.loadEvent] ?? 'Empty',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+            final theme = Theme.of(context);
+            return LayoutBuilder(
+              builder: (context, constraints) => Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (constraints.maxHeight >= 80)
+                        Icon(
+                          Symbols.devices,
+                          color: theme.colorScheme.primary,
+                          size: 40,
+                        ).paddingOnly(bottom: 10),
+                      Text(
+                        translate(
+                          _emptyMessages[widget.peers.loadEvent] ?? 'Empty',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           } else {

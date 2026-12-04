@@ -4,19 +4,40 @@
 
 ## Windows x64 downloads
 
-RustViewer `v1.0.0+69` is available for Windows x64. Choose the MSI for installation or the portable EXE to run without installation. Both packages are unsigned. GitHub Actions ran Rust and Flutter tests and checked both payloads against the same Release bundle. `SHA256SUMS` and `package-verification.json` record the release hashes and build commit. [Download](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Build and publish run](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
+RustViewer `v1.0.0+70` is available for Windows x64. Choose the MSI for installation or the portable EXE to run without installation. Both packages are unsigned. GitHub Actions ran Rust and Flutter tests and checked both payloads against the same Release bundle. `SHA256SUMS` and `package-verification.json` record the release hashes and build commit. This release supports single-route QUIC invitations. Automatic public route discovery, multiple routes and LAN TCP fallback require a newer build. [Download](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B70) · [Build and publish run](https://github.com/blueokanna/RustViewer/actions/runs/46885070993)
 
 ## Connect two devices
 
 ### Direct address
 
-Enable **Direct QUIC access** on the receiving device and allow inbound UDP on the configured port, `21118` by default. From **Share**, choose **Share local QUIC address** and select an address reachable from the controlling device. Send the `RV2_…` invitation over a trusted channel. It pins the receiver’s Ed25519 identity. The receiver still enforces its password and local approval policy.
+Enable **Direct access** on the receiving device and allow inbound UDP on the configured port, `21118` by default. Allow inbound TCP on the same port for LAN fallback. From **Share**, choose **Share local invitation** and select an address the controlling device can reach, such as the Wi-Fi or Ethernet address. Send the `RV2_…` invitation over a trusted channel. It pins the receiver’s Ed25519 identity. The receiver still enforces its password and local approval policy.
 
-For an Internet connection, choose **Share public QUIC address** and enter its reachable public IPv4 or IPv6 address and UDP port. If a router forwards UDP to the receiver, enter the router’s public IP and external port. A connection requires a reachable UDP endpoint. When carrier-grade NAT blocks IPv4, use a reachable IPv6 address if both peers have IPv6 connectivity.
+Current default native builds give QUIC a head start and can use TLS over TCP with the same invitation on private IPv4 and unique-local IPv6 routes. TCP fallback requires a reachable receiver on that network. On Windows, check the firewall profile and both allow and block rules for the exact `rustviewer.exe` path. An explicit block rule takes precedence over an allow rule.
 
-Stopping the receiving service closes its QUIC listener and active incoming sessions. Disabling UDP makes QUIC unavailable. Default native builds skip rendezvous registration, online queries, and NAT probes. In-app updates and other unrelated features can still use network access.
+For an Internet connection, choose **Share internet invitation**. RustViewer reads public addresses from active interfaces. With private IPv4, it asks the local gateway for a short UDP lease via PCP, NAT-PMP or UPnP IGD. It renews the lease while the listener runs, drops leases from an old gateway, and refreshes an unavailable lease when you share again. Android mapping depends on whether the OS exposes the default IPv4 gateway. After restarting the listener, share again to request a lease.
 
-Windows, macOS, Linux and Android support both session roles. Start screen sharing before copying an Android receiver’s QUIC address. iPhone and iPad support the controlling role and request Local Network access for LAN sessions. Use a native client for raw UDP QUIC sessions.
+To use IPv6 exclusively, choose **Share IPv6-only invitation**. It contains global IPv6 addresses from the receiver and skips IPv4 gateway mapping. Check that the receiver itself can reach the Internet over IPv6, then verify that its router and local firewall allow inbound IPv6 UDP to the receiver. On a routed LAN, the router needs a delegated prefix for that LAN or a correctly configured IPv6 relay if the upstream and LAN share a prefix. Test from another network after configuring access.
+
+If you already configured forwarding, choose **Share forwarded UDP address** and enter the external address and port. Forward UDP to the receiver’s configured listener port. Use the external port in the invitation when it differs from the listener port.
+
+The controller tries the routes concurrently and requires the pinned identity on each one. Both devices need a current build for multiple addresses. Share again when the public address or mapped port changes.
+
+Stopping the receiving service closes its listeners and active incoming sessions. Disabling UDP leaves LAN TCP available when Direct access is enabled. Default native builds skip rendezvous registration, online queries, and NAT probes. In-app updates and other unrelated features can still use network access.
+
+Windows, macOS, Linux and Android support both session roles. Start screen sharing before copying an Android receiver’s invitation. iPhone and iPad support the controlling role and request Local Network access for LAN sessions. Use a native client for direct sessions.
+
+[IPv6 session verification](native-sources.md#ipv6-only-direct-sessions--纯-ipv6-直连) · [Automatic invitation verification](native-sources.md#automatic-internet-invitations--自动生成公网直连码) · [LAN TCP verification](native-sources.md#pinned-lan-tcp-fallback--局域网身份绑定-tcp-回退)
+
+### Troubleshoot NAT and IPv6
+
+1. Confirm a LAN session with a current local invitation. Keep the listener running and check the receiver firewall and whether the router permits communication between devices on the LAN.
+2. For IPv4, compare the router’s WAN address with the public address observed externally. A private or `100.64.0.0/10` WAN address indicates an upstream network. In double NAT, each router needs a UDP forwarding rule to the next hop. In carrier or campus NAT, check whether the operator offers inbound forwarding or public IPv4. A successful STUN Binding response describes UDP egress for that socket and destination. A gateway lease describes what the local router reports. Verify ingress from another network, such as a phone with Wi-Fi off.
+3. For IPv6, confirm the receiver has a functioning default route. On Windows, `Get-NetRoute -AddressFamily IPv6 -DestinationPrefix '::/0'` shows its state, and `Test-NetConnection -ComputerName 2606:4700:4700::1111 -Port 443` checks basic IPv6 egress. In OpenWrt or iStoreOS, check WAN6 and its delegated prefix, LAN router advertisements, and IPv6 forwarding. With a delegated LAN prefix, check the WAN-to-LAN UDP allow rule for the receiver. If the campus exposes a single on-link `/64` shared by WAN6 and LAN, check the router’s RA and NDP relay configuration and whether the campus permits it.
+4. Test the actual invitation from the independent network. Sign in, display the desktop, disconnect and reconnect. When troubleshooting, compare offered IPv4 and IPv6 routes separately. An Internet invitation requires a reachable UDP path. If all direct paths are blocked, access requires a routed private network or separately configured relay infrastructure.
+
+On iStoreOS, `ifstatus wan6`, `ifstatus lan`, and `ip -6 route show` provide a read-only check from the router shell. Use the actual IPv6 upstream interface name if it differs from `wan6`. In `ifstatus`, look for an `ipv6-prefix` on the upstream and an `ipv6-prefix-assignment` on the LAN. If the ISP delegates a prefix, check that LAN receives a subnet from it and advertises a default route to Windows. For a shared on-link `/64`, inspect the upstream and LAN RA and NDP relay settings under the router’s DHCP/IPv6 service. After IPv6 egress succeeds from Windows, check the IPv6 WAN-to-LAN UDP rule and repeat the cellular session test.
+
+[Campus and cellular test results](native-sources.md#campus-nat-check--校园网-nat-排查)
 
 ### Legacy builds
 
@@ -28,8 +49,8 @@ In the desktop service’s `RustViewer2.toml` configuration, the following keys 
 
 | Option | Value |
 | --- | --- |
-| `direct-server` | Set to `Y` to enable incoming QUIC sessions. |
-| `direct-access-port` | UDP port for incoming QUIC, `21118` by default. |
+| `direct-server` | Set to `Y` to enable incoming direct sessions. |
+| `direct-access-port` | Port for QUIC and LAN TCP in default builds, `21118` by default. |
 | `disable-udp` | Set to `Y` to disable UDP, including incoming and outgoing QUIC. |
 
 Legacy builds also accept the following options.

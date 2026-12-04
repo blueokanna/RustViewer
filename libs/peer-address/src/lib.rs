@@ -69,8 +69,8 @@ pub fn invitation(id: &str) -> Option<String> {
 
 /// Resolve only explicit import formats. The normal device ID path is handled by the caller.
 pub fn import(input: &str) -> Option<String> {
-    if let Some(endpoint) = direct::Endpoint::parse(input) {
-        return Some(endpoint.to_string());
+    if let Some(invitation) = direct::Invitation::parse(input) {
+        return Some(invitation.to_string());
     }
     if let Some(token) = input.strip_prefix(PREFIX) {
         if token.len() > base64::encoded_len(FRAME_LIMIT) {

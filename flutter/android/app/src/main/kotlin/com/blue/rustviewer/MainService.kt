@@ -27,6 +27,7 @@ import android.hardware.display.VirtualDisplay
 import android.media.*
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.net.ConnectivityManager
 import android.os.*
 import android.util.DisplayMetrics
 import android.util.Log
@@ -43,6 +44,7 @@ import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import org.json.JSONException
 import org.json.JSONObject
+import java.net.Inet4Address
 import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.min
@@ -106,6 +108,15 @@ class MainService : Service() {
             }
             "is_start" -> {
                 isStart.toString()
+            }
+            "direct_quic_ipv4_gateway" -> {
+                val connectivity = getSystemService(ConnectivityManager::class.java)
+                val gateway = connectivity?.let { manager ->
+                    manager.activeNetwork?.let(manager::getLinkProperties)
+                }
+                    ?.routes?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }
+                    ?.gateway
+                gateway?.hostAddress.orEmpty()
             }
             else -> ""
         }

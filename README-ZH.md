@@ -4,15 +4,15 @@
 
 [English](README.md) · [项目 Wiki](https://github.com/blueokanna/RustViewer/wiki/Home-ZH) · [发行版本](https://github.com/blueokanna/RustViewer/releases) · [Windows Actions](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
 
-RustViewer 是一款采用 Rust 会话核心和 Flutter Material 3 Expressive 界面的远程桌面应用。默认原生构建通过绑定主机身份的 QUIC 进行点对点连接，无需会合、信令或中继服务器。会话工具包括键鼠控制、剪贴板共享、文件传输和聊天。终端、摄像头、屏幕采集和输入功能取决于平台与对端权限。
+RustViewer 是一款采用 Rust 会话核心和 Flutter Material 3 Expressive 界面的远程桌面应用。默认原生构建优先使用绑定主机身份的 QUIC，局域网内也可回退到绑定同一身份的 TLS/TCP。直连无需会合、信令或中继服务器。会话工具包括键鼠控制、剪贴板共享、文件传输和聊天。终端、摄像头、屏幕采集和输入功能取决于平台与对端权限。
 
 ## 连接两台设备
 
-1. 在受控端启用 **QUIC 直连**。桌面端入口位于 **安全** 设置，Android 入口位于 **共享屏幕** 设置。启动受控服务或 Android 屏幕共享，并放行入站 UDP 端口，默认为 `21118`。
-2. 在 **分享** 菜单选择 **分享局域网 QUIC 地址**。从公网连接时，选择 **分享公网 QUIC 地址**，填写可达的 IPv4 或 IPv6 地址及 UDP 端口。若使用路由器转发 UDP，请填写路由器公网 IP 和外部端口。
-3. 通过可信渠道发送 `RV2_…` 直连码。在控制端粘贴到 **远端 QUIC 地址**，按受控端的密码和本机批准设置完成认证。直连码绑定受控端的 Ed25519 身份。
+1. 在受控端启用 **直连**。桌面端入口位于 **安全** 设置，Android 入口位于 **共享屏幕** 设置。启动受控服务或 Android 屏幕共享，放行入站 UDP 端口，默认为 `21118`。需要局域网 TCP 回退时，放行同号 TCP 端口。
+2. 在 **分享** 菜单中，局域网连接选择 **分享局域网直连码**，公网连接选择 **分享公网直连码**。如需全程使用 IPv6，选择 **分享纯 IPv6 直连码**。两端都须具备 IPv6 连通性，受控端的路由器和防火墙须放行对应的 IPv6 入站 UDP 端口。[直连设置](wiki/Home-ZH.md)
+3. 通过可信渠道发送 `RV2_…` 直连码。在控制端粘贴到 **远端直连码**，按受控端的密码和本机批准设置完成认证。直连码绑定受控端的 Ed25519 身份。局域网 TCP 回退及多地址直连码需要更新两端应用。
 
-Windows、macOS、Linux 和 Android 支持两种会话角色。iOS 支持控制端，连接局域网时需要「本地网络」权限。QUIC 直连须使用原生应用。运营商级 NAT 或防火墙可能阻断受控端的入站 UDP 路径。[网络设置与升级说明](wiki/Home-ZH.md)
+Windows、macOS、Linux 和 Android 支持两种会话角色。iOS 支持控制端，连接局域网时需要「本地网络」权限。直连须使用原生应用。公网直连需要一条可达受控端的 UDP 路径。分享公网直连码时可通过 PCP、NAT-PMP 或 UPnP IGD 申请短期 IPv4 UDP 映射。已有转发规则时，可选择「分享 UDP 转发地址」。[NAT 与 IPv6 排查](wiki/Home-ZH.md#排查-nat-与-ipv6)
 
 已在 Android 17 ARM64 真机上通过 Wi-Fi 直连 Linux，完成密码认证并通过 QUIC 显示远端动态桌面。[真机测试和截图](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
 
@@ -46,9 +46,9 @@ macOS 12 及以上的验证应用采用临时签名。两种架构均在 macOS r
 
 iOS 15 ARM64 工件包含未签名的控制端应用。安装到 iPhone 或 iPad 需要 Apple 签名及描述文件。[iOS 应用工件](https://github.com/blueokanna/RustViewer/actions/runs/46673904300/artifacts/15506315618) · [iOS 构建说明](flutter/README.md)
 
-`4ea8f22` 的托管原生构建矩阵通过了 Linux、Android 和 Apple 平台的全部七项任务。[完整原生构建](https://github.com/blueokanna/RustViewer/actions/runs/46673016476)
+`f2bdf1f` 的托管原生构建矩阵通过了 Linux、Android 和 Apple 平台的全部七项任务。[完整原生构建](https://github.com/blueokanna/RustViewer/actions/runs/46873550906)
 
-GitHub 发行版 `v1.0.0+69` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。公开包使用软件编解码，构建自本轮添加公网 QUIC 直连码之前的 `8a17ea6`。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
+GitHub 发行版 `v1.0.0+70` 包含未签名的 Windows x64 MSI、便携 EXE、`SHA256SUMS` 和验证报告。两种包均使用软件编解码，包含 `f2bdf1f` 的同一套 Release 文件。自动发现公网地址、多地址直连码和局域网 TCP 回退需要更新的构建。[发行资产](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B70) · [托管构建](https://github.com/blueokanna/RustViewer/actions/runs/46873550958)
 
 Windows x64 工具栏版的本地归档为 `1.0.0+68-direct-quic-toolbar-edges-360c1478`，包含未签名 MSI、便携版、源码快照和验证日志。早期 Windows 包及 Android ARM64、ARMv7、x86_64 APK 有各自的记录。[Windows 工具栏版](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [历史归档](wiki/native-sources.md#archived-packages--归档安装包)
 
@@ -56,7 +56,7 @@ Windows x64 工具栏版的本地归档为 `1.0.0+68-direct-quic-toolbar-edges-3
 
 RustViewer 使用 `tzcraft 0.1.2` 处理日历时间，用 `Instant` 测量耗时，并用 Tokio 执行异步超时。[时钟实现](libs/hbb_common/src/clock.rs)
 
-`libp2p 0.57.1` 承载绑定对端身份的 QUIC v1 会话。配置自建 DNS 服务器后，`recurse-x 0.2.6` 解析 TCP 直连域名。Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件上传。Cargo 锁文件不含 `reqwest`、`hyper`、`hyper-util` 或 `h2`。共享 WebSocket 栈使用 Tungstenite，支持在连接期间调整接收限额。[QUIC 传输](libs/peer-address/src/direct.rs) · [DNS 解析](libs/peer-address/src/dns.rs) · [HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
+`libp2p 0.57.1` 承载绑定对端身份的 QUIC v1 和局域网 TLS/TCP 会话。配置自建 DNS 服务器后，`recurse-x 0.2.6` 解析 TCP 直连域名。Courierust 处理直连 HTTP API 请求和会话代理的 HTTP CONNECT 报文。`ureq` 负责使用平台证书验证的 HTTPS、经代理发送的 API 请求，以及有界的录制文件上传。UPnP IGD 使用 `igd-next`，其依赖将 `hyper`、`hyper-util` 和 `h2` 加入锁文件。共享 WebSocket 栈使用 Tungstenite，支持在连接期间调整接收限额。[直连传输](libs/peer-address/src/direct.rs) · [DNS 解析](libs/peer-address/src/dns.rs) · [HTTP 客户端](src/hbbs_http/http_client.rs) · [会话代理](libs/hbb_common/src/proxy.rs) · [网关映射](src/peer_direct/gateway.rs) · [WebSocket 传输](libs/hbb_common/src/websocket.rs)
 
 归档的 Windows 回环 HTTP 对照通过生产 FFI 对两份 MSI 核心各运行两轮，每轮执行 64 次请求，每次返回 16 KiB。请求延迟 P95 在 `021ca8df…d986` 构建上为 18.12–22.81 毫秒，在 slim 构建上为 16.03–23.32 毫秒。[原始测量与构建哈希](wiki/windows-measurements.json)
 

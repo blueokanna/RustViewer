@@ -1311,8 +1311,8 @@ pub fn session_add(
         bail!("same session id is found");
     }
 
-    let direct_id =
-        rustviewer_address::direct::Endpoint::parse(id).map(|endpoint| endpoint.to_string());
+    let direct_id = rustviewer_address::direct::Invitation::parse(id)
+        .map(|invitation| invitation.to_string());
     let id = direct_id.as_deref().unwrap_or(id);
     LocalConfig::set_remote_id(id);
 

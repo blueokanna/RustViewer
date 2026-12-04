@@ -2705,6 +2705,19 @@ pub fn main_get_buildin_option(key: String) -> String {
     get_builtin_option(&key)
 }
 
+#[cfg(not(target_os = "ios"))]
+#[hbb_common::tokio::main(flavor = "current_thread", crate = "hbb_common::tokio")]
+async fn public_quic_invitation_for_ui(key: &str) -> String {
+    #[cfg(target_os = "android")]
+    return crate::peer_direct::public_invitation(key == "public-ipv6-quic-invitation").await;
+    #[cfg(not(target_os = "android"))]
+    return crate::ipc::get_config_async(key, 9_000)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+}
+
 pub fn main_check_hwcodec() {
     check_hwcodec()
 }
@@ -2753,7 +2766,12 @@ pub fn main_get_printer_names() -> String {
 }
 
 pub fn main_get_common(key: String) -> String {
-    if key == "is-printer-installed" {
+    if matches!(key.as_str(), "public-quic-invitation" | "public-ipv6-quic-invitation") {
+        #[cfg(target_os = "ios")]
+        return String::new();
+        #[cfg(not(target_os = "ios"))]
+        return public_quic_invitation_for_ui(&key);
+    } else if key == "is-printer-installed" {
         #[cfg(target_os = "windows")]
         {
             return match remote_printer::is_rd_printer_installed(&get_app_name()) {

@@ -2,10 +2,14 @@ use futures::StreamExt;
 pub use libp2p::PeerId;
 use libp2p::{
     connection_limits::{self, ConnectionLimits},
-    core::{muxing::StreamMuxerBox, ConnectedPoint, Transport},
+    core::{
+        muxing::StreamMuxerBox,
+        transport::{ListenerId, TransportError},
+        upgrade, ConnectedPoint, Transport,
+    },
     identity::{ed25519, Keypair},
     multiaddr::Protocol,
-    swarm::{dial_opts::DialOpts, NetworkBehaviour, Stream, SwarmEvent},
+    swarm::{dial_opts::DialOpts, DialError, NetworkBehaviour, Stream, SwarmEvent},
     Multiaddr, StreamProtocol, Swarm,
 };
 use libp2p_quic as quic;
@@ -25,11 +29,43 @@ use tokio::{
     task::JoinHandle,
 };
 use tokio_util::compat::{Compat, FuturesAsyncReadCompatExt};
+use {libp2p_tcp as tcp, libp2p_tls as tls, libp2p_yamux as yamux};
 
 const SESSION: StreamProtocol = StreamProtocol::new("/rustviewer/session/1");
 const ID_PREFIX: &str = "RV2_";
+const LAN_TCP_DELAY: Duration = Duration::from_millis(350);
 
-/// A direct QUIC address pinned to the host's public identity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SessionTransport {
+    Quic,
+    LanTcp,
+}
+
+impl SessionTransport {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Quic => "libp2p QUIC",
+            Self::LanTcp => "libp2p TLS/TCP",
+        }
+    }
+
+    fn address(self, socket: SocketAddr) -> Multiaddr {
+        let ip = Multiaddr::from(socket.ip());
+        match self {
+            Self::Quic => ip.with(Protocol::Udp(socket.port())).with(Protocol::QuicV1),
+            Self::LanTcp => ip.with(Protocol::Tcp(socket.port())),
+        }
+    }
+}
+
+pub fn is_lan_tcp_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => ip.is_private() || ip.is_loopback(),
+        IpAddr::V6(ip) => ip.is_unique_local() || ip.is_loopback(),
+    }
+}
+
+/// A direct address pinned to the host's public identity.
 pub struct Endpoint {
     socket: SocketAddr,
     peer: PeerId,
@@ -76,7 +112,10 @@ impl Endpoint {
         }
         let address: Multiaddr = input.parse().ok()?;
         let mut parts = address.iter();
-        let socket = socket_from_parts(&mut parts)?;
+        let (socket, transport) = socket_from_parts(&mut parts)?;
+        if transport == SessionTransport::LanTcp && !is_lan_tcp_ip(socket.ip()) {
+            return None;
+        }
         let Protocol::P2p(peer) = parts.next()? else {
             return None;
         };
@@ -88,7 +127,13 @@ impl Endpoint {
     }
 
     pub fn multiaddr(&self) -> Multiaddr {
-        quic_address(self.socket).with(Protocol::P2p(self.peer))
+        self.multiaddr_for(SessionTransport::Quic)
+    }
+
+    pub fn multiaddr_for(&self, transport: SessionTransport) -> Multiaddr {
+        transport
+            .address(self.socket)
+            .with(Protocol::P2p(self.peer))
     }
 
     pub fn new(socket: SocketAddr, peer: PeerId) -> Option<Self> {
@@ -119,22 +164,111 @@ impl Display for Endpoint {
     }
 }
 
-fn quic_address(socket: SocketAddr) -> Multiaddr {
-    Multiaddr::from(socket.ip())
-        .with(Protocol::Udp(socket.port()))
-        .with(Protocol::QuicV1)
+/// Alternative routes to one pinned host. Single-route invitations retain the RV2 encoding.
+pub struct Invitation {
+    endpoints: Vec<Endpoint>,
 }
 
-fn socket_from_parts<'a>(parts: &mut impl Iterator<Item = Protocol<'a>>) -> Option<SocketAddr> {
+impl Invitation {
+    // Keep the canonical invitation within the peer ID and filename limits.
+    pub const MAX_ENDPOINTS: usize = 4;
+
+    pub fn new(sockets: impl IntoIterator<Item = SocketAddr>, peer: PeerId) -> Option<Self> {
+        let mut endpoints: Vec<Endpoint> = Vec::new();
+        for socket in sockets {
+            if endpoints.iter().any(|endpoint| endpoint.socket == socket) {
+                continue;
+            }
+            if endpoints.len() == Self::MAX_ENDPOINTS {
+                return None;
+            }
+            endpoints.push(Endpoint::new(socket, peer)?);
+        }
+        (!endpoints.is_empty()).then_some(Self { endpoints })
+    }
+
+    pub fn parse(input: &str) -> Option<Self> {
+        if let Some(endpoint) = Endpoint::parse(input) {
+            return Some(endpoint.into());
+        }
+        if input.len() > 253 {
+            return None;
+        }
+        let (routes, peer) = input.strip_prefix(ID_PREFIX)?.rsplit_once('_')?;
+        let peer = peer.parse().ok()?;
+        let mut sockets = Vec::new();
+        for route in routes.split('+') {
+            if sockets.len() == Self::MAX_ENDPOINTS {
+                return None;
+            }
+            let (ip, port) = route.rsplit_once('_')?;
+            sockets.push(SocketAddr::new(
+                ip.replace('-', ":").parse().ok()?,
+                port.parse().ok()?,
+            ));
+        }
+        Self::new(sockets, peer)
+    }
+
+    pub fn primary(&self) -> &Endpoint {
+        &self.endpoints[0]
+    }
+
+    pub fn is_ipv6_only(&self) -> bool {
+        self.endpoints.iter().all(|endpoint| {
+            matches!(endpoint.socket.ip(), IpAddr::V6(ip) if ip.to_ipv4_mapped().is_none())
+        })
+    }
+
+    pub fn has_lan_tcp_route(&self) -> bool {
+        self.endpoints
+            .iter()
+            .any(|endpoint| is_lan_tcp_ip(endpoint.socket.ip()))
+    }
+}
+
+impl From<Endpoint> for Invitation {
+    fn from(endpoint: Endpoint) -> Self {
+        Self {
+            endpoints: vec![endpoint],
+        }
+    }
+}
+
+impl Display for Invitation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(ID_PREFIX)?;
+        for (index, endpoint) in self.endpoints.iter().enumerate() {
+            if index > 0 {
+                f.write_str("+")?;
+            }
+            write!(
+                f,
+                "{}_{}",
+                endpoint.socket.ip().to_string().replace(':', "-"),
+                endpoint.socket.port()
+            )?;
+        }
+        write!(f, "_{}", self.primary().peer)
+    }
+}
+
+fn socket_from_parts<'a>(
+    parts: &mut impl Iterator<Item = Protocol<'a>>,
+) -> Option<(SocketAddr, SessionTransport)> {
     let ip = match parts.next()? {
         Protocol::Ip4(ip) => IpAddr::V4(ip),
         Protocol::Ip6(ip) => IpAddr::V6(ip),
         _ => return None,
     };
-    let Protocol::Udp(port) = parts.next()? else {
-        return None;
+    let (port, transport) = match parts.next()? {
+        Protocol::Udp(port) if matches!(parts.next(), Some(Protocol::QuicV1)) => {
+            (port, SessionTransport::Quic)
+        }
+        Protocol::Tcp(port) => (port, SessionTransport::LanTcp),
+        _ => return None,
     };
-    matches!(parts.next(), Some(Protocol::QuicV1)).then_some(SocketAddr::new(ip, port))
+    Some((SocketAddr::new(ip, port), transport))
 }
 
 #[derive(NetworkBehaviour)]
@@ -143,13 +277,75 @@ struct Behaviour {
     session: libp2p_stream::Behaviour,
 }
 
-fn swarm(key: Keypair) -> Swarm<Behaviour> {
+fn verify_peer(peer: PeerId, point: ConnectedPoint) -> io::Result<()> {
+    if let ConnectedPoint::Dialer { address, .. } = point {
+        // An address with a stale host identity must not win a concurrent dial.
+        if !matches!(address.iter().last(), Some(Protocol::P2p(expected)) if peer == expected) {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "direct peer identity mismatch",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn swarm(key: Keypair, delay_tcp: bool) -> io::Result<Swarm<Behaviour>> {
     let mut config = quic::Config::new(&key);
     config.max_concurrent_stream_limit = 1;
-    let transport = quic::tokio::Transport::new(config)
-        .map(|(peer, muxer), _| (peer, StreamMuxerBox::new(muxer)))
+    let quic = quic::tokio::Transport::new(config)
+        .and_then(|(peer, muxer), point| async move {
+            verify_peer(peer, point)?;
+            Ok((peer, StreamMuxerBox::new(muxer)))
+        })
+        .map_err(|error| {
+            error.either(
+                |error| match error {
+                    quic::Error::HandshakeTimedOut => {
+                        io::Error::new(io::ErrorKind::TimedOut, error)
+                    }
+                    quic::Error::Io(error) => error,
+                    _ => io::Error::other(error),
+                },
+                |error| error,
+            )
+        });
+    let tcp = tcp::tokio::Transport::new(tcp::Config::default())
+        .and_then(move |socket, point| async move {
+            let remote = socket_from_parts(&mut point.get_remote_address().iter());
+            let local_is_lan = match &point {
+                ConnectedPoint::Listener { local_addr, .. } => {
+                    socket_from_parts(&mut local_addr.iter())
+                        .is_some_and(|(address, _)| is_lan_tcp_ip(address.ip()))
+                }
+                _ => true,
+            };
+            if !local_is_lan || !remote.is_some_and(|(address, _)| is_lan_tcp_ip(address.ip())) {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "direct TCP requires LAN addresses",
+                ));
+            }
+            if delay_tcp && point.is_dialer() {
+                tokio::time::sleep(LAN_TCP_DELAY).await;
+            }
+            Ok(socket)
+        })
+        .upgrade(upgrade::Version::V1)
+        .authenticate(tls::Config::new(&key).map_err(io::Error::other)?)
+        .multiplex(yamux::Config::default())
+        .timeout(Duration::from_secs(8))
+        .and_then(|(peer, muxer), point| async move {
+            verify_peer(peer, point)?;
+            Ok((peer, StreamMuxerBox::new(muxer)))
+        })
+        .map_err(|error| error.either(io::Error::other, |error| error));
+    let transport = quic
+        .or_transport(tcp)
+        .map(|output, _| output.into_inner())
+        .map_err(|error| error.into_inner())
         .boxed();
-    Swarm::new(
+    Ok(Swarm::new(
         transport,
         Behaviour {
             limits: connection_limits::Behaviour::new(
@@ -164,22 +360,42 @@ fn swarm(key: Keypair) -> Swarm<Behaviour> {
         libp2p::swarm::Config::with_executor(|future| {
             tokio::spawn(future);
         })
+        .with_dial_concurrency_factor(
+            std::num::NonZeroU8::new((2 * Invitation::MAX_ENDPOINTS) as u8).unwrap(),
+        )
         .with_idle_connection_timeout(Duration::from_secs(8)),
-    )
+    ))
 }
 
 pub struct SessionIo {
     // The framing layer stores Send + Sync I/O. Polling uses exclusive access to the stream.
     stream: Mutex<Compat<Stream>>,
     driver: Option<JoinHandle<()>>,
+    remote: SocketAddr,
+    transport: SessionTransport,
 }
 
 impl SessionIo {
-    fn new(stream: Stream, driver: Option<JoinHandle<()>>) -> Self {
+    fn new(
+        stream: Stream,
+        driver: Option<JoinHandle<()>>,
+        remote: SocketAddr,
+        transport: SessionTransport,
+    ) -> Self {
         Self {
             stream: Mutex::new(stream.compat()),
             driver,
+            remote,
+            transport,
         }
+    }
+
+    pub fn remote_addr(&self) -> SocketAddr {
+        self.remote
+    }
+
+    pub fn transport(&self) -> SessionTransport {
+        self.transport
     }
 
     fn stream(&mut self) -> Pin<&mut Compat<Stream>> {
@@ -223,30 +439,88 @@ impl AsyncWrite for SessionIo {
     }
 }
 
-pub async fn connect(endpoint: Endpoint, timeout: Duration) -> io::Result<SessionIo> {
-    let mut swarm = swarm(Keypair::generate_ed25519());
+fn dial_error(error: DialError) -> io::Error {
+    let kind = |error: &TransportError<io::Error>| match error {
+        TransportError::Other(error) => error
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<io::Error>())
+            .unwrap_or(error)
+            .kind(),
+        _ => io::ErrorKind::Other,
+    };
+    let reason = match &error {
+        DialError::WrongPeerId { .. } => io::ErrorKind::PermissionDenied,
+        DialError::Transport(routes)
+            if routes
+                .iter()
+                .any(|(_, error)| kind(error) == io::ErrorKind::PermissionDenied) =>
+        {
+            io::ErrorKind::PermissionDenied
+        }
+        DialError::Transport(routes)
+            if !routes.is_empty()
+                && routes
+                    .iter()
+                    .all(|(_, error)| kind(error) == io::ErrorKind::TimedOut) =>
+        {
+            io::ErrorKind::TimedOut
+        }
+        _ => io::ErrorKind::Other,
+    };
+    io::Error::new(reason, error)
+}
+
+pub async fn connect(
+    invitation: impl Into<Invitation>,
+    timeout: Duration,
+    allow_quic: bool,
+    allow_lan_tcp: bool,
+) -> io::Result<SessionIo> {
+    let invitation = invitation.into();
+    let peer = invitation.primary().peer;
+    let mut swarm = swarm(Keypair::generate_ed25519(), allow_quic)?;
     let mut control = swarm.behaviour().session.new_control();
-    let dial = DialOpts::peer_id(endpoint.peer)
-        .addresses(vec![endpoint.multiaddr()])
-        .build();
+    let addresses: Vec<_> = invitation
+        .endpoints
+        .iter()
+        .flat_map(|endpoint| {
+            [
+                allow_quic.then(|| endpoint.multiaddr()),
+                (allow_lan_tcp && is_lan_tcp_ip(endpoint.socket.ip()))
+                    .then(|| endpoint.multiaddr_for(SessionTransport::LanTcp)),
+            ]
+            .into_iter()
+            .flatten()
+        })
+        .collect();
+    if addresses.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "no enabled direct transport for this invitation",
+        ));
+    }
+    let dial = DialOpts::peer_id(peer).addresses(addresses).build();
     let connection = dial.connection_id();
-    swarm.dial(dial).map_err(io::Error::other)?;
-    let stream = tokio::time::timeout(timeout, async {
-        loop {
+    swarm.dial(dial).map_err(dial_error)?;
+    let (stream, remote, transport) = tokio::time::timeout(timeout, async {
+        let (remote, transport) = loop {
             match swarm.select_next_some().await {
-                SwarmEvent::ConnectionEstablished { connection_id, .. } if connection_id == connection => break,
-                SwarmEvent::OutgoingConnectionError { connection_id, error, .. } if connection_id == connection => return Err(io::Error::other(error)),
+                SwarmEvent::ConnectionEstablished { connection_id, endpoint, .. } if connection_id == connection => {
+                    break socket_from_parts(&mut endpoint.get_remote_address().iter())
+                        .ok_or_else(|| io::Error::other("invalid connected direct address"))?;
+                }
+                SwarmEvent::OutgoingConnectionError { connection_id, error, .. } if connection_id == connection => return Err(dial_error(error)),
                 _ => {}
             }
-        }
-        let open = control.open_stream(endpoint.peer, SESSION);
+        };
+        let open = control.open_stream(peer, SESSION);
         tokio::pin!(open);
         loop {
             tokio::select! {
-                result = &mut open => return result.map_err(io::Error::other),
+                result = &mut open => return result.map(|stream| (stream, remote, transport)).map_err(io::Error::other),
                 event = swarm.select_next_some() => {
                     if matches!(event, SwarmEvent::ConnectionClosed { connection_id, .. } if connection_id == connection) {
-                        return Err(io::Error::new(io::ErrorKind::ConnectionAborted, "QUIC session closed during negotiation"));
+                        return Err(io::Error::new(io::ErrorKind::ConnectionAborted, "direct session closed during negotiation"));
                     }
                 }
             }
@@ -257,19 +531,20 @@ pub async fn connect(endpoint: Endpoint, timeout: Duration) -> io::Result<Sessio
         {
         }
     });
-    Ok(SessionIo::new(stream, Some(driver)))
+    Ok(SessionIo::new(stream, Some(driver), remote, transport))
 }
 
 pub struct Listener {
     swarm: Swarm<Behaviour>,
     incoming: IncomingStreams,
-    pending: HashMap<PeerId, (SocketAddr, SocketAddr)>,
+    pending: HashMap<PeerId, (SocketAddr, SocketAddr, SessionTransport)>,
+    listeners: Vec<ListenerId>,
 }
 
 impl Listener {
     pub fn new(private_seed: &mut [u8]) -> io::Result<Self> {
         let key = Keypair::ed25519_from_bytes(private_seed).map_err(io::Error::other)?;
-        let swarm = swarm(key);
+        let swarm = swarm(key, false)?;
         let incoming = swarm
             .behaviour()
             .session
@@ -280,6 +555,7 @@ impl Listener {
             swarm,
             incoming,
             pending: HashMap::new(),
+            listeners: Vec::new(),
         })
     }
 
@@ -287,10 +563,12 @@ impl Listener {
         *self.swarm.local_peer_id()
     }
 
-    pub fn listen_on(&mut self, socket: SocketAddr) -> io::Result<()> {
-        self.swarm
-            .listen_on(quic_address(socket))
+    pub fn listen_on(&mut self, socket: SocketAddr, transport: SessionTransport) -> io::Result<()> {
+        let listener = self
+            .swarm
+            .listen_on(transport.address(socket))
             .map_err(io::Error::other)?;
+        self.listeners.push(listener);
         Ok(())
     }
 
@@ -299,9 +577,9 @@ impl Listener {
             tokio::select! {
                 event = self.swarm.select_next_some() => self.process(event)?,
                 incoming = self.incoming.next() => {
-                    let (peer, stream) = incoming.ok_or_else(|| io::Error::other("QUIC stream listener closed"))?;
-                    if let Some((local, remote)) = self.pending.remove(&peer) {
-                        return Ok((SessionIo::new(stream, None), local, remote));
+                    let (peer, stream) = incoming.ok_or_else(|| io::Error::other("direct stream listener closed"))?;
+                    if let Some((local, remote, transport)) = self.pending.remove(&peer) {
+                        return Ok((SessionIo::new(stream, None, remote, transport), local, remote));
                     }
                 }
             }
@@ -319,11 +597,11 @@ impl Listener {
                     },
                 ..
             } => {
-                if let (Some(local), Some(remote)) = (
+                if let (Some((local, transport)), Some((remote, _))) = (
                     socket_from_parts(&mut local_addr.iter()),
                     socket_from_parts(&mut send_back_addr.iter()),
                 ) {
-                    self.pending.insert(peer_id, (local, remote));
+                    self.pending.insert(peer_id, (local, remote, transport));
                 }
             }
             SwarmEvent::ConnectionClosed { peer_id, .. } => {
@@ -331,11 +609,19 @@ impl Listener {
             }
             SwarmEvent::ListenerClosed { reason, .. } => {
                 reason?;
-                return Err(io::Error::other("QUIC listener closed"));
+                return Err(io::Error::other("direct listener closed"));
             }
             _ => {}
         }
         Ok(())
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        for listener in self.listeners.drain(..) {
+            self.swarm.remove_listener(listener);
+        }
     }
 }
 
@@ -354,18 +640,72 @@ mod tests {
         check_forwarded_port(std::net::Ipv6Addr::LOCALHOST.into()).await
     }
 
-    async fn check_forwarded_port(loopback: IpAddr) -> io::Result<()> {
-        let mut seed = [7; 32];
-        let mut listener = Listener::new(&mut seed)?;
-        listener.listen_on(SocketAddr::new(loopback, 0))?;
-        let socket = loop {
+    #[tokio::test]
+    async fn unanswered_ipv6_handshake_reports_a_timeout() -> io::Result<()> {
+        let socket = tokio::net::UdpSocket::bind("[::1]:0").await?;
+        let peer = Keypair::generate_ed25519().public().to_peer_id();
+        let endpoint = Endpoint::new(socket.local_addr()?, peer).unwrap();
+        let error = connect(endpoint, Duration::from_secs(8), true, false)
+            .await
+            .err()
+            .unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut, "{error}");
+        assert!(error
+            .get_ref()
+            .and_then(|error| error.downcast_ref::<DialError>())
+            .is_some());
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn multiple_routes_ignore_a_stale_identity_and_use_the_correct_host() -> io::Result<()> {
+        let mut stale = Listener::new(&mut [1; 32])?;
+        let mut host = Listener::new(&mut [2; 32])?;
+        let unused = tokio::net::UdpSocket::bind("[::1]:0").await?;
+        let stale_address =
+            listen_on_ephemeral(&mut stale, std::net::Ipv4Addr::LOCALHOST.into()).await?;
+        let host_address =
+            listen_on_ephemeral(&mut host, std::net::Ipv6Addr::LOCALHOST.into()).await?;
+        let peer = host.local_peer_id();
+        let invitation =
+            Invitation::new([unused.local_addr()?, stale_address, host_address], peer).unwrap();
+        let id = invitation.to_string();
+        assert_eq!(crate::import(&id).as_deref(), Some(id.as_str()));
+        assert!(Invitation::parse(&format!("RV2_::1_0+127.0.0.1_12_{peer}")).is_none());
+        assert!(Invitation::new(["[fe80::1]:1234".parse().unwrap()], peer).is_none());
+        tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::select! {
+                result = async {
+                    let (_, stream) = tokio::try_join!(host.accept(), connect(Invitation::parse(&id).unwrap(), Duration::from_secs(4), true, false))?;
+                    assert_eq!(stream.remote_addr(), host_address);
+                    Ok(())
+                } => result,
+                result = stale.accept() => {
+                    result?;
+                    Err(io::Error::other("stale address received the session stream"))
+                }
+            }
+        }).await?
+    }
+
+    async fn listen_on_ephemeral(listener: &mut Listener, ip: IpAddr) -> io::Result<SocketAddr> {
+        listener.listen_on(SocketAddr::new(ip, 0), SessionTransport::Quic)?;
+        loop {
             if let SwarmEvent::NewListenAddr { address, .. } =
                 listener.swarm.select_next_some().await
             {
-                break socket_from_parts(&mut address.iter()).unwrap();
+                return socket_from_parts(&mut address.iter())
+                    .map(|(socket, _)| socket)
+                    .ok_or_else(|| io::Error::other("invalid listener address"));
             }
-        };
-        let peer = *listener.swarm.local_peer_id();
+        }
+    }
+
+    async fn check_forwarded_port(loopback: IpAddr) -> io::Result<()> {
+        let mut seed = [7; 32];
+        let mut listener = Listener::new(&mut seed)?;
+        let socket = listen_on_ephemeral(&mut listener, loopback).await?;
+        let peer = listener.local_peer_id();
         let endpoint = Endpoint::new(socket, peer).unwrap();
         assert_eq!(
             Endpoint::parse(&endpoint.multiaddr().to_string())
@@ -403,6 +743,7 @@ mod tests {
                 }
             }
         };
+        let (received, delivered) = tokio::sync::oneshot::channel();
         let server = async move {
             let (mut stream, local, remote) = listener.accept().await?;
             assert_eq!(local, socket);
@@ -412,7 +753,8 @@ mod tests {
                 stream.read_exact(&mut data).await?;
                 assert_eq!(&data, b"frame");
                 stream.write_all(b"ack").await?;
-                stream.shutdown().await
+                stream.shutdown().await?;
+                delivered.await.map_err(io::Error::other)
             };
             tokio::select! {
                 result = exchange => result,
@@ -425,16 +767,23 @@ mod tests {
         let client = async move {
             let wrong =
                 Endpoint::new(socket, Keypair::generate_ed25519().public().to_peer_id()).unwrap();
-            let error = connect(wrong, Duration::from_secs(3)).await.err().unwrap();
+            let error = connect(wrong, Duration::from_secs(3), true, false)
+                .await
+                .err()
+                .unwrap();
             assert_ne!(error.kind(), io::ErrorKind::TimedOut, "{error}");
             let endpoint = Endpoint::parse(&invitation).unwrap();
             assert_eq!(endpoint.socket_addr(), external);
             assert_eq!(endpoint.peer_id(), peer);
-            let mut stream = connect(endpoint, Duration::from_secs(3)).await?;
+            let mut stream = connect(endpoint, Duration::from_secs(3), true, false).await?;
+            assert_eq!(stream.remote_addr(), external);
             stream.write_all(b"frame").await?;
             let mut data = [0; 3];
             stream.read_exact(&mut data).await?;
             assert_eq!(&data, b"ack");
+            received
+                .send(())
+                .map_err(|_| io::Error::other("listener closed before delivery"))?;
             Ok(())
         };
         tokio::time::timeout(Duration::from_secs(8), async {

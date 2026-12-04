@@ -178,6 +178,12 @@ fontdb = "0.24"
 bytemuck = "1.25"
 ttf-parser = "0.25"
 
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))'.dependencies]
+nix = { version = "0.32", features = ["net"] }
+
+[target.'cfg(any(target_os = "windows", target_os = "linux", target_os = "macos", target_os = "android"))'.dependencies]
+igd-next = { version = "0.18", default-features = false, features = ["aio_tokio"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 wl-clipboard-rs = "=0.9.5"
 x11rb = { version = "0.13", features = ["xfixes"] }

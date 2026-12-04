@@ -899,12 +899,11 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     if (widget.ffi.connType == ConnType.defaultConn) {
       toolbarItems.add(_KeyboardMenu(id: widget.id, ffi: widget.ffi));
     }
-    toolbarItems.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
+    final sessionItems = <Widget>[_ChatMenu(id: widget.id, ffi: widget.ffi)];
     if (!isWeb) {
-      toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
+      sessionItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
+      sessionItems.add(_RecordMenu());
     }
-    if (!isWeb) toolbarItems.add(_RecordMenu());
-    toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
     // (perpendicular to the dock edge, so the handle hangs off the interior face).
@@ -914,22 +913,23 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     final toolbarMaterial = Material(
       elevation: _ToolbarTheme.elevation,
       shadowColor: colors.shadow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+      shape: viewerDockShape.copyWith(
         side: BorderSide(color: colors.outlineVariant),
       ),
       color: colors.surfaceContainerHigh,
       child: SingleChildScrollView(
         scrollDirection: innerAxis,
-        padding: isHorizontal
-            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-            : const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+        padding: const EdgeInsets.all(4),
         child: Theme(
           data: themeData(),
           child: Flex(
             direction: innerAxis,
             mainAxisSize: MainAxisSize.min,
-            children: toolbarItems,
+            children: [
+              _toolGroup(innerAxis, colors.secondaryContainer, toolbarItems),
+              _toolGroup(innerAxis, colors.surfaceContainer, sessionItems),
+              _CloseMenu(id: widget.id, ffi: widget.ffi),
+            ],
           ),
         ),
       ),
@@ -979,6 +979,20 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
               : [handle, panel],
         );
       },
+    );
+  }
+
+  Widget _toolGroup(Axis axis, Color color, List<Widget> controls) {
+    return Container(
+      margin: axis == Axis.horizontal
+          ? const EdgeInsetsDirectional.only(end: 4)
+          : const EdgeInsets.only(bottom: 4),
+      decoration: ShapeDecoration(color: color, shape: viewerMenuShape),
+      child: Flex(
+        direction: axis,
+        mainAxisSize: MainAxisSize.min,
+        children: controls,
+      ),
     );
   }
 

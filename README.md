@@ -4,15 +4,15 @@
 
 [简体中文](README-ZH.md) · [Wiki](https://github.com/blueokanna/RustViewer/wiki) · [Releases](https://github.com/blueokanna/RustViewer/releases) · [Windows Actions](https://github.com/blueokanna/RustViewer/actions/workflows/windows.yml)
 
-RustViewer is a remote desktop application with a Rust session core and a Flutter Material 3 Expressive interface. Default native builds connect peers over identity-pinned QUIC without rendezvous, signaling or relay servers. Session tools include keyboard and mouse control, clipboard sharing, file transfer and chat. Terminal, camera, capture and input capabilities depend on the platform and peer permissions.
+RustViewer is a remote desktop application with a Rust session core and a Flutter Material 3 Expressive interface. Default native builds use identity-pinned QUIC and can fall back to identity-pinned TLS over TCP on a private LAN. Direct sessions require no rendezvous, signaling or relay server. Session tools include keyboard and mouse control, clipboard sharing, file transfer and chat. Terminal, camera, capture and input capabilities depend on the platform and peer permissions.
 
 ## Connect two devices
 
-1. On the receiving device, enable **Direct QUIC access** in **Security** on desktop or **Share screen** in Android settings. Start the receiving service or Android screen sharing and allow inbound UDP on the configured port (default `21118`).
-2. From **Share**, choose **Share local QUIC address** on a LAN. For an Internet connection, choose **Share public QUIC address** and enter a reachable IPv4 or IPv6 address and UDP port. If a router forwards UDP, enter the router’s public IP and external port.
-3. Send the `RV2_…` invitation through a trusted channel. Paste it into **Remote QUIC address** on the controlling device, then authenticate according to the receiver’s password and approval settings. The invitation pins the receiver’s Ed25519 identity.
+1. On the receiving device, enable **Direct access** in **Security** on desktop or **Share screen** in Android settings. Start the receiving service or Android screen sharing. Allow inbound UDP on the configured port (default `21118`) and TCP on the same port for LAN fallback.
+2. From **Share**, choose **Share local invitation** on a LAN, **Share internet invitation** for either IP family, or **Share IPv6-only invitation** to connect exclusively over IPv6. Both devices need IPv6 connectivity for an IPv6-only session, and the receiver’s router and firewall must allow its inbound UDP port. [Direct connection setup](wiki/Home.md)
+3. Send the `RV2_…` invitation through a trusted channel. Paste it into **Remote invitation** on the controlling device, then authenticate according to the receiver’s password and approval settings. The invitation pins the receiver’s Ed25519 identity. Update both apps for TCP fallback and invitations with multiple routes.
 
-Windows, macOS, Linux and Android support both roles. iOS supports the controlling role and requires **Local Network** permission for LAN connections. Use a native app for QUIC. Sessions require a UDP route to the receiver. Carrier-grade NAT or a firewall can block that route. [Network settings and migration](wiki/Home.md)
+Windows, macOS, Linux and Android support both roles. iOS supports the controlling role and requires **Local Network** permission for LAN connections. Use a native app. Internet sharing requires a reachable UDP route and can request a short IPv4 UDP mapping through PCP, NAT-PMP or UPnP IGD. **Share forwarded UDP address** uses an existing forwarding rule. [NAT and IPv6 troubleshooting](wiki/Home.md#troubleshoot-nat-and-ipv6)
 
 An Android 17 ARM64 phone authenticated directly to Linux over Wi-Fi and rendered its moving desktop over QUIC. [Device test and screenshot](wiki/native-sources.md#public-quic-invitations--公网-quic-直连码)
 
@@ -46,9 +46,9 @@ The macOS 12+ validation apps use ad-hoc signing. Both architectures passed the 
 
 The iOS 15 ARM64 artifact contains the unsigned controller app. Installing a build on an iPhone or iPad requires Apple signing and provisioning. [iOS app artifact](https://github.com/blueokanna/RustViewer/actions/runs/46673904300/artifacts/15506315618) · [iOS build instructions](flutter/README.md)
 
-The hosted native matrix at `4ea8f22` passed all seven Linux, Android and Apple jobs. [Complete native build](https://github.com/blueokanna/RustViewer/actions/runs/46673016476)
+The hosted native matrix at `f2bdf1f` passed all seven Linux, Android and Apple jobs. [Complete native build](https://github.com/blueokanna/RustViewer/actions/runs/46873550906)
 
-GitHub Release `v1.0.0+69` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. The published packages use software codecs and were built from `8a17ea6` before public QUIC invitations were added. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B69) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46283810242)
+GitHub Release `v1.0.0+70` includes an unsigned Windows x64 MSI, a portable executable, `SHA256SUMS` and the verification report. Both packages use software codecs and contain the same Release files from `f2bdf1f`. Automatic public route discovery, multi-route invitations and LAN TCP fallback require a newer build. [Release assets](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B70) · [Hosted build](https://github.com/blueokanna/RustViewer/actions/runs/46873550958)
 
 The Windows x64 toolbar build is archived locally as `1.0.0+68-direct-quic-toolbar-edges-360c1478`. The archive includes the unsigned MSI, portable executable, source snapshot and verification logs. Earlier Windows and Android ARM64, ARMv7 and x86_64 packages have separate records. [Windows toolbar build](wiki/native-sources.md#shared-menus-and-remote-display-toolbar--共享菜单与远程显示工具栏) · [Historical archives](wiki/native-sources.md#archived-packages--归档安装包)
 
@@ -56,7 +56,7 @@ The Windows x64 toolbar build is archived locally as `1.0.0+68-direct-quic-toolb
 
 RustViewer uses `tzcraft 0.1.2` for calendar time, `Instant` for elapsed time and Tokio for asynchronous deadlines. [Clock implementation](libs/hbb_common/src/clock.rs)
 
-`libp2p 0.57.1` runs identity-pinned QUIC v1 sessions, and `recurse-x 0.2.6` resolves direct TCP hostnames when a self-hosted DNS server is configured. Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded recording uploads. The Cargo lockfile excludes `reqwest`, `hyper`, `hyper-util` and `h2`. The shared WebSocket stack uses Tungstenite with live receive limits. [QUIC transport](libs/peer-address/src/direct.rs) · [DNS resolution](libs/peer-address/src/dns.rs) · [HTTP client](src/hbbs_http/http_client.rs) · [Session proxy](libs/hbb_common/src/proxy.rs) · [WebSocket transport](libs/hbb_common/src/websocket.rs)
+`libp2p 0.57.1` runs identity-pinned QUIC v1 and LAN TLS/TCP sessions. `recurse-x 0.2.6` resolves direct TCP hostnames when a self-hosted DNS server is configured. Courierust handles direct HTTP API requests and HTTP CONNECT framing in the session proxy. `ureq` handles HTTPS with platform certificate verification, proxied API requests, and bounded recording uploads. `igd-next` brings Hyper, Hyper Util and `h2` into the lockfile for UPnP IGD. The shared WebSocket stack uses Tungstenite with live receive limits. [Direct transport](libs/peer-address/src/direct.rs) · [DNS resolution](libs/peer-address/src/dns.rs) · [HTTP client](src/hbbs_http/http_client.rs) · [Session proxy](libs/hbb_common/src/proxy.rs) · [Gateway mapping](src/peer_direct/gateway.rs) · [WebSocket transport](libs/hbb_common/src/websocket.rs)
 
 In an archived Windows loopback HTTP comparison through the production FFI, each MSI core ran twice with 64 requests for a 16 KiB response per run. Request latency P95 was 18.12–22.81 ms for the `021ca8df…d986` build and 16.03–23.32 ms for the slim build. [Raw measurements and build hashes](wiki/windows-measurements.json)
 

@@ -30,6 +30,142 @@ The GitHub-hosted Windows runs and public release have their own inputs. The pus
 
 GitHub 托管的 Windows 运行和公开发行版各有独立的构建输入。`94c2e1e` 和 `a899437` 的 push 运行各对应其提交。公开版 `v1.0.0+68` 的安装包构建自 `c108382`。[标题栏与设备 ID 的 push 运行](https://github.com/blueokanna/RustViewer/actions/runs/46275051063) · [前次 push 运行](https://github.com/blueokanna/RustViewer/actions/runs/46264718785) · [公开发行构建](https://github.com/blueokanna/RustViewer/actions/runs/46258976858)
 
+## IPv6-only direct sessions · 纯 IPv6 直连
+
+The receiver can generate an IPv6-only `RV2_` invitation from its active interfaces without requesting an IPv4 mapping. A failed IPv6 listener bind is retried while an existing IPv4 listener stays open. The controller uses the authenticated route’s address family and reports unanswered IPv6 handshakes as timeouts. [Receiver and controller](../src/peer_direct.rs) · [Invitation and transport](../libs/peer-address/src/direct.rs)
+
+受控端可从活动网卡生成纯 IPv6 `RV2_` 直连码，生成时跳过 IPv4 映射。IPv6 绑定失败会自动重试，已有 IPv4 监听继续运行。控制端按通过身份验证的实际路线确定地址族，并对未收到响应的 IPv6 握手显示超时提示。[受控端和控制端](../src/peer_direct.rs) · [直连码和传输](../libs/peer-address/src/direct.rs)
+
+The Windows production-entrypoint test authenticated against the receiver’s global interface IPv6 address on the same PC, rejected a wrong identity and password, decoded a 1920 × 1080 VP8 desktop frame and reconnected. It also verified recovery after the IPv6 UDP port became available and port release after disabling direct access. The Flutter sharing test covered copying an IPv6-only code and the no-address state. Public ingress across the campus network remains unverified.
+
+Windows 生产入口测试使用同一台电脑网卡的全局 IPv6 地址，验证了认证、拒绝错误身份和密码、解码 1920 × 1080 VP8 桌面画面、断开与重连。测试还验证了 IPv6 UDP 端口从占用到释放时自动恢复监听，以及禁用直连后释放端口。Flutter 分享测试覆盖复制纯 IPv6 直连码和无可用地址的状态。校园网公网入站仍待验证。
+
+An Android x86-64 emulator running the earlier single-route-compatible test APK connected to the updated Windows receiver’s global IPv6 address through the emulator’s virtual network. The Android framebuffer showed the Windows test pattern on both the initial connection and a fresh connection after closing the app. The physical Android cellular path remains unverified.
+
+Android x86-64 模拟器使用此前兼容单地址直连码的测试 APK，通过模拟器虚拟网络连接到新版 Windows 受控端的全局 IPv6 地址。首次连接及关闭应用后再次连接，Android 屏幕均显示了 Windows 测试图案。Android 真机蜂窝路径仍待验证。
+
+The default and `legacy-network` Windows builds each passed 344 Rust library tests with six ignored. The final default run used one test thread after the existing interval test failed intermittently in a parallel run. All nine address tests passed. The isolated Windows x64 Release bundle contained 35 files, and all 131 Flutter tests passed with its native DLL. The Android ARM64 test APK passed signature, 16 KiB alignment and embedded native core checks. Its SHA-256 is `0e32a59ad54aeb6f6eaf7347317585c44bc1adce3d0f8b471ed66c88145ac4ae`.
+
+Windows 默认构建和 `legacy-network` 构建各通过 344 项 Rust 库测试，各有 6 项忽略。已有定时器测试在并行运行时偶发失败，默认构建最终以单线程通过。9 项地址库测试全部通过。独立构建的 Windows x64 Release 包含 35 个文件，使用其中的原生 DLL 运行的 131 项 Flutter 测试全部通过。Android ARM64 测试 APK 通过签名、16 KiB 对齐和内置原生核心校验，SHA-256 为 `0e32a59ad54aeb6f6eaf7347317585c44bc1adce3d0f8b471ed66c88145ac4ae`。
+
+In a follow-up on the campus LAN, Windows reported its sole IPv6 default route as `Dead`. It could ping the router’s link-local gateway, while TCP connections to two external IPv6 endpoints on port 443 timed out.
+
+在校园网 LAN 内复测时，Windows 将唯一的 IPv6 默认路由标记为 `Dead`。Windows 可以 ping 通路由器的链路本地网关，但连接两个外部 IPv6 地址的 TCP 443 均超时。
+
+## Automatic internet invitations · 自动生成公网直连码
+
+The Windows x64 Release app generated and copied an `RV2_` invitation with two IPv6 addresses from the receiver’s active interface and one public IPv4 UDP lease. A second share after nearly six minutes on the same listener still included a valid lease. The app requests leases of up to 120 seconds and renews them while listening. The Release UI opened the connection action menu, switched to Favorites, and authenticated and initialized its video decoder in a same-PC session from the pasted invitation. [Connection panel](../flutter/lib/desktop/pages/connection_page.dart) · [Gateway mapping](../src/peer_direct/gateway.rs)
+
+Windows x64 Release 应用生成并复制了 `RV2_` 直连码，包含受控端活动网卡上的两个 IPv6 地址和一个公网 IPv4 UDP 租约。同一监听器持续运行近六分钟后，再次分享仍含有效租约。应用申请最长 120 秒的租约，并在监听期间续租。Release 界面验证了连接操作菜单和收藏切换，并用粘贴的直连码完成同机会话认证及视频解码器初始化。[连接面板](../flutter/lib/desktop/pages/connection_page.dart) · [网关映射](../src/peer_direct/gateway.rs)
+
+The Windows Rust suites passed 343 tests each with default and `legacy-network` features, with six ignored in each run. The default build decoded a 1920 × 1080 VP8 frame, rejected the wrong peer identity and password, reconnected, and released the UDP listener when direct access was disabled. All eight address-library tests and all 131 Flutter tests passed, including the mobile receiver at double text size. Dart analysis reported 240 warnings and informational findings and zero errors. [Native session test](../src/peer_direct.rs) · [Address tests](../libs/peer-address/src/direct.rs) · [Receiver layout tests](../flutter/test/cm_test.dart) · [Mobile toolbar test](../flutter/test/session_toolbar_test.dart)
+
+Windows 默认构建和 `legacy-network` 构建各通过 343 项 Rust 测试，各有 6 项忽略。默认构建解码了 1920 × 1080 VP8 画面，拒绝错误的对端身份和密码，并验证了重新连接与禁用直连时释放 UDP 监听端口。地址库的 8 项测试和 Flutter 的 131 项测试全部通过，涵盖手机受控端两倍文字缩放。Dart 分析报告 240 条警告和提示，0 条错误。[原生会话测试](../src/peer_direct.rs) · [地址测试](../libs/peer-address/src/direct.rs) · [受控端布局测试](../flutter/test/cm_test.dart) · [移动工具栏测试](../flutter/test/session_toolbar_test.dart)
+
+A later Windows rerun decoded the VP8 frame again and exposed an intermittent failure in the existing real-time interval test. That test passed three isolated reruns. All eight address tests passed with the dependencies selected by the combined test run. [Interval test](../src/common.rs#L2826)
+
+后续 Windows 复测再次成功解码 VP8 画面，并遇到一次已有实时定时器测试的间歇失败。该测试单独重跑三次均通过，使用同轮依赖编译的 8 项地址测试也全部通过。[定时器测试](../src/common.rs#L2826)
+
+These results are from local development builds. The published `v1.0.0+70` supports single-route QUIC invitations. [Published release](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B70)
+
+以上结果来自本地开发构建。公开发行版 `v1.0.0+70` 支持单地址 QUIC 直连码。[公开发行版](https://github.com/blueokanna/RustViewer/releases/tag/v1.0.0%2B70)
+
+The Android 17 ARM64 phone (PLK110) accepted an in-place update to the local test-signed Release APK at version `1.0.0` (`versionCode` `2070`). The APK read back from the phone matched the built package. The app retained its original installation date and direct QUIC setting. With MediaProjection active, the receiver generated and copied a pinned IPv4 invitation over Wi-Fi. The phone had no public IPv4 interface address, exercising the gateway lookup and mapping path. When the phone switched to cellular, the same running receiver stopped offering the Wi-Fi lease. The invitation became available again after Wi-Fi returned. Stopping the service released MediaProjection. [Android gateway bridge](../flutter/android/app/src/main/kotlin/com/blue/rustviewer/MainService.kt)
+
+Android 17 ARM64 真机 PLK110 原位升级了本地测试签名的 Release APK，版本为 `1.0.0`（`versionCode` 为 `2070`）。从手机读回的 APK 与本地构建一致，安装时间和 QUIC 直连设置均得以保留。受控端取得 MediaProjection 授权后，通过 Wi-Fi 生成并复制了带身份绑定的 IPv4 直连码。手机网卡没有公网 IPv4 地址，因此此次测试覆盖了网关查询和 UDP 映射。切换到蜂窝网络后，同一受控服务继续运行，分享界面停止提供原 Wi-Fi 租约。恢复 Wi-Fi 后重新获得直连码，停止服务后 MediaProjection 已释放。[Android 网关桥接](../flutter/android/app/src/main/kotlin/com/blue/rustviewer/MainService.kt)
+
+The software-codec test APK targets a minimum of Android API 24 and has SHA-256 `201526745a7ccc54487420a7151cd19ba8d694ad19319e100a4e95e7759fbaac`. The separate `flutter,hwcodec` ARM64 APK passed signature and 16 KiB alignment checks, installed in place, matched the readback hash, and initialized the Rust FFI on the same phone. Its SHA-256 is `4dc935ab47963a02b961044d9164d4de950c7f9fdf63730e3548b039e6cbc0c4`. The hardware-codec check covered build, installation and startup.
+
+软件编解码测试包最低支持 Android API 24，SHA-256 为 `201526745a7ccc54487420a7151cd19ba8d694ad19319e100a4e95e7759fbaac`。另行构建的 `flutter,hwcodec` ARM64 APK 通过签名和 16 KiB 对齐校验，在同一手机原位安装，读回哈希一致，并完成 Rust FFI 初始化，SHA-256 为 `4dc935ab47963a02b961044d9164d4de950c7f9fdf63730e3548b039e6cbc0c4`。硬件编解码版验证覆盖构建、安装和启动。
+
+With the phone’s VPN disconnected and Wi-Fi off, PLK110 routed the Windows host’s one IPv4 and two IPv6 candidates over cellular. During a simultaneous trace with a temporary Windows inbound UDP rule, the phone’s cellular interface sent five IPv4 and ten IPv6 datagrams and received no replies. Windows Packet Monitor captured zero UDP packets on port `21118` at the host’s network adapters. The gateway’s NAT-PMP public IPv4 matched the advertised IPv4 candidate. Public ingress and cellular reconnect remain unverified. The capture ended and the temporary firewall rule was removed.
+
+PLK110 断开 VPN 并关闭 Wi-Fi 后，通过蜂窝网络尝试了 Windows 受控端的一个 IPv4 和两个 IPv6 候选地址。两端同时抓包时，手机蜂窝接口发出了 5 个 IPv4 和 10 个 IPv6 数据报，均无回复。Windows 临时放行 UDP 后，网卡层仍未捕获到任何 `21118` 端口的 UDP 包。网关通过 NAT-PMP 返回的公网 IPv4 与直连码内的 IPv4 一致。公网入站及蜂窝重连仍待验证，抓包和临时放行均已结束。
+
+In this test, the receiver’s router had a private campus WAN IPv4 address and reported a public IPv4 through NAT-PMP. No inbound forwarding through the upstream network was observed. The phone and the router reached the same external IPv6 DNS endpoint, while the Windows receiver did not. Cellular probes to the receiver and the router’s IPv6 addresses received no reply. The receiver and the router’s WAN6 address were in the same `/64`. Inspection of prefix delegation, LAN forwarding and NDP relay on the router remains pending.
+
+本次测试中，受控端路由器的 WAN IPv4 是校园网分配的私有地址，并通过 NAT-PMP 返回了公网 IPv4。测试未观察到上游网络的入站转发。手机和路由器都能到达同一个外部 IPv6 DNS 地址，Windows 受控端无法到达。手机经蜂窝网络探测受控端及路由器的 IPv6 地址均无回复。受控端与路由器 WAN6 地址位于同一个 `/64`，路由器的前缀委派、LAN 转发和 NDP 中继配置仍待核对。
+
+## Campus NAT check · 校园网 NAT 排查
+
+On December 3, 2026, the Windows receiver got a successful IPv4 STUN Binding response from `stun.cloudflare.com:3478`. The IPv4 address it observed differed from the public IPv4 returned by iStoreOS in a NAT-PMP public-address query. The STUN test used a temporary outbound UDP socket. It established UDP egress to Cloudflare. Campus public ingress on `21118/UDP` remains unverified after the independent cellular capture above.
+
+2026 年 12 月 3 日，Windows 受控端收到 `stun.cloudflare.com:3478` 的 IPv4 STUN Binding 成功回复。STUN 观测到的公网 IPv4 与 iStoreOS 通过 NAT-PMP 地址查询返回的公网 IPv4 不同。探测使用临时出站 UDP 套接字，验证了到 Cloudflare 的 UDP 出网。此前的独立蜂窝双端抓包尚未验证校园网 `21118/UDP` 公网入站。
+
+The Windows IPv6 default route remained `Dead`, and TCP 443 to two independent IPv6 destinations timed out again. The LuCI request returned HTTP 403 before authenticated configuration could be inspected. No physical Android device was attached to ADB for a new cellular test. [Troubleshooting guide](Home.md#troubleshoot-nat-and-ipv6)
+
+Windows 的 IPv6 默认路由仍为 `Dead`，访问两个外部 IPv6 地址的 TCP 443 再次超时。LuCI 请求返回 HTTP 403，未能查看登录后的路由器配置。本轮 ADB 无真机在线，蜂窝网络会话及重连仍待验证。[排查指南](Home-ZH.md#排查-nat-与-ipv6)
+
+The iStoreOS gateway answered SSDP discovery and a UPnP external-address query. A separate gateway check created, renewed and removed a 120-second UDP lease for a temporary local socket. The gateway confirmed the removal.
+
+iStoreOS 网关响应了 SSDP 发现及 UPnP 外部地址查询。另一次网关检查为临时本地套接字创建并续期了 120 秒 UDP 租约，随后删除租约并向网关确认删除结果。
+
+The current Windows build passed 346 Rust library tests with six ignored and nine address-library tests. The gateway fixtures covered PCP nonce validation, NAT-PMP carrier NAT rejection, short UPnP lease renewal and refusing to share an expired lease or one from a different route. The same-host production entry points decoded a 1920 × 1080 VP8 desktop frame and reconnected over both address families. All 131 Flutter tests passed, including entering an external UDP port and sharing a pinned invitation. All seven direct transport tests also passed with `legacy-network` enabled. [Gateway tests](../src/peer_direct/gateway.rs) · [Native session tests](../src/peer_direct.rs) · [Share dialog test](../flutter/test/public_quic_share_test.dart)
+
+本轮 Windows 构建通过 Rust 库测试 346 项，忽略 6 项，地址库测试 9 项全部通过。模拟网关测试覆盖 PCP nonce 校验、拒绝 NAT-PMP 的运营商 NAT 地址、UPnP 短期租约续期，以及路由变化或租约过期后停止分享。同机生产入口通过 IPv4 和 IPv6 解码 1920 × 1080 的 VP8 桌面帧并重连。131 项 Flutter 测试全部通过，覆盖自定义外部 UDP 端口并分享身份绑定直连码。启用 `legacy-network` 后，7 项直连测试均通过。[网关测试](../src/peer_direct/gateway.rs) · [原生会话测试](../src/peer_direct.rs) · [分享对话框测试](../flutter/test/public_quic_share_test.dart)
+
+The isolated Windows x64 Release bundle contained 35 files and reported `1.0.0`. Its native core matched the Cargo Release output, and all 131 Flutter tests passed again using that DLL. The package includes the UPnP dependency notice.
+
+独立构建的 Windows x64 Release 包含 35 个文件，版本输出为 `1.0.0`。包内原生核心与 Cargo Release 产物一致，使用该 DLL 重新运行的 131 项 Flutter 测试全部通过。包内含 UPnP 依赖许可声明。
+
+The Android ARM64 `flutter,hwcodec` test APK passed v2 and v3 signature verification and the 16 KiB alignment check. Its embedded native core matched the stripped Release build. The APK SHA-256 is `373534cc002bcd1195da82575069563c422b4ab8cc46ee5868a206004d52711b`.
+
+Android ARM64 `flutter,hwcodec` 测试 APK 通过 v2 和 v3 签名校验及 16 KiB 对齐检查。包内原生核心与剥离符号后的 Release 产物一致。APK 的 SHA-256 为 `373534cc002bcd1195da82575069563c422b4ab8cc46ee5868a206004d52711b`。
+
+## Pinned LAN TCP fallback · 局域网身份绑定 TCP 回退
+
+The Windows default build passed 347 Rust library tests with six ignored and all nine address-library tests. The same-host production-entrypoint tests preferred QUIC when it answered and negotiated libp2p TLS over TCP with Yamux when IPv4 UDP went unanswered. They checked the Ed25519 pin and session password, decoded 1920 × 1080 VP8 desktop frames over IPv4 QUIC, IPv6 QUIC and LAN TCP, and verified disconnect, reconnect and listener release. A separate connection succeeded over LAN TCP with UDP disabled. The `legacy-network` build passed all seven focused direct tests with its separate legacy TCP listener. [Production-entrypoint tests](../src/peer_direct.rs) · [Transport tests](../libs/peer-address/src/direct.rs)
+
+Windows 默认构建通过 347 项 Rust 库测试，忽略 6 项，地址库 9 项测试全部通过。同机生产入口测试在 QUIC 有响应时优先使用 QUIC，在 IPv4 UDP 无响应时协商 libp2p TLS/TCP 并使用 Yamux。测试验证了 Ed25519 身份绑定和会话密码，分别通过 IPv4 QUIC、IPv6 QUIC 和局域网 TCP 解码 1920 × 1080 的 VP8 桌面帧，并验证断开、重连和监听释放。关闭 UDP 后单独测试局域网 TCP 也连接成功。启用 `legacy-network` 的构建保留独立的旧版 TCP 监听，7 项直连专项测试全部通过。[生产入口测试](../src/peer_direct.rs) · [传输测试](../libs/peer-address/src/direct.rs)
+
+The isolated Windows x64 Release bundle contained 35 files and reported `1.0.0`. Its Rust core and virtual display DLL matched the Cargo Release outputs. All 131 Flutter tests passed with the packaged core, including the compact connection panel and the forwarded-sharing checks for a TCP-only listener and a private address. The core DLL SHA-256 is `db1d29584c987ed5fe0e93bffaadc528116957e42fd7c2c5f9d68f2edb6ca305`. [Connection layout test](../flutter/test/direct_connection_layout_test.dart) · [Invitation sharing test](../flutter/test/public_quic_share_test.dart)
+
+独立构建的 Windows x64 Release 包含 35 个文件，版本输出为 `1.0.0`。包内 Rust 核心和虚拟显示 DLL 均与 Cargo Release 产物一致。使用包内核心运行的 131 项 Flutter 测试全部通过，覆盖窄窗口连接面板、仅有 TCP 监听时的转发分享限制，以及拒绝使用私有地址生成 UDP 转发直连码。核心 DLL 的 SHA-256 为 `db1d29584c987ed5fe0e93bffaadc528116957e42fd7c2c5f9d68f2edb6ca305`。[连接面板测试](../flutter/test/direct_connection_layout_test.dart) · [直连码分享测试](../flutter/test/public_quic_share_test.dart)
+
+The Android ARM64 Release APK (`flutter,hwcodec`, minimum API 24) passed v2 and v3 test-signature verification, 16 KiB ZIP and ELF alignment checks, and an embedded core hash comparison against the newly built binary. The APK installed on the API 37 PLK110 matched SHA-256 `0a1629f8571e4b86b9446e00a1f0043b100469a7895208d5d8bd65f342bbf089`.
+
+Android ARM64 Release APK（`flutter,hwcodec`，最低 API 24）通过了 v2 和 v3 测试签名校验、ZIP 和 ELF 的 16 KiB 对齐检查，以及包内核心与新编译产物的哈希比对。API 37 的 PLK110 真机上安装的 APK 的 SHA-256 为 `0a1629f8571e4b86b9446e00a1f0043b100469a7895208d5d8bd65f342bbf089`，与测试包一致。
+
+On December 4, the PLK110 used Wi-Fi to authenticate twice over IPv4 QUIC to the packaged Windows receiver at `192.168.100.109:21118`. Each 1272 × 2772 Android framebuffer capture showed a different arrangement of the four Windows test stripes. Both sessions closed through the Android confirmation dialog. The Windows receiver logged connection loss 10.8 and 10.6 seconds after confirmation, respectively. Windows logged AV1 encoding with AOM. The phone’s hardware decoder use remains unverified.
+
+12 月 4 日，PLK110 真机通过 Wi-Fi 上的 IPv4 QUIC 两次连接 `192.168.100.109:21118` 上的 Windows Release 受控端并完成认证。两次 1272 × 2772 的 Android 帧缓冲截图均显示了四条 Windows 测试色带，色带顺序各不相同。两次会话均通过 Android 确认对话框断开，Windows 受控端分别在确认后 10.8 秒和 10.6 秒记录到连接丢失。Windows 日志记录了使用 AOM 进行 AV1 编码，手机是否使用硬件解码仍待验证。
+
+The Android x86-64 Release APK (`flutter`, minimum API 24) passed v2 and v3 test-signature verification and 16 KiB ZIP and ELF alignment checks. Its embedded native core matched the stripped Release build. The package installed on the API 34 emulator matched the APK SHA-256 `fb6a3a7b82f53264e86c0f224781885e5166d6b059b4509cd5f8121b9870d210`.
+
+Android x86-64 Release APK（`flutter`，最低 API 24）通过了 v2 和 v3 测试签名校验以及 ZIP 和 ELF 的 16 KiB 对齐检查。包内原生核心与剥离符号后的 Release 产物一致。API 34 模拟器上已安装的 APK 的 SHA-256 为 `fb6a3a7b82f53264e86c0f224781885e5166d6b059b4509cd5f8121b9870d210`，与测试包一致。
+
+The API 34 emulator authenticated twice to the packaged Windows receiver’s global IPv6 address over QUIC. The Windows log identified an IPv6 QUIC listener connection for both attempts, and a 1080 × 2400 Android framebuffer capture showed all four Windows test stripes each time. The Android confirmation dialog closed both sessions. The Windows receiver detected connection loss about 11 seconds after each confirmation. Both sessions traversed the emulator’s virtual network on the Windows host.
+
+API 34 模拟器通过 QUIC 两次连接到 Windows Release 受控端的全局 IPv6 地址并完成认证。Windows 日志记录了两次 IPv6 QUIC 连接，Android 的 1080 × 2400 帧缓冲画面均显示了 Windows 的四条测试色带。两次会话均通过 Android 确认对话框断开，Windows 受控端各在确认约 11 秒后检测到连接丢失。两次会话均通过 Windows 宿主机上的模拟器虚拟网络。
+
+The same emulator authenticated and rendered the desktop twice through the Windows LAN address `192.168.100.109`. Windows recorded an established TLS/TCP socket on `21118` for each session. The test repeated both sessions with emulator UDP to that address and port dropped. All four sessions displayed a different order of the test stripes, closed through the Android confirmation dialog, and logged closure on the receiver. The scoped emulator rule was removed after testing. The reason the unfiltered IPv4 sessions selected TCP remains unknown.
+
+同一模拟器通过 Windows 局域网地址 `192.168.100.109` 两次完成认证并显示桌面。Windows 每次都在 `21118` 上记录到已建立的 TLS/TCP 套接字。测试对模拟器发往该地址和端口的 UDP 临时丢包后，又成功运行了两次会话。四次会话分别显示了不同顺序的测试色带，均通过 Android 确认对话框断开，受控端日志也记录了会话关闭。测试结束后已删除临时规则。未丢包的 IPv4 会话选择 TCP 的原因仍待确认。
+
+On December 4, Windows reported an `Alive` IPv6 default route and a `Reachable` next-hop neighbor. TCP 443 checks to `2606:4700:4700::1111` and `2001:4860:4860::8888` still timed out. The router’s authenticated prefix delegation, LAN forwarding and RA/NDP settings remain unverified.
+
+12 月 4 日，Windows IPv6 默认路由显示为 `Alive`，下一跳邻居的状态为 `Reachable`，但访问 `2606:4700:4700::1111` 和 `2001:4860:4860::8888` 的 TCP 443 仍超时。路由器登录后的前缀委派、LAN 转发及 RA/NDP 配置仍待核对。
+
+The current Windows build shared an internet invitation with one mapped IPv4 route and two global IPv6 routes. With Wi-Fi off, the PLK110’s cellular interface recorded 25 IPv4 and 50 IPv6 outbound datagrams in 25 seconds and zero replies. The phone’s active VPN interface also recorded those outbound packets. Windows captured zero matching packets at its adapters on `21118/UDP` while both address-family listeners were active and a temporary UDP allow rule covered the exact receiver executable. The Android log recorded `QUIC connection timed out. Ask the receiver for a current invitation and check inbound UDP on the receiver and router.` Authentication over cellular did not start. The test restored Wi-Fi and removed the temporary rule and capture filter.
+
+当前 Windows 构建生成了含一条映射 IPv4 路由和两条全局 IPv6 路由的公网直连码。关闭 Wi-Fi 后，PLK110 的蜂窝接口在 25 秒内记录到发出的 25 个 IPv4 和 50 个 IPv6 数据报，未收到回复。手机上启用的 VPN 接口也记录到了这些出站包。Windows 的 IPv4 和 IPv6 监听均在运行，临时 UDP 允许规则覆盖实际受控端可执行文件，但网卡层未捕获到任何匹配 `21118/UDP` 的包。Android 日志记录了 QUIC 连接超时，提示重新获取直连码并检查受控端及路由器的入站 UDP。蜂窝会话未进入认证。测试结束后恢复了 Wi-Fi 并删除了临时规则和抓包筛选器。
+
+With both Wi-Fi and VPN off, the same phone retried the three routes from that invitation against the same receiver. It sent 21 IPv4 and 42 IPv6 datagrams without a reply and logged the same QUIC timeout. The Windows NIC capture again contained zero packets on `21118/UDP`. The trace was stopped and recovered separately, and the temporary firewall rule and capture filter were removed.
+
+随后关闭 Wi-Fi 和 VPN，同一部手机再次尝试该直连码中的三条路由，目标为同一受控端。手机发出 21 个 IPv4 和 42 个 IPv6 数据报，均无回复，日志再次记录 QUIC 超时。Windows 网卡抓包仍未捕获到任何 `21118/UDP` 包。另行停止抓包并恢复记录后，临时防火墙规则和抓包筛选器均已删除。
+
+During the earlier UU Remote comparison check, GameViewer processes and its service were running. No RustViewer process or TCP/UDP listener on `21118` was present. Windows had an inbound block rule on the Public profile for the standard Release executable and an allow rule for the earlier `nat-direct` test executable. In the December 4 rerun, the campus LAN interface used the Private profile and the `lan-tcp-direct` Release executable had an enabled allow rule on that profile. The earlier RustViewer failure remains unverified.
+
+早先对照检查时，UU 远程的 GameViewer 进程和服务正在运行，当时没有 RustViewer 进程，`21118` 上也没有 TCP 或 UDP 监听。Windows 在公用配置文件中对标准 Release 可执行文件路径有入站阻止规则，对较早的 `nat-direct` 测试路径有允许规则。12 月 4 日重新测试时，校园网侧的局域网接口使用专用配置文件，`lan-tcp-direct` Release 可执行文件在此配置文件中有已启用的允许规则。RustViewer 早先失败的原因仍待验证。
+
+UU Remote Android `4.49.0` and GameViewer Windows `4.50.0.6652` also rendered the test stripes over Wi-Fi on the same PLK110 and Windows PC. The phone selected the PC by name from its UU device list. Simultaneous captures verified direct IPv4 UDP between the two private LAN addresses, with Windows using port `56347` for the main UDP flow during this run. The phone capture also contained TCP packets. The session’s on-screen route label was unavailable in the accessibility dump. The earlier reported `TCP LAN` label remains unverified.
+
+UU 远程 Android `4.49.0` 与 Windows GameViewer `4.50.0.6652` 在同一台 PLK110 和 Windows 电脑上通过 Wi-Fi 显示了测试色带。手机从 UU 设备列表按名称选择该电脑。双端同步抓包确认两个局域网私有 IPv4 地址之间存在直连 UDP，本次测试中 Windows 的主要 UDP 流使用 `56347` 端口。手机抓包还记录了 TCP 包。无障碍界面记录未提供该会话的线路标签。此前报告的 `TCP LAN` 标签仍待验证。
+
+On cellular with Wi-Fi and VPN off, the same UU Remote builds displayed the Windows test stripes on two attempts after the phone selected the same PC. Two intervening attempts did not reach the desktop. The successful repeat captured traffic at both endpoints while the desktop was visible. The phone received its largest UDP flow from a public IPv4 address on port `64076`. That address differed from the RustViewer invitation addresses and from the IPv4 address returned by a fresh Windows STUN Binding request. Both endpoints also exchanged traffic with public endpoints over UDP and TCP `443`. The capture did not establish whether UU Remote relayed the desktop stream or identify its on-screen route label.
+
+关闭 Wi-Fi 和 VPN 后，同一版本的 UU 远程通过蜂窝网络两次连接到同一台电脑并显示了 Windows 测试色带，中间有两次尝试未进入桌面。最后一次成功时在桌面显示期间进行了双端抓包。手机收到的最大 UDP 流来自某公网 IPv4 地址的 `64076` 端口。该地址与 RustViewer 直连码内的地址不同，也与 Windows 重新发起 STUN Binding 请求观测到的公网 IPv4 不同。两端还通过 UDP 和 TCP `443` 与公网端点通信。抓包尚无法确认 UU 远程是否中继了桌面流，也未取得会话界面显示的线路标签。
+
 ## Public QUIC invitations · 公网 QUIC 直连码
 
 The local Windows x64 Release build passed 128 Flutter tests. The public address dialog test covers IPv4, bracketed IPv6, invalid input and copying an `RV2_` code with an external UDP port. All seven Rust address tests passed. The IPv4 and IPv6 forwarded-port tests each use two distinct loopback UDP ports, verify the libp2p peer identity and exchange data in both directions. A public Internet path across separate NATs remains unverified. [Share dialog test](../flutter/test/public_quic_share_test.dart) · [QUIC transport tests](../libs/peer-address/src/direct.rs)
@@ -193,9 +329,9 @@ The AMF and Intel Media SDK directories include their upstream license files. Th
 
 AMF 和 Intel Media SDK 目录附有上游许可证。NVIDIA 源码的许可条款见各文件头部。固定版本的 `hwcodec` crate 缺少许可证文件及 Cargo 许可字段。截至 2026 年 11 月 28 日，上游许可问题仍处于开放状态且无回复。Windows 签名驱动名称及历史序列化标识属于兼容数据。Cargo 默认特性使用软件编解码。[AMF 许可证](../third_party/hwcodec/externals/AMF_v1.4.35/LICENSE.txt) · [Media SDK 许可证](../third_party/hwcodec/externals/MediaSDK_22.5.4/LICENSE) · [固定版本的 crate 清单](https://github.com/rustdesk-org/hwcodec/blob/778df1f99597722473b29443bac22ae6c23946fe/Cargo.toml) · [上游许可问题](https://github.com/rustdesk-org/hwcodec/issues/10)
 
-The current lockfile’s Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. The 42 Cargo manifests passed a case-insensitive scan for `rustdesk` and the former Git URLs. The lockfile excludes `reqwest`, `hyper`, `hyper-util`, `h2` and `mac_address`. The public release used the earlier 1,032-package lockfile, SHA-256 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b` with LF line endings. At that lock, offline dependency resolution with `flutter,hwcodec,vram` passed for Windows x64 and ARM64, Linux x64 and ARM64, macOS x64 and ARM64, iOS ARM64, and Android x64, ARM64 and ARMv7. [Current lockfile](../Cargo.lock) · [Release lockfile](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
+The current lockfile’s Git dependencies are `cidre 0.4.0` and `cidre-macros 0.1.0` at `f05c4288`, and `x11 2.19.0` at `c2e9bfaa`. The 42 Cargo manifests passed a case-insensitive scan for `rustdesk` and the former Git URLs. The UPnP IGD dependency `igd-next` brings `hyper`, `hyper-util` and `h2` into the lockfile. The public release used the earlier 1,032-package lockfile, SHA-256 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b` with LF line endings. At that lock, offline dependency resolution with `flutter,hwcodec,vram` passed for Windows x64 and ARM64, Linux x64 and ARM64, macOS x64 and ARM64, iOS ARM64, and Android x64, ARM64 and ARMv7. [Current lockfile](../Cargo.lock) · [Release lockfile](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
 
-当前 Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。42 份 Cargo 清单通过对 `rustdesk` 及原 Git URL 的大小写无关扫描。锁文件不含 `reqwest`、`hyper`、`hyper-util`、`h2` 或 `mac_address`。公开发行版使用较早的 1,032 包锁文件，按 LF 换行计算的 SHA-256 为 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b`。使用该锁且启用 `flutter,hwcodec,vram` 时，Windows、Linux 和 macOS 的 x64 与 ARM64，iOS ARM64，以及 Android x64、ARM64 与 ARMv7 均通过锁定离线依赖解析。[当前锁文件](../Cargo.lock) · [发行版锁文件](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
+当前 Git 依赖为 `f05c4288` 的 `cidre 0.4.0` 和 `cidre-macros 0.1.0`，以及 `c2e9bfaa` 的 `x11 2.19.0`。42 份 Cargo 清单通过对 `rustdesk` 及原 Git URL 的大小写无关扫描。UPnP IGD 依赖 `igd-next` 将 `hyper`、`hyper-util` 和 `h2` 加入锁文件。公开发行版使用较早的 1,032 包锁文件，按 LF 换行计算的 SHA-256 为 `360c14786af495654d58c45305d7fd21f3338157b29930bd91d5184a9269756b`。使用该锁且启用 `flutter,hwcodec,vram` 时，Windows、Linux 和 macOS 的 x64 与 ARM64，iOS ARM64，以及 Android x64、ARM64 与 ARMv7 均通过锁定离线依赖解析。[当前锁文件](../Cargo.lock) · [发行版锁文件](https://github.com/blueokanna/RustViewer/blob/c108382391df37f7e43283190d73b2b81a9dcd2a/Cargo.lock)
 
 The application and its `libs` crates declare no direct `serde`, `serde_derive` or `serde_json` dependencies. The `arboard`, `hwcodec`, `rdev` and WebRTC snapshots retain Serde declarations, including optional and test dependencies. [Workspace manifest](../Cargo.toml) · [Cargo lockfile](../Cargo.lock)
 

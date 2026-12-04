@@ -470,13 +470,13 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       children: [
                     Text(translate(usesLegacySessionNetwork
                         ? 'Direct IP Access'
-                        : 'Direct QUIC access')),
+                        : 'Direct access')),
                     Offstage(
                         offstage: !_enableDirectIPAccess,
                         child: Text(
                            usesLegacySessionNetwork && _localIP.isNotEmpty
                                ? '${translate("Local Address")}: $_localIP${_directAccessPort.isEmpty ? "" : ":$_directAccessPort"}'
-                               : '${translate("UDP port")} ${_directAccessPort.isEmpty ? "21118" : _directAccessPort}',
+                               : '${translate("Port")} ${_directAccessPort.isEmpty ? "21118" : _directAccessPort}',
                           style: Theme.of(context).textTheme.bodySmall,
                         )),
                   ])),

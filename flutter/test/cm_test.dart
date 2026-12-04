@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rustviewer/common.dart';
+import 'package:rustviewer/common/viewer_theme.dart';
 import 'package:rustviewer/desktop/pages/server_page.dart';
+import 'package:rustviewer/mobile/pages/server_page.dart' as mobile;
 import 'package:rustviewer/models/server_model.dart';
 import 'package:rustviewer/native/bridge/frb_generated.dart';
 
@@ -136,4 +138,78 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'narrow mobile receiver cards keep approval and session actions reachable',
+    (tester) async {
+      RustViewerCore.initMock(api: _ConnectionManagerApi());
+      addTearDown(RustViewerCore.dispose);
+      final wasTest = isTest;
+      isTest = true;
+      addTearDown(() => isTest = wasTest);
+      await initGlobalFFI();
+      final server = gFFI.serverModel;
+      final client = Client(
+        1,
+        false,
+        false,
+        false,
+        'Test peer',
+        '123123123',
+        false,
+        false,
+        false,
+      );
+      server.clients.add(client);
+      addTearDown(() => server.clients.remove(client));
+
+      Future<void> showCard() => tester.pumpWidget(
+        MaterialApp(
+          theme: viewerTheme(
+            Brightness.light,
+            extensions: const [],
+            scrollbarTheme: const ScrollbarThemeData(),
+          ),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 260,
+                child: MediaQuery(
+                  data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                  child: ChangeNotifierProvider.value(
+                    value: server,
+                    child: SingleChildScrollView(
+                      key: ValueKey(client.authorized),
+                      child: const mobile.ConnectionManager(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      Future<void> expectReachable(Finder label) async {
+        expect(label, findsOneWidget);
+        await tester.ensureVisible(label);
+        await tester.pumpAndSettle();
+        expect(label.hitTestable(), findsOneWidget);
+      }
+
+      await showCard();
+      await expectReachable(find.text('Accept'));
+      await expectReachable(find.text('Dismiss'));
+      expect(tester.takeException(), isNull);
+
+      client.authorized = true;
+      client.inVoiceCall = true;
+      await showCard();
+      await expectReachable(find.byTooltip('Chat'));
+      await expectReachable(find.text('Disconnect'));
+      await expectReachable(find.text('Stop'));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

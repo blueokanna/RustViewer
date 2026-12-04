@@ -9,6 +9,9 @@ const viewerFontFallback = ['packages/viewer_fonts/HarmonyOS Sans'];
 const viewerPanelShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(28)),
 );
+const viewerDockShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(20)),
+);
 const viewerSmallShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(8)),
 );

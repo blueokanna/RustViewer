@@ -11,6 +11,10 @@ Future<List<String>> getDirectQuicAddresses() async =>
         .split('\n')
         .where((address) => address.isNotEmpty)
         .toList(growable: false);
+Future<String> getPublicQuicInvitation({bool ipv6Only = false}) =>
+    bind.mainGetCommon(
+      key: ipv6Only ? 'public-ipv6-quic-invitation' : 'public-quic-invitation',
+    );
 
 final isAndroid_ = Platform.isAndroid;
 final isIOS_ = Platform.isIOS;

@@ -174,17 +174,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   buildIDBoard(BuildContext context) {
     if (!usesLegacySessionNetwork) {
-      return Card.filled(
-        margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-          child: Row(
-            children: [
-              Expanded(child: Text(translate('Direct QUIC access'))),
-              const ShareDeviceButton(),
-            ],
-          ),
-        ),
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(10, 6, 10, 0),
+        child: DirectQuicShareTile(),
       );
     }
     final model = gFFI.serverModel;

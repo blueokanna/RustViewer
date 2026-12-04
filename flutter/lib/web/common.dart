@@ -5,6 +5,7 @@ import 'package:rustviewer/consts.dart';
 export 'invitation.dart';
 
 Future<List<String>> getDirectQuicAddresses() async => const [];
+Future<String> getPublicQuicInvitation({bool ipv6Only = false}) async => '';
 
 final isAndroid_ = false;
 final isIOS_ = false;

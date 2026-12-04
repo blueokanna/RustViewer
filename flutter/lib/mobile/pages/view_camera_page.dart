@@ -23,6 +23,7 @@ import '../../models/input_model.dart';
 import '../../models/model.dart';
 import '../../utils/image.dart';
 import '../widgets/dialog.dart' show buildDisplayPicker;
+import '../widgets/session_toolbar.dart';
 
 final initText = '1' * 1024;
 
@@ -204,15 +205,18 @@ class _ViewCameraPageState extends State<ViewCameraPage>
               : null,
           floatingActionButton: !showActionButton
               ? null
-              : FloatingActionButton(
-                  mini: !keyboardIsVisible,
+               : FloatingActionButton(
+                   mini: !keyboardIsVisible,
+                   tooltip: translate(
+                     keyboardIsVisible || _showGestureHelp
+                         ? 'Close'
+                         : 'Show toolbar',
+                   ),
                   child: Icon(
                     (keyboardIsVisible || _showGestureHelp)
                         ? Symbols.expand_more
                         : Symbols.expand_less,
-                    color: Colors.white,
-                  ),
-                  backgroundColor: MyTheme.accent,
+                   ),
                   onPressed: () {
                     setState(() {
                       if (keyboardIsVisible) {
@@ -270,7 +274,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
                                 ),
                         );
                       }),
-                    ),
+                   ),
                   );
                 })
               ],
@@ -294,70 +298,42 @@ class _ViewCameraPageState extends State<ViewCameraPage>
   }
 
   Widget getBottomAppBar() {
-    return BottomAppBar(
-      elevation: 10,
-      color: MyTheme.accent,
-      child: Row(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          Row(
-              children: <Widget>[
-                    IconButton(
-                      color: Colors.white,
-                      icon: Icon(Symbols.clear),
-                      onPressed: () {
-                        clientClose(sessionId, gFFI);
-                      },
-                    ),
-                    IconButton(
-                      color: Colors.white,
-                      icon: Icon(Symbols.tv),
-                      onPressed: () {
-                        setState(() => _showEdit = false);
-                        showOptions(context, widget.id, gFFI.dialogManager);
-                      },
-                    )
-                  ] +
-                  (isWeb
-                      ? []
-                      : <Widget>[
-                          futureBuilder(
-                              future: gFFI.invokeMethod(
-                                  "get_value", "KEY_IS_SUPPORT_VOICE_CALL"),
-                              hasData: (isSupportVoiceCall) => IconButton(
-                                    color: Colors.white,
-                                    icon: isAndroid && isSupportVoiceCall
-                                        ? Icon(Symbols.forum, color: Colors.white)
-                                        : Icon(Symbols.message),
-                                    onPressed: () =>
-                                        isAndroid && isSupportVoiceCall
-                                            ? showChatOptions(widget.id)
-                                            : onPressedTextChat(widget.id),
-                                  ))
-                        ]) +
-                  [
-                    IconButton(
-                      color: Colors.white,
-                      icon: Icon(Symbols.more_vert),
-                      onPressed: () {
-                        setState(() => _showEdit = false);
-                        showActions(widget.id);
-                      },
-                    ),
-                  ]),
-          Obx(() => IconButton(
-                color: Colors.white,
-                icon: Icon(Symbols.expand_more),
-                onPressed: gFFI.ffiModel.waitForFirstImage.isTrue
-                    ? null
-                    : () {
-                        setState(() => _showBar = !_showBar);
-                      },
-              )),
-        ],
+    final actions = [
+      IconButton(
+        tooltip: translate('Display'),
+        icon: const Icon(Symbols.tv),
+        onPressed: () {
+          setState(() => _showEdit = false);
+          showOptions(context, widget.id, gFFI.dialogManager);
+        },
       ),
-    );
+      if (!isWeb)
+        futureBuilder(
+          future: gFFI.invokeMethod('get_value', 'KEY_IS_SUPPORT_VOICE_CALL'),
+          hasData: (isSupportVoiceCall) => IconButton(
+            tooltip: translate('Chat'),
+            icon: Icon(isAndroid && isSupportVoiceCall ? Symbols.forum : Symbols.message),
+            onPressed: () => isAndroid && isSupportVoiceCall
+                ? showChatOptions(widget.id)
+                : onPressedTextChat(widget.id),
+          ),
+        ),
+      IconButton(
+        tooltip: translate('More actions'),
+        icon: const Icon(Symbols.more_vert),
+        onPressed: () {
+          setState(() => _showEdit = false);
+          showActions(widget.id);
+        },
+      ),
+    ];
+    return Obx(() => SessionToolbar(
+          actions: actions,
+          onHide: gFFI.ffiModel.waitForFirstImage.isTrue
+              ? null
+              : () => setState(() => _showBar = false),
+          onDisconnect: () => clientClose(sessionId, gFFI),
+        ));
   }
 
   Widget getBodyForMobile() {

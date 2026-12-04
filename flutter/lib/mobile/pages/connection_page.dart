@@ -235,7 +235,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         decoration: InputDecoration(
                           filled: false,
                            labelText: translate(!usesLegacySessionNetwork
-                               ? 'Remote QUIC address'
+                               ? 'Remote invitation'
                                : isWeb ? 'Remote ID' : 'Enter remote ID or address'),
                           border: InputBorder.none,
                           helperStyle: const TextStyle(

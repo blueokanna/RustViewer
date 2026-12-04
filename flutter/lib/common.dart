@@ -2342,7 +2342,7 @@ connect(BuildContext context, String id,
   id = _resolvePeerAddress(id);
   if (id.isEmpty) return;
   if (!legacyNetwork && (!id.startsWith('RV2_') || forceRelay)) {
-    showToast(translate('Paste a QUIC address shared by the remote device.'));
+    showToast(translate('Paste a direct invitation shared by the remote device.'));
     return;
   }
   if (!isDesktop || desktopType == DesktopType.main) {
